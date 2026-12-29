@@ -1,0 +1,128 @@
+# STRIDE: World Tour
+
+**Live the life of a distance runner.** STRIDE: World Tour is a 3D arcade career running game for the web. Build a runner from high-school JV, race from 400 m to the 10,000 m and cross country, cross the globe for meets, outkick rivals, and turn a 52-week calendar into a Hall of Fame career.
+
+Built with **React + Vite + TypeScript**, **Three.js** (React Three Fiber / drei), **Zustand** and **Tailwind CSS**. No backend — the career autosaves to the browser. Ships as a static site, ready for **Cloudflare**.
+
+---
+
+## Features
+
+- **Career mode** — 4-step creation wizard (identity, kit style, athlete focus, review with live 3D runner), then a 52-week calendar of races, 10 weekly training actions, energy, strain and injuries, GPA eligibility, coaches, sponsors, rivals and a live news ticker.
+- **3D World Tour globe** — drag, pinch and zoom an interactive Earth with pins for 12 venues across 20 countries. Pick a meet to see weather, travel, purse, entry requirements and rival presence.
+- **9 events on 4 surfaces** — 400 m, 800 m, 1500 m, 3000 m steeplechase, 5000 m, 10,000 m, plus cross country 5K / 8K / 10K, on outdoor track, indoor arenas, steeplechase (barriers + water pit) and cross-country trails.
+- **Arcade racing** — stamina management, cruise/surge/kick efforts, mid-race kick timing, drafting, best-line steering, steeplechase jumps, weather and altitude effects, AI fields, personal-best ghosts, photo finishes and celebrations.
+- **Progression** — 7 career ranks from High School JV to Olympic champion, promotions, championships, Olympic heats and medal finals, year-end reviews, aging, retirement and a Hall of Fame with a trophy room.
+- **Presentation** — procedural 3D athletes with kit/gear visuals, dynamic cameras (chase, first person, photo finish, celebration orbit), synthesized crowd and UI audio, an announcer with live captions, callouts and a minimap.
+- **Accessibility & comfort** — volume sliders, announcer / captions-only modes, camera default, head-bob and screen-shake toggles, colorblind-friendly line cues, three difficulty levels, keyboard and touch controls.
+- **Saves** — autosave in `localStorage`, plus export / import to a JSON file.
+
+---
+
+## Run locally
+
+Requires **Node.js 18+** (Node 20 recommended).
+
+```bash
+npm install
+npm run dev       # http://localhost:3000
+```
+
+Build and preview the production bundle:
+
+```bash
+npm run build     # type-check + vite build → dist/
+npm run preview   # http://localhost:4173
+```
+
+---
+
+## Deploy to Cloudflare
+
+The app is a static single-page bundle with an assets-only Worker config (`wrangler.jsonc`) that serves `dist/` and falls back to `index.html`.
+
+### Option A — Wrangler CLI (from your machine)
+
+```bash
+npx wrangler login   # once, opens the browser
+npm run deploy       # runs `npm run build` then `wrangler deploy`
+```
+
+Try the setup without uploading anything first:
+
+```bash
+npm run deploy:dry
+```
+
+### Option B — Cloudflare dashboard (Git-connected build)
+
+1. Push this repository to GitHub.
+2. In the Cloudflare dashboard go to **Workers & Pages → Create → Import a repository** and pick the repo.
+3. Build command: `npm run build` · Build output directory: `dist`.
+4. Deploy. Every push to `main` rebuilds the site.
+
+The Worker name in `wrangler.jsonc` is `stride-world-tour`; rename it there if you want a different subdomain.
+
+> Any static host (Cloudflare Pages, Vercel, Netlify) also works: build command `npm run build`, output `dist`.
+
+---
+
+## Controls
+
+| Action | Keyboard | Touch |
+| --- | --- | --- |
+| Steer left / right | `A` / `D` or `←` / `→` | ◀ ▶ pad |
+| Surge (hold) | `Shift`, `W` or `↑` | **SURGE** (hold) |
+| Tuck / draft | `S` or `↓` | **TUCK** (hold) |
+| Kick (one-shot) | `Space` (track & cross country) or `F` | **KICK** (tap) |
+| Jump | `Space` (steeplechase) or `J` | **JUMP** (tap) |
+| Camera | `C` | camera button |
+| Ghosts | `G` | ghost button |
+| Pause | `Esc` or `P` | pause button |
+
+**Race tips**
+
+- Tap **SURGE** the instant the gun fires for a perfect start.
+- Cruising is cheap; surging burns energy; a red warning means you are about to blow up.
+- Sit behind a rival to **draft**, and hug the inside line for a **best-line** bonus.
+- The kick gauge fills during the race. Kick when it is **READY** for a finishing burst.
+- In the steeplechase, jump when the prompt flips to **JUMP NOW!** — missed barriers cost speed and energy.
+
+---
+
+## Project structure
+
+```
+src/
+  App.tsx                  screen state machine, modals, toasts, audio sync
+  data/                    events, ranks, venues, gear, coaches, sponsors, countries, announcer lines
+  simulation/              calendar/meet engine, race physics, AI bots, progress, injuries, ghosts, race setup
+  race/                    RaceScreen, R3F RaceWorld (director + camera), RaceHUD, MobileControls, PostRaceScreen
+  scenes/                  GlobeScene, TrackScene, CrossCountryScene, RunnerModel, GhostRunner, sky/textures/geometry
+  ui/                      TitleScreen, CreationWizard, CareerHub, GlobeScreen, HallOfFameView and modals
+  store/                   Zustand stores (game, UI, race HUD, settings)
+  audio/                   Web Audio engine (crowd, footsteps, UI, pistol) and announcer
+  utils/                   formatting, hashing, save helpers
+public/                    icons, manifest, optional audio assets
+wrangler.jsonc             Cloudflare assets-only Worker config
+```
+
+### How it works
+
+- **Simulation first.** Races are driven by a deterministic engine (`src/race/raceEngine.ts`): positions, energy, kick gauge, drafting, best lines, jumps and AI opponents run in track-space metres. Three.js only renders the state, so the same rules power every camera angle and ghost.
+- **Compressed courses, real times.** Long events run on compressed looping courses so a 10,000 m race lasts under two minutes, while results show official distances and realistic times.
+- **Calendar & career.** `src/simulation/calendarEngine.ts` builds each week's meets from rank, season (cross country → indoor → outdoor), venue unlocks, weather and rivalries. `src/store/useGameStore.ts` applies race results: XP, prize money, rating, records, promotions, athlete aging and Hall of Fame scoring.
+- **Save format.** Versioned JSON in `localStorage` (zustand persist). Settings → Export/Import moves a save between browsers.
+
+---
+
+## Scripts
+
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Vite dev server on port 3000 |
+| `npm run build` | Type-check (`tsc --noEmit`) and build to `dist/` |
+| `npm run preview` | Serve the production build locally |
+| `npm run typecheck` | TypeScript check only |
+| `npm run deploy` | Build and deploy to Cloudflare with Wrangler |
+| `npm run deploy:dry` | Build and run `wrangler deploy --dry-run` |

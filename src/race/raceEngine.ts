@@ -1,0 +1,1122 @@
+import type { AnnouncerKey } from '../data/announcerLines';
+import type {
+  BotArchetype,
+  CalloutKind,
+  CameraMode,
+  GhostSample,
+  HudRunnerDot,
+  HudSnapshot,
+  RaceOutcome,
+  RaceResultRow,
+  RaceSetup,
+} from '../types';
+import {
+  DIFFICULTY_META,
+  EFFORT_MULT,
+  KICK_MIN_GAUGE,
+  altitudeDrainFactor,
+  draftDrainFactor,
+  eventBaseSpeed,
+  kickSpeedMult,
+  runnerPower,
+  speedFactor,
+  weatherDrainFactor,
+  weatherSpeedFactor,
+} from '../simulation/racePhysics';
+import { interpolateGhost } from '../simulation/aiBots';
+import { clamp } from '../utils/hash';
+import { getCourse, type Course } from './course';
+
+export type RacePhase = 'COUNTDOWN' | 'RACING' | 'PHOTO_FINISH' | 'FINISHED';
+export type EffortState = 'TUCK' | 'CRUISE' | 'SURGE' | 'KICK' | 'BONK';
+
+export interface EngineInput {
+  left: boolean;
+  right: boolean;
+  surge: boolean;
+  tuck: boolean;
+}
+
+export interface SimRunner {
+  id: string;
+  name: string;
+  countryCode: string;
+  isPlayer: boolean;
+  isRival: boolean;
+  archetype: BotArchetype;
+  colorPrimary: string;
+  colorSecondary: string;
+  skinTone: number;
+  hairColor: string;
+
+  s: number;
+  lat: number;
+  v: number;
+  targetSpeed: number;
+
+  v0: number;
+  power: number;
+  accelStat: number;
+  kickStat: number;
+  jumpStat: number;
+  staminaStat: number;
+  formStat: number;
+  injuryPenalty: number;
+  maxSpeedSeen: number;
+
+  energy: number;
+  kickGauge: number;
+  kicking: boolean;
+  effort: EffortState;
+  drafting: boolean;
+  bestLine: boolean;
+  draftStreak: number;
+  lineStreak: number;
+  draftSeconds: number;
+  bestLineSeconds: number;
+  kickUsed: boolean;
+  perfectJumps: number;
+  clumsyJumps: number;
+
+  startBoost: number;
+  speedBoostT: number;
+  speedBoostMul: number;
+  slowdownT: number;
+  slowdownMul: number;
+  jumpT: number;
+  jumpDur: number;
+  jumpWater: boolean;
+  jumpAnimT: number;
+  jumpAnimDur: number;
+
+  nextBarrier: number;
+  reaction: 'PERFECT' | 'GOOD' | 'NONE';
+  reactionResolved: boolean;
+
+  preferredLat: number;
+  noiseSeed: number;
+  stridePhase: number;
+  stepCooldown: number;
+  stepPhaseIndex: number;
+
+  finished: boolean;
+  finishTime: number;
+  placement: number;
+  splits: number[];
+  lastLapStart: number;
+  lastLap: number | null;
+  bellTriggered: boolean;
+
+  samples: GhostSample[];
+  nextSampleT: number;
+  celebrationT: number;
+}
+
+export interface SimGhost {
+  kind: 'PR' | 'SB' | 'WR';
+  label: string;
+  time: number;
+  samples: GhostSample[];
+  color: string;
+  enabled: boolean;
+  s: number;
+  lat: number;
+  finished: boolean;
+}
+
+export interface EngineAnnouncement {
+  key: AnnouncerKey;
+  priority?: number;
+  cooldownKey?: string;
+  cooldownMs?: number;
+  variant?: number;
+  interrupt?: boolean;
+}
+
+export type EngineSound = 'pistol' | 'beep' | 'bell' | 'jump' | 'splash' | 'stumble' | 'finish';
+
+export interface EngineEventQueue {
+  callouts: { text: string; kind: CalloutKind }[];
+  announcements: EngineAnnouncement[];
+  sounds: EngineSound[];
+  footsteps: { surface: 'track' | 'indoor' | 'grass' | 'mud' | 'water'; intensity: number }[];
+}
+
+export interface GhostToggles {
+  pr: boolean;
+  sb: boolean;
+  wr: boolean;
+}
+
+
+export class RaceEngine {
+  readonly setup: RaceSetup;
+  readonly course: Course;
+  readonly runners: SimRunner[] = [];
+  readonly player: SimRunner;
+  readonly ghosts: SimGhost[] = [];
+  readonly events: EngineEventQueue = { callouts: [], announcements: [], sounds: [], footsteps: [] };
+
+  phase: RacePhase = 'COUNTDOWN';
+  countdownT = 0;
+  elapsed = 0;
+  photoT = 0;
+  photoTriggered = false;
+  postFinishT = 0;
+  playerDone = false;
+  finishedOrder: SimRunner[] = [];
+  input: EngineInput = { left: false, right: false, surge: false, tuck: false };
+
+  private pendingKick = false;
+  private pendingJump = false;
+  private calloutCooldowns = new Map<string, number>();
+  private outcome: RaceOutcome | null = null;
+  private totalMeters: number;
+  private lapMeters: number;
+  private totalLaps: number;
+  private isXc: boolean;
+  private isIndoor: boolean;
+  private diff: (typeof DIFFICULTY_META)[keyof typeof DIFFICULTY_META];
+  private accelK: number;
+  private crowdHype = 0;
+
+  constructor(setup: RaceSetup, ghostToggles: GhostToggles) {
+    this.setup = setup;
+    this.course = getCourse(setup.mode, setup.event);
+    this.totalMeters = this.course.totalMeters;
+    this.lapMeters = this.course.loopMeters;
+    this.totalLaps = Math.max(1, Math.ceil(this.totalMeters / this.lapMeters - 1e-6));
+    this.isXc = setup.mode === 'XC';
+    this.isIndoor = setup.mode === 'INDOOR';
+    this.diff = DIFFICULTY_META[setup.difficulty];
+    this.accelK = (2.8 + setup.playerStats.acceleration * 0.035) * 1.0;
+
+    const weatherMul = weatherSpeedFactor(setup.weather, this.isIndoor ? 'INDOOR' : this.isXc ? 'XC' : 'OUTDOOR');
+    const playerPower = runnerPower(setup.playerStats);
+    const playerV0 = eventBaseSpeed(setup.event) * speedFactor(playerPower) * weatherMul;
+
+    const mkRunner = (partial: Partial<SimRunner> & Pick<SimRunner, 'id' | 'name' | 'countryCode' | 'isPlayer' | 'archetype'>): SimRunner => ({
+      isRival: false,
+      colorPrimary: '#E8552F',
+      colorSecondary: '#0A1322',
+      skinTone: 2,
+      hairColor: '#2B1B12',
+      s: 0,
+      lat: this.course.latStartPlayer,
+      v: 0,
+      targetSpeed: 0,
+      v0: playerV0,
+      power: 40,
+      accelStat: 40,
+      kickStat: 40,
+      jumpStat: 40,
+      staminaStat: 40,
+      formStat: 40,
+      injuryPenalty: 0,
+      maxSpeedSeen: 0,
+      energy: 100,
+      kickGauge: 0,
+      kicking: false,
+      effort: 'CRUISE',
+      drafting: false,
+      bestLine: false,
+      draftStreak: 0,
+      lineStreak: 0,
+      draftSeconds: 0,
+      bestLineSeconds: 0,
+      kickUsed: false,
+      perfectJumps: 0,
+      clumsyJumps: 0,
+      startBoost: 0,
+      speedBoostT: 0,
+      speedBoostMul: 1,
+      slowdownT: 0,
+      slowdownMul: 1,
+      jumpT: -1,
+      jumpDur: 0.36,
+      jumpWater: false,
+      jumpAnimT: -1,
+      jumpAnimDur: 0.34,
+      nextBarrier: 0,
+      reaction: 'NONE',
+      reactionResolved: false,
+      preferredLat: this.course.latStartPlayer,
+      noiseSeed: 1,
+      stridePhase: 0,
+      stepCooldown: 0,
+      stepPhaseIndex: 0,
+      finished: false,
+      finishTime: 0,
+      placement: 0,
+      splits: [],
+      lastLapStart: 0,
+      lastLap: null,
+      bellTriggered: false,
+      samples: [],
+      nextSampleT: 0.5,
+      celebrationT: 0,
+      ...partial,
+    });
+
+    // Player
+    const profile = setup.playerGear; // only referenced to keep the type used; profile comes via setup fields
+    void profile;
+    this.player = mkRunner({
+      id: 'player',
+      name: setup.playerName,
+      countryCode: setup.playerCountryCode,
+      isPlayer: true,
+      archetype: 'GRINDER',
+      lat: this.course.latStartPlayer,
+      preferredLat: this.course.latStartPlayer,
+      v0: playerV0,
+      power: playerPower,
+      accelStat: setup.playerStats.acceleration,
+      kickStat: setup.playerStats.kick,
+      jumpStat: setup.playerStats.jump,
+      staminaStat: setup.playerStats.stamina,
+      formStat: setup.playerStats.form,
+      injuryPenalty: setup.playerInjury?.speedPenalty ?? 0,
+      energy: 100,
+    });
+    this.runners.push(this.player);
+
+    // Bots
+    setup.bots.forEach((bot, i) => {
+      const latClamp = clamp(bot.preferredLat, this.course.latMin + 0.25, this.course.latMax - 0.25);
+      this.runners.push(
+        mkRunner({
+          id: bot.id,
+          name: bot.name,
+          countryCode: bot.countryCode,
+          isPlayer: false,
+          isRival: bot.isRival,
+          archetype: bot.archetype,
+          colorPrimary: bot.colorPrimary,
+          colorSecondary: bot.colorSecondary,
+          skinTone: bot.skinTone,
+          hairColor: bot.hairColor,
+          lat: latClamp,
+          preferredLat: latClamp,
+          v0: bot.v0 * weatherMul,
+          power: bot.power,
+          accelStat: 45,
+          kickStat: 45,
+          jumpStat: 45,
+          staminaStat: 60,
+          formStat: 60,
+          noiseSeed: bot.noiseSeed + i * 17,
+        }),
+      );
+    });
+
+    // Ghosts
+    for (const g of setup.ghosts) {
+      this.ghosts.push({
+        kind: g.kind,
+        label: g.label,
+        time: g.time,
+        samples: g.samples,
+        color: g.color,
+        enabled: g.kind === 'PR' ? ghostToggles.pr : g.kind === 'SB' ? ghostToggles.sb : ghostToggles.wr,
+        s: 0,
+        lat: 1.5,
+        finished: false,
+      });
+    }
+
+    this.updateGhostPositions(0);
+  }
+
+  /* ----------------------------- public controls ----------------------------- */
+
+  pressKick(): void {
+    this.pendingKick = true;
+  }
+
+  pressJump(): void {
+    this.pendingJump = true;
+  }
+
+  setGhosts(toggles: GhostToggles): void {
+    for (const g of this.ghosts) {
+      g.enabled = g.kind === 'PR' ? toggles.pr : g.kind === 'SB' ? toggles.sb : toggles.wr;
+    }
+  }
+
+  get hudCrowdHype(): number {
+    return this.crowdHype;
+  }
+
+  /* ----------------------------- helpers ----------------------------- */
+
+  private canCallout(key: string, cooldown: number): boolean {
+    const until = this.calloutCooldowns.get(key) ?? 0;
+    if (this.elapsed < until) return false;
+    this.calloutCooldowns.set(key, this.elapsed + cooldown);
+    return true;
+  }
+
+  private pushCallout(text: string, kind: CalloutKind): void {
+    this.events.callouts.push({ text, kind });
+  }
+
+  private pushAnnounce(key: AnnouncerKey, opts: Omit<EngineAnnouncement, 'key'> = {}): void {
+    this.events.announcements.push({ key, ...opts });
+  }
+
+  private ghostLatAt(s: number): number {
+    if (this.isXc) return this.course.bestLineLat(s) ?? 0;
+    return 1.45;
+  }
+
+  private updateGhostPositions(clock: number): void {
+    for (const g of this.ghosts) {
+      const s = Math.min(this.totalMeters, interpolateGhost(g.samples, clock));
+      g.s = s;
+      g.finished = s >= this.totalMeters;
+      g.lat = this.ghostLatAt(s);
+    }
+  }
+
+  /* ----------------------------- stepping ----------------------------- */
+
+  step(dtRaw: number): void {
+    const dt = Math.min(0.05, Math.max(0, dtRaw));
+    if (dt <= 0) return;
+    if (this.phase === 'COUNTDOWN') {
+      this.stepCountdown(dt);
+      return;
+    }
+    if (this.phase === 'FINISHED') {
+      for (const r of this.runners) r.celebrationT += dt;
+      return;
+    }
+    const isPhoto = this.phase === 'PHOTO_FINISH';
+    const simDt = isPhoto ? dt * 0.28 : dt;
+    if (isPhoto) {
+      this.photoT += dt;
+      this.crowdHype = 0.9;
+    }
+    this.advanceRace(simDt);
+
+    if (this.phase === 'PHOTO_FINISH') {
+      if (this.photoT >= 2.4) {
+        this.fastForward();
+        this.phase = 'FINISHED';
+      }
+      return;
+    }
+    if (this.playerDone && this.phase === 'RACING') {
+      this.postFinishT += dt;
+      if (this.postFinishT >= 0.85) {
+        this.fastForward();
+        this.phase = 'FINISHED';
+      }
+    }
+  }
+
+  private stepCountdown(dt: number): void {
+    this.countdownT += dt;
+    if (this.countdownT >= 2.05) {
+      this.phase = 'RACING';
+      this.elapsed = 0;
+      this.events.sounds.push(this.isIndoor ? 'beep' : 'pistol');
+      this.pushAnnounce('raceStart', { priority: 2, cooldownKey: 'start', cooldownMs: 1000 });
+      this.crowdHype = 0.55;
+    }
+  }
+
+  private advanceRace(simDt: number): void {
+    this.elapsed += simDt;
+    const prevElapsed = this.elapsed - simDt;
+    const all = this.runners;
+
+    // Drafting pass (who is tucked directly behind someone?)
+    for (const r of all) r.drafting = false;
+    for (let i = 0; i < all.length; i++) {
+      const a = all[i];
+      if (a.finished) continue;
+      for (let j = 0; j < all.length; j++) {
+        if (i === j) continue;
+        const b = all[j];
+        const ds = b.s - a.s;
+        if (ds > 0.8 && ds < 4.8 && Math.abs(b.lat - a.lat) <= 1.15) {
+          a.drafting = true;
+          break;
+        }
+      }
+    }
+
+    const finishers: { runner: SimRunner; finishTime: number }[] = [];
+    const total = this.totalMeters;
+
+    // Player
+    if (!this.player.finished) {
+      const res = this.updatePlayer(simDt);
+      if (res.nextS >= total) {
+        const denom = Math.max(1e-4, res.nextS - this.player.s);
+        const frac = clamp((total - this.player.s) / denom, 0, 1);
+        finishers.push({ runner: this.player, finishTime: prevElapsed + frac * simDt });
+      } else {
+        this.player.s = res.nextS;
+        this.checkLapEvents(this.player, res.nextS);
+      }
+    }
+
+    // Bots
+    for (const r of all) {
+      if (r.isPlayer || r.finished) continue;
+      const res = this.updateBot(r, simDt, all);
+      if (res.nextS >= total) {
+        const denom = Math.max(1e-4, res.nextS - r.s);
+        const frac = clamp((total - r.s) / denom, 0, 1);
+        finishers.push({ runner: r, finishTime: prevElapsed + frac * simDt });
+      } else {
+        r.s = res.nextS;
+      }
+    }
+
+    // Register finishes in true time order
+    finishers.sort((a, b) => a.finishTime - b.finishTime);
+    for (const f of finishers) {
+      this.registerFinish(f.runner, f.finishTime);
+    }
+
+    // Ghosts follow the race clock (frozen at the player's finish)
+    const ghostClock = this.playerDone ? this.player.finishTime : this.elapsed;
+    this.updateGhostPositions(ghostClock);
+
+    // Crowd hype
+    const p = this.player;
+    const closeFinish = p.finished ? true : total - p.s < 90;
+    let hype = 0.25 + (p.s / total) * 0.15;
+    if (p.kicking) hype = Math.max(hype, 0.85);
+    if (p.effort === 'SURGE') hype = Math.max(hype, 0.5);
+    if (closeFinish) hype = Math.max(hype, 0.7);
+    if (this.phase === 'PHOTO_FINISH') hype = 1;
+    this.crowdHype += (hype - this.crowdHype) * Math.min(1, simDt * 2);
+  }
+
+  private updatePlayer(dt: number): { nextS: number } {
+    const p = this.player;
+    const course = this.course;
+    const setup = this.setup;
+    const diff = this.diff;
+
+    // ----- Start reaction -----
+    if (!p.reactionResolved) {
+      if (this.input.surge) {
+        if (this.elapsed <= 0.5) {
+          p.reaction = 'PERFECT';
+          p.reactionResolved = true;
+          p.startBoost = 1.7;
+          this.pushCallout('PERFECT START!', 'gold');
+        } else if (this.elapsed <= 0.95) {
+          p.reaction = 'GOOD';
+          p.reactionResolved = true;
+          p.startBoost = 0.75;
+          this.pushCallout('GOOD START', 'cyan');
+        }
+      }
+      if (!p.reactionResolved && this.elapsed > 0.95) {
+        p.reactionResolved = true;
+        p.reaction = 'NONE';
+      }
+    }
+
+    // ----- Steering -----
+    const steerRate = 5.4;
+    if (this.input.left) p.lat -= steerRate * dt;
+    if (this.input.right) p.lat += steerRate * dt;
+    p.lat = clamp(p.lat, course.latMin, course.latMax);
+
+    // ----- Kick trigger -----
+    if (this.pendingKick) {
+      this.pendingKick = false;
+      if (!p.kicking && p.kickGauge >= KICK_MIN_GAUGE && p.energy > 0) {
+        const progress = p.s / this.totalMeters;
+        const closing = progress >= 0.8;
+        p.kicking = true;
+        p.kickUsed = true;
+        if (closing) {
+          this.pushCallout('PERFECT KICK!', 'gold');
+        } else {
+          this.pushCallout('KICK!', 'cyan');
+        }
+        this.pushAnnounce('kick', { priority: 3, cooldownMs: 7000 });
+      }
+    }
+
+    // ----- Steeplechase jump input -----
+    if (this.pendingJump) {
+      this.pendingJump = false;
+      if (setup.mode === 'STEEPLE') this.tryPlayerJump(p);
+    }
+
+    // Missed barrier check (crossed the barrier line without jumping)
+    if (setup.mode === 'STEEPLE') {
+      const barriers = course.barriers;
+      while (p.nextBarrier < barriers.length && p.s >= barriers[p.nextBarrier].s - 0.32) {
+        this.applyClumsy(p, barriers[p.nextBarrier].water);
+        p.nextBarrier += 1;
+      }
+    }
+
+    // ----- Effort -----
+    if (p.kicking && (p.energy <= 0 || p.kickGauge <= 0)) p.kicking = false;
+    let effort: EffortState;
+    if (p.energy <= 0) {
+      effort = 'BONK';
+      p.kicking = false;
+    } else if (p.kicking) effort = 'KICK';
+    else if (this.input.surge) effort = 'SURGE';
+    else if (this.input.tuck) effort = 'TUCK';
+    else effort = 'CRUISE';
+    if (effort === 'BONK' && p.effort !== 'BONK') {
+      this.pushCallout('BONK!', 'flame');
+    }
+    p.effort = effort;
+
+    // ----- Line & draft checks -----
+    const bestLine = course.isBestLine(p.s, p.lat);
+    const drafting = p.drafting;
+    p.bestLine = bestLine;
+
+    // ----- Speed -----
+    const progress = clamp(p.s / this.totalMeters, 0, 1);
+    const closing = progress >= 0.8;
+    let target = p.v0;
+    if (effort === 'KICK') {
+      target *= kickSpeedMult(p.kickStat, setup.coachKickBonus, closing, diff.kickBonus);
+    } else if (effort === 'SURGE') {
+      target *= EFFORT_MULT.SURGE;
+    } else if (effort === 'TUCK') {
+      target *= EFFORT_MULT.TUCK;
+    } else if (effort === 'BONK') {
+      target *= 0.84;
+    }
+    if (p.startBoost > 0) {
+      target *= 1.045;
+      p.startBoost = Math.max(0, p.startBoost - dt);
+    }
+    if (p.speedBoostT > 0) {
+      target *= p.speedBoostMul;
+      p.speedBoostT = Math.max(0, p.speedBoostT - dt);
+    }
+    if (p.slowdownT > 0) {
+      target *= p.slowdownMul;
+      p.slowdownT = Math.max(0, p.slowdownT - dt);
+    }
+    if (drafting) target *= 1.015;
+    if (this.isXc) {
+      const grad = course.gradientAt(p.s + 2);
+      target *= 1 - clamp(grad * 1.25, -0.05, 0.055);
+      const mud = course.mudAt(p.s, p.lat);
+      if (mud > 0) {
+        target *= 1 - mud * 0.055 * (1 - clamp(p.jumpStat * 0.004, 0, 0.3));
+      }
+    }
+    if (p.energy > 0 && p.energy < 12) target *= 0.97;
+    target *= 1 - p.injuryPenalty;
+    p.targetSpeed = target;
+    const k = this.accelK * (effort === 'KICK' ? 1.7 : 1);
+    p.v += (target - p.v) * Math.min(1, k * dt);
+    p.maxSpeedSeen = Math.max(p.maxSpeedSeen, p.v);
+
+    // ----- Energy -----
+    const cruiseDrain =
+      (100 / setup.event.baseDuration) *
+      0.62 *
+      clamp(1 - (p.staminaStat - 20) * 0.0045 - (p.formStat - 20) * 0.002, 0.42, 1.3);
+    if (effort === 'TUCK') {
+      p.energy = Math.min(100, p.energy + 1.0 * dt);
+    } else if (effort !== 'BONK') {
+      let drain = cruiseDrain * (effort === 'SURGE' ? 2.15 : effort === 'KICK' ? 1.35 : 1);
+      if (drafting) drain *= draftDrainFactor(setup.weather, p.formStat, this.isXc);
+      if (bestLine) drain *= 0.92;
+      drain *= altitudeDrainFactor(
+        setup.venue.elevation,
+        this.isIndoor ? 'INDOOR' : this.isXc ? 'XC' : 'OUTDOOR',
+        p.formStat,
+        p.staminaStat,
+      );
+      drain *= weatherDrainFactor(setup.weather, this.isIndoor ? 'INDOOR' : 'OUTDOOR');
+      drain *= diff.drain;
+      p.energy = Math.max(0, p.energy - drain * dt);
+      if (p.energy <= 0) {
+        p.energy = 0;
+        p.kicking = false;
+      }
+    }
+
+    // ----- Kick gauge -----
+    if (p.kicking) {
+      const drainRate = 20 + p.kickStat * 0.03;
+      p.kickGauge = Math.max(0, p.kickGauge - drainRate * dt);
+      if (p.kickGauge <= 0) p.kicking = false;
+    } else if (effort !== 'BONK') {
+      const baseFill = 100 / (setup.event.baseDuration * 0.55);
+      let fill = baseFill * (effort === 'CRUISE' ? 1 : effort === 'TUCK' ? 0.6 : 0.5);
+      fill *= 1 + p.kickStat * 0.0035;
+      if (drafting) fill *= 1.18;
+      if (bestLine) fill *= 1.12;
+      p.kickGauge = Math.min(100, p.kickGauge + fill * dt);
+    }
+
+    // ----- Callouts -----
+    if (drafting) {
+      p.draftStreak += dt;
+      p.draftSeconds += dt;
+      if (p.draftStreak > 0.35 && this.canCallout('draft', 4.5)) {
+        this.pushCallout('+DRAFT', 'cyan');
+        this.pushAnnounce('draft', { priority: 1, cooldownKey: 'draft-ann', cooldownMs: 12000 });
+      }
+    } else {
+      p.draftStreak = 0;
+    }
+    if (bestLine) {
+      p.lineStreak += dt;
+      p.bestLineSeconds += dt;
+      if (p.lineStreak > 1.1 && this.canCallout('line', 6)) {
+        this.pushCallout('BEST LINE!', 'lime');
+        this.pushAnnounce('bestLine', { priority: 1, cooldownKey: 'line-ann', cooldownMs: 14000 });
+      }
+    } else {
+      p.lineStreak = 0;
+    }
+    if (p.energy > 0 && p.energy < 15 && this.canCallout('redline', 14)) {
+      this.pushCallout('REDLINE!', 'flame');
+    }
+    const remaining = this.totalMeters - p.s;
+    if (remaining <= 85 && remaining > 5 && this.canCallout('final', 999)) {
+      this.pushAnnounce('finalStraight', { priority: 1, cooldownKey: 'final-ann', cooldownMs: 30000 });
+    }
+
+    // ----- Animation phase & footsteps -----
+    const freq = clamp(p.v * 0.38, 0, 8.2);
+    p.stridePhase += freq * dt * Math.PI * 2;
+    p.stepCooldown = Math.max(0, p.stepCooldown - dt);
+    const stepIdx = Math.floor(p.stridePhase / Math.PI);
+    if (stepIdx !== p.stepPhaseIndex) {
+      p.stepPhaseIndex = stepIdx;
+      if (p.stepCooldown <= 0 && p.v > 2) {
+        p.stepCooldown = 0.115;
+        const surface = this.isXc
+          ? (course.surfaceAt(p.s, p.lat) as 'grass' | 'mud')
+          : this.isIndoor
+            ? 'indoor'
+            : 'track';
+        this.events.footsteps.push({ surface, intensity: clamp(0.55 + p.v / 30, 0.6, 1.15) });
+      }
+    }
+
+    // ----- Jump animation timer -----
+    if (p.jumpT >= 0) {
+      p.jumpT += dt;
+      if (p.jumpT >= p.jumpDur) p.jumpT = -1;
+    }
+
+    // ----- Samples -----
+    if (this.elapsed >= p.nextSampleT) {
+      p.samples.push({ t: this.elapsed, s: p.s + p.v * dt });
+      p.nextSampleT += 0.5;
+    }
+
+    return { nextS: p.s + p.v * dt };
+  }
+
+  private tryPlayerJump(p: SimRunner): void {
+    const barriers = this.course.barriers;
+    if (p.nextBarrier >= barriers.length) return;
+    const b = barriers[p.nextBarrier];
+    const dist = b.s - p.s;
+    if (dist < -0.4 || dist > 10.5) return; // too early: press ignored
+    const windowFactor = (0.78 + p.jumpStat * 0.006) * this.diff.jumpWindow;
+    const perfectWindow = 1.9 * windowFactor;
+    const err = Math.abs(dist - 4.2);
+    p.jumpT = 0;
+    p.jumpDur = 0.38;
+    p.jumpWater = b.water;
+    p.nextBarrier += 1;
+    if (err <= perfectWindow) {
+      p.perfectJumps += 1;
+      p.speedBoostT = 1.1;
+      p.speedBoostMul = 1.045;
+      this.pushCallout('PERFECT JUMP!', 'gold');
+      this.events.sounds.push('jump');
+      if (b.water) {
+        this.events.sounds.push('splash');
+        this.pushAnnounce('waterSplash', { priority: 1, cooldownKey: 'jump-ann', cooldownMs: 6500 });
+      } else {
+        this.pushAnnounce('barrierClean', { priority: 1, cooldownKey: 'jump-ann', cooldownMs: 6500 });
+      }
+    } else if (dist <= 9.6) {
+      this.events.sounds.push('jump');
+      if (b.water) {
+        this.events.sounds.push('splash');
+        this.pushAnnounce('waterSplash', { priority: 1, cooldownKey: 'jump-ann', cooldownMs: 6500 });
+      } else {
+        this.pushAnnounce('barrierClean', { priority: 1, cooldownKey: 'jump-ann', cooldownMs: 6500 });
+      }
+    } else {
+      this.applyClumsy(p, b.water);
+    }
+  }
+
+  private applyClumsy(p: SimRunner, water: boolean): void {
+    p.clumsyJumps += 1;
+    const save = clamp((p.jumpStat - 20) * 0.0025, 0, 0.22);
+    p.slowdownT = 1.05;
+    p.slowdownMul = (water ? 0.74 : 0.82) + save * 0.5;
+    p.jumpT = 0;
+    p.jumpDur = 0.3;
+    p.jumpWater = water;
+    this.pushCallout(water ? 'SPLASH!' : 'CLUMSY!', 'flame');
+    this.events.sounds.push('stumble');
+    if (water) this.events.sounds.push('splash');
+  }
+
+  private botProfile(b: SimRunner, p: number): number {
+    switch (b.archetype) {
+      case 'FRONTRUNNER':
+        return p < 0.42 ? 1.045 : p < 0.78 ? 1.005 : 0.962;
+      case 'SIT_KICK':
+        return p < 0.7 ? 0.965 : p < 0.86 ? 1.0 : 1.085;
+      case 'RABBIT':
+        return p < 0.34 ? 1.075 : p < 0.55 ? 0.995 : 0.925;
+      case 'RIVAL':
+        return p < 0.62 ? 0.992 : p < 0.82 ? 1.02 : 1.098;
+      default:
+        return 1.0 + 0.006 * Math.sin(p * Math.PI * 2);
+    }
+  }
+
+  private updateBot(b: SimRunner, dt: number, all: SimRunner[]): { nextS: number } {
+    const p = clamp(b.s / this.totalMeters, 0, 1);
+    let mul = this.botProfile(b, p);
+    mul +=
+      0.011 * Math.sin(this.elapsed * 0.85 + (b.noiseSeed % 628) / 100) +
+      0.006 * Math.sin(this.elapsed * 2.1 + (b.noiseSeed % 314) / 100);
+    if (b.drafting) mul += 0.012;
+    if (this.isXc) {
+      const grad = this.course.gradientAt(b.s + 2);
+      mul *= 1 - clamp(grad * 1.25, -0.05, 0.055);
+    }
+    let target = b.v0 * mul;
+    if (b.slowdownT > 0) {
+      target *= b.slowdownMul;
+      b.slowdownT = Math.max(0, b.slowdownT - dt);
+    }
+    const k = 3.4;
+    b.v += (target - b.v) * Math.min(1, k * dt);
+    b.maxSpeedSeen = Math.max(b.maxSpeedSeen, b.v);
+
+    // Lateral steering: hold preferred lane, drift to pass, follow XC ideal line.
+    let tgtLat = b.preferredLat;
+    for (const o of all) {
+      if (o === b) continue;
+      const ds = o.s - b.s;
+      if (ds > 0.4 && ds < 3.0 && Math.abs(o.lat - b.lat) < 0.75) {
+        tgtLat = b.lat + (b.lat < this.course.latMax - 1.0 ? 0.9 : -0.9);
+        break;
+      }
+    }
+    if (this.isXc) {
+      const ideal = this.course.bestLineLat(b.s) ?? 0;
+      tgtLat = ideal * 0.7 + b.preferredLat * 0.45;
+    }
+    tgtLat = clamp(tgtLat, this.course.latMin + 0.15, this.course.latMax - 0.15);
+    b.lat += clamp(tgtLat - b.lat, -2.6 * dt, 2.6 * dt);
+
+    // Steeplechase visual hops for bots
+    if (this.modeIsSteeple()) {
+      const barriers = this.course.barriers;
+      if (b.nextBarrier < barriers.length) {
+        const d = barriers[b.nextBarrier].s - b.s;
+        if (d <= 3.4 && d > -1) {
+          b.jumpAnimT = 0;
+          b.jumpAnimDur = 0.34;
+          b.nextBarrier += 1;
+        }
+      }
+      if (b.jumpAnimT >= 0) {
+        b.jumpAnimT += dt;
+        if (b.jumpAnimT >= b.jumpAnimDur) b.jumpAnimT = -1;
+      }
+    }
+
+    b.stridePhase += clamp(b.v * 0.38, 0, 8.2) * dt * Math.PI * 2;
+    return { nextS: b.s + b.v * dt };
+  }
+
+  private modeIsSteeple(): boolean {
+    return this.setup.mode === 'STEEPLE';
+  }
+
+  private checkLapEvents(r: SimRunner, nextS: number): void {
+    // Lap splits for the player
+    if (r.isPlayer) {
+      while (r.splits.length < this.totalLaps && nextS >= (r.splits.length + 1) * this.lapMeters) {
+        r.splits.push(this.elapsed - r.lastLapStart);
+        r.lastLap = this.elapsed - r.lastLapStart;
+        r.lastLapStart = this.elapsed;
+        if (r.splits.length < this.totalLaps) {
+          this.pushCallout(`LAP ${r.splits.length + 1}`, 'white');
+        }
+      }
+    }
+    // Bell lap
+    if (r.isPlayer && !r.bellTriggered) {
+      const remaining = this.totalMeters - nextS;
+      if (this.totalLaps > 1 && remaining <= this.lapMeters && remaining > 0) {
+        r.bellTriggered = true;
+        this.pushCallout('BELL LAP!', 'gold');
+        this.events.sounds.push('bell');
+        this.pushAnnounce('bellLap', { priority: 2, cooldownMs: 10000 });
+        this.crowdHype = Math.max(this.crowdHype, 0.85);
+      }
+    }
+  }
+
+  private registerFinish(r: SimRunner, finishTime: number): void {
+    if (r.finished) return;
+    r.finished = true;
+    r.s = this.totalMeters;
+    r.finishTime = Math.max(0, finishTime);
+    r.placement = this.finishedOrder.length + 1;
+    this.finishedOrder.push(r);
+    // Final partial lap split
+    if (r.isPlayer) {
+      if (r.splits.length < this.totalLaps) {
+        r.lastLap = r.finishTime - r.lastLapStart;
+        r.splits.push(r.lastLap);
+        r.lastLapStart = r.finishTime;
+      }
+      r.samples.push({ t: r.finishTime, s: this.totalMeters });
+      this.playerDone = true;
+      this.postFinishT = 0;
+      this.events.sounds.push('finish');
+      this.pushCallout(r.placement === 1 ? 'VICTORY!' : `FINISH! ${r.placement}${r.placement === 1 ? 'ST' : r.placement === 2 ? 'ND' : r.placement === 3 ? 'RD' : 'TH'}`, r.placement === 1 ? 'gold' : 'white');
+    }
+
+    // Photo finish: top two within 0.35s once the player has crossed the line.
+    if (!this.photoTriggered && this.finishedOrder.length === 2 && this.playerDone) {
+      const first = this.finishedOrder[0];
+      const second = this.finishedOrder[1];
+      const gap = second.finishTime - first.finishTime;
+      if (gap < 0.35 && (first.isPlayer || second.isPlayer || this.playerDone)) {
+        this.photoTriggered = true;
+        if (this.phase === 'RACING') {
+          this.phase = 'PHOTO_FINISH';
+          this.photoT = 0;
+        }
+        this.pushCallout('PHOTO FINISH!', 'gold');
+        this.crowdHype = 1;
+      }
+    }
+  }
+
+  private fastForward(): void {
+    let guard = 0;
+    const total = this.totalMeters;
+    while (this.runners.some((r) => !r.finished) && guard < 60 * 150) {
+      guard++;
+      const all = this.runners;
+      this.elapsed += 1 / 60;
+      const prevElapsed = this.elapsed - 1 / 60;
+      for (const r of all) r.drafting = false;
+      const finishers: { runner: SimRunner; finishTime: number }[] = [];
+      for (const r of all) {
+        if (r.isPlayer || r.finished) continue;
+        const res = this.updateBot(r, 1 / 60, all);
+        if (res.nextS >= total) {
+          const denom = Math.max(1e-4, res.nextS - r.s);
+          const frac = clamp((total - r.s) / denom, 0, 1);
+          finishers.push({ runner: r, finishTime: prevElapsed + frac / 60 });
+        } else {
+          r.s = res.nextS;
+        }
+      }
+      finishers.sort((a, b) => a.finishTime - b.finishTime);
+      for (const f of finishers) this.registerFinish(f.runner, f.finishTime);
+    }
+    // Safety net for any straggler
+    for (const r of this.runners) {
+      if (!r.finished) this.registerFinish(r, this.elapsed + 1);
+    }
+  }
+
+  /* ----------------------------- outcome & HUD ----------------------------- */
+
+  finalize(): RaceOutcome {
+    if (this.outcome) return this.outcome;
+    const p = this.player;
+    const ordered = [...this.runners].sort((a, b) => {
+      if (a.finished && b.finished) return a.placement - b.placement;
+      if (a.finished) return -1;
+      if (b.finished) return 1;
+      return b.s - a.s;
+    });
+    // Assign placements for anyone who somehow has none
+    ordered.forEach((r, i) => {
+      if (!r.placement) r.placement = i + 1;
+    });
+    const results: RaceResultRow[] = ordered.map((r) => ({
+      id: r.id,
+      name: r.name,
+      countryCode: r.countryCode,
+      placement: r.placement,
+      time: r.finishTime,
+      isPlayer: r.isPlayer,
+      isRival: r.isRival,
+      colorPrimary: r.colorPrimary,
+      colorSecondary: r.colorSecondary,
+    }));
+    const rival = this.runners.find((r) => r.isRival);
+    const beatRival = rival ? p.placement < rival.placement : null;
+    const photoFinish = this.photoTriggered;
+    // Guarantee full lap-split list length
+    const splits = [...p.splits];
+    while (splits.length < this.totalLaps) splits.push(p.finishTime / this.totalLaps);
+    this.outcome = {
+      results,
+      placement: p.placement,
+      fieldSize: this.runners.length,
+      time: p.finishTime,
+      splits: splits.slice(0, this.totalLaps),
+      samples: p.samples.length > 1 ? [...p.samples] : [],
+      draftSeconds: p.draftSeconds,
+      bestLineSeconds: p.bestLineSeconds,
+      perfectJumps: p.perfectJumps,
+      clumsyJumps: p.clumsyJumps,
+      kickUsed: p.kickUsed,
+      beatRival,
+      photoFinish,
+      leadChanges: 0,
+      topSpeed: p.maxSpeedSeen,
+    };
+    return this.outcome;
+  }
+
+  buildHud(cameraMode: CameraMode): HudSnapshot {
+    const p = this.player;
+    const course = this.course;
+    const total = this.totalMeters;
+    const photo = this.phase === 'PHOTO_FINISH';
+    const ghostClock = this.playerDone ? p.finishTime : this.elapsed;
+
+    const countdownLabel =
+      this.phase === 'COUNTDOWN'
+        ? this.countdownT < 1.05
+          ? 'ON YOUR MARKS'
+          : this.countdownT < 1.85
+            ? 'SET'
+            : 'GO!'
+        : '';
+    const countdownSub =
+      this.phase === 'COUNTDOWN'
+        ? this.countdownT < 1.05
+          ? 'Tap SURGE the instant the gun fires for a perfect start.'
+          : this.countdownT < 1.85
+            ? 'Stay relaxed. React on GO.'
+            : 'Go go go!'
+        : '';
+
+    // Live position
+    let position = 1;
+    for (const r of this.runners) {
+      if (r === p) continue;
+      if (r.finished && !p.finished) {
+        position++;
+      } else if (r.finished && p.finished) {
+        if (r.placement < p.placement) position++;
+      } else if (!p.finished && r.s > p.s + 0.001) {
+        position++;
+      }
+    }
+
+    const lapMeters = this.lapMeters;
+    const totalLaps = this.totalLaps;
+    const lap = p.finished ? totalLaps : Math.min(totalLaps, Math.floor(clamp(p.s, 0, total - 0.001) / lapMeters) + 1);
+    const clock = p.finished ? p.finishTime : this.elapsed;
+    const currentLapTime = Math.max(0, clock - p.lastLapStart);
+
+    let effort: HudSnapshot['effort'];
+    if (p.finished) effort = 'CRUISE';
+    else effort = p.effort;
+
+    const redline = !p.finished && p.energy <= 15;
+    const paceZone: HudSnapshot['paceZone'] = p.finished
+      ? 'CRUISE'
+      : effort === 'BONK' || p.energy <= 12
+        ? 'REDLINE'
+        : effort === 'TUCK'
+          ? 'EASY'
+          : effort === 'SURGE' || effort === 'KICK'
+            ? 'PUSH'
+            : 'CRUISE';
+
+    const nextBarrierDist =
+      this.setup.mode === 'STEEPLE' && p.nextBarrier < course.barriers.length && !p.finished
+        ? Math.max(0, course.barriers[p.nextBarrier].s - p.s)
+        : null;
+
+    const dots: HudRunnerDot[] = this.runners.map((r) => {
+      const pose = course.poseAt(r.s, r.lat);
+      const m = course.toMap(pose.x, pose.z);
+      return {
+        id: r.id,
+        u: m.u,
+        v: m.v,
+        isPlayer: r.isPlayer,
+        isRival: r.isRival,
+        color: r.isPlayer ? '#FFFFFF' : r.colorPrimary,
+        finished: r.finished,
+      };
+    });
+
+    const ghostDots: HudSnapshot['ghostDots'] = this.ghosts
+      .filter((g) => g.enabled && g.samples.length > 1)
+      .map((g) => {
+        const s = Math.min(total, interpolateGhost(g.samples, ghostClock));
+        const lat = this.ghostLatAt(s);
+        const pose = course.poseAt(s, lat);
+        const m = course.toMap(pose.x, pose.z);
+        return { id: g.kind, u: m.u, v: m.v, color: g.color };
+      });
+
+    const finishedGhosts = ghostDots;
+
+    return {
+      phase: this.phase,
+      countdownLabel,
+      countdownSub,
+      elapsed: this.phase === 'COUNTDOWN' ? 0 : clock,
+      position,
+      fieldSize: this.runners.length,
+      progress: p.finished ? 1 : clamp(p.s / total, 0, 1),
+      energy: p.energy,
+      kickGauge: p.kickGauge,
+      kicking: p.kicking,
+      effort,
+      lap,
+      totalLaps,
+      lastLap: p.lastLap,
+      currentLapTime,
+      drafting: p.drafting && !p.finished,
+      bestLine: p.bestLine && !p.finished,
+      redline,
+      speedKph: p.v * 3.6,
+      paceZone,
+      nextBarrier: nextBarrierDist,
+      dots,
+      ghostDots: finishedGhosts,
+      cameraMode,
+      photoFinish: photo || this.photoTriggered,
+      startReactionHint: this.phase === 'RACING' && this.elapsed < 0.95 && !p.reactionResolved,
+      injuryPenalty: p.injuryPenalty,
+    };
+  }
+}
+

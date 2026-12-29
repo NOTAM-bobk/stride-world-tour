@@ -1,0 +1,4 @@
+{
+  "_comment": "Optional pre-recorded announcer clips. Drop <lineId>.mp3 files in this folder and map lineId -> file name here to replace the Web Speech voice for those lines. No code changes are needed.",
+  "clips": {}
+}

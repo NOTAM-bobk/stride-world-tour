@@ -1,0 +1,206 @@
+import type { Difficulty, EventDef, RunnerStats, StatKey, Weather } from '../types';
+import { clamp } from '../utils/hash';
+
+/**
+ * Race physics formulas shared by the live engine, AI calibration and the
+ * career progression code. Everything is deterministic and unit-friendly.
+ */
+
+export interface EffectiveStats extends RunnerStats {}
+
+export const STAT_KEYS: StatKey[] = [
+  'topSpeed',
+  'acceleration',
+  'stamina',
+  'form',
+  'kick',
+  'jump',
+  'recovery',
+];
+
+export const STAT_META: Record<StatKey, { label: string; short: string; blurb: string; color: string }> = {
+  topSpeed: {
+    label: 'Top Speed',
+    short: 'SPD',
+    blurb: 'Raises your top speed cap. Critical for 400m/800m and finishing kicks.',
+    color: '#E8552F',
+  },
+  acceleration: {
+    label: 'Acceleration',
+    short: 'ACC',
+    blurb: 'Sharper start burst, faster surge response and quicker exits from bends.',
+    color: '#FF7A4D',
+  },
+  stamina: {
+    label: 'Stamina',
+    short: 'STA',
+    blurb: 'Grows your energy pool and slows how fast stamina drains.',
+    color: '#C6F135',
+  },
+  form: {
+    label: 'Form',
+    short: 'FRM',
+    blurb: 'Makes cruise pace cheaper, improves drafting and helps at altitude.',
+    color: '#46D4F5',
+  },
+  kick: {
+    label: 'Kick',
+    short: 'KCK',
+    blurb: 'Fills the kick gauge faster and makes every closing burst stronger.',
+    color: '#7B5BE8',
+  },
+  jump: {
+    label: 'Jump',
+    short: 'JMP',
+    blurb: 'Widens the perfect jump window and cuts water-pit and mud slowdown.',
+    color: '#FFC53D',
+  },
+  recovery: {
+    label: 'Recovery',
+    short: 'REC',
+    blurb: 'Restores more weekly energy, lowers strain and shortens rehab time.',
+    color: '#3FB57C',
+  },
+};
+
+export const DIFFICULTY_META: Record<Difficulty, { label: string; blurb: string; drain: number; botPower: number; jumpWindow: number; kickBonus: number }> = {
+  CASUAL: {
+    label: 'Arcade Casual',
+    blurb: 'Forgiving stamina drain, wider jump timing and a friendlier field.',
+    drain: 0.82,
+    botPower: -5,
+    jumpWindow: 1.35,
+    kickBonus: 0.15,
+  },
+  COMPETITIVE: {
+    label: 'Competitive',
+    blurb: 'The balanced default. Smart pacing and clean jumps are rewarded.',
+    drain: 1.0,
+    botPower: 0,
+    jumpWindow: 1.0,
+    kickBonus: 0,
+  },
+  PURIST: {
+    label: 'Purist',
+    blurb: 'Tighter pacing, sharper AI kickers and a narrower jump window.',
+    drain: 1.1,
+    botPower: 5,
+    jumpWindow: 0.88,
+    kickBonus: 0,
+  },
+};
+
+/** Race power: how fast a runner is for a given stat spread. Range ~15..110. */
+export function runnerPower(stats: RunnerStats): number {
+  return (
+    0.5 * stats.topSpeed +
+    0.15 * stats.acceleration +
+    0.1 * stats.stamina +
+    0.1 * stats.form +
+    0.15 * stats.kick
+  );
+}
+
+/** Speed multiplier vs the event's par speed. */
+export function speedFactor(power: number): number {
+  return 0.86 + clamp(power, 0, 135) * 0.0036;
+}
+
+export function eventBaseSpeed(event: EventDef): number {
+  return event.courseMeters / event.baseDuration;
+}
+
+export function cruiseSpeedFor(event: EventDef, power: number): number {
+  return eventBaseSpeed(event) * speedFactor(power);
+}
+
+export const EFFORT_MULT = {
+  TUCK: 0.85,
+  CRUISE: 1.0,
+  SURGE: 1.075,
+} as const;
+
+export const KICK_MIN_GAUGE = 30;
+
+export function kickSpeedMult(kickStat: number, coachBonus: number, closing: boolean, difficultyBonus: number): number {
+  const base = 1.2 + kickStat * 0.0018 + coachBonus + difficultyBonus;
+  return base * (closing ? 1.08 : 1);
+}
+
+/** Drafting: energy drain multiplier while tucked behind another runner. */
+export function draftDrainFactor(weather: Weather, form: number, isXc: boolean): number {
+  let base = 0.73;
+  if (weather.wind === 'HEAD') base = 0.64;
+  else if (weather.wind === 'TAIL') base = 0.84;
+  else if (weather.wind === 'CROSS') base = 0.76;
+  if (isXc) base += 0.04;
+  // Better form gets more out of the slipstream (down to ~20% saving floor).
+  return clamp(base + Math.max(0, form - 30) * 0.0007, 0.62, 0.86);
+}
+
+export function altitudeDrainFactor(elevation: number, mode: string, form: number, stamina: number): number {
+  if (mode === 'INDOOR') return 1;
+  if (elevation < 600) return 1;
+  const raw = (elevation / 4000) * 0.42;
+  const mitigation = clamp((form + stamina) / 360, 0, 0.22);
+  return 1 + raw * (1 - mitigation);
+}
+
+export function weatherDrainFactor(weather: Weather, mode: string): number {
+  if (mode === 'INDOOR') return 1;
+  let f = 1;
+  f *= 1 + weather.heat * 0.11;
+  if (weather.kind === 'HUMID') f *= 1.05;
+  if (weather.kind === 'RAIN') f *= 1.02;
+  return f;
+}
+
+export function weatherSpeedFactor(weather: Weather, mode: string): number {
+  if (mode === 'INDOOR') return 1;
+  let f = 1;
+  if (weather.wind === 'HEAD') f *= 0.992;
+  if (weather.wind === 'TAIL') f *= 1.008;
+  if (weather.kind === 'RAIN') f *= 0.995;
+  return f;
+}
+
+export function ratingPointsFor(placement: number, championship: boolean): number {
+  const table = [12, 10, 8, 7, 6, 5, 4, 3, 2, 2, 1, 1, 1, 1, 1, 1];
+  const base = table[Math.min(placement - 1, table.length - 1)] ?? 1;
+  return championship ? Math.ceil(base * 1.5) : base;
+}
+
+export function placementXp(placement: number, fieldSize: number): number {
+  const table: Record<number, number> = { 1: 80, 2: 65, 3: 52, 4: 42, 5: 34, 6: 28 };
+  const base = table[placement] ?? 16;
+  const scale = fieldSize >= 12 ? 1.1 : 1;
+  return Math.round((base + 15) * scale);
+}
+
+/** Prize-money share by finishing position; the pool is fully distributed. */
+export function placementPurseShare(placement: number, fieldSize: number): number {
+  const table = [0.34, 0.2, 0.13, 0.09, 0.06, 0.045, 0.035, 0.03, 0.025, 0.02, 0.015, 0.01];
+  const active = table.slice(0, Math.min(fieldSize, table.length));
+  const total = active.reduce((a, b) => a + b, 0);
+  return (active[placement - 1] ?? 0) / total;
+}
+
+export function medalForPlacement(placement: number): 'gold' | 'silver' | 'bronze' | null {
+  if (placement === 1) return 'gold';
+  if (placement === 2) return 'silver';
+  if (placement === 3) return 'bronze';
+  return null;
+}
+
+/** Focus events for each specialty. */
+export const FOCUS_EVENT_MAP: Record<string, string[]> = {
+  SPRINT: ['400m', '800m'],
+  MIDDLE: ['800m', '1500m'],
+  STEEPLE: ['3000m_SC'],
+  DISTANCE: ['5000m', '10000m'],
+  XC: ['XC_5K', 'XC_8K', 'XC_10K'],
+};
+
+export function isFocusEvent(focus: string, eventId: string): boolean {
+  return (FOCUS_EVENT_MAP[focus] ?? []).includes(eventId);
+}

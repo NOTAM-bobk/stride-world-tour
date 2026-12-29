@@ -1,0 +1,679 @@
+/* ------------------------------------------------------------------ *
+ * STRIDE: World Tour — shared domain types
+ * ------------------------------------------------------------------ */
+
+export type Season = 'XC' | 'INDOOR' | 'OUTDOOR' | 'BREAK';
+
+export type RankId =
+  | 'HS_JV'
+  | 'HS_VARSITY'
+  | 'COLLEGE'
+  | 'CLUB'
+  | 'TRIALS'
+  | 'WORLDS'
+  | 'OLYMPICS';
+
+export type EventId =
+  | '400m'
+  | '800m'
+  | '1500m'
+  | '3000m_SC'
+  | '5000m'
+  | '10000m'
+  | 'XC_5K'
+  | 'XC_8K'
+  | 'XC_10K';
+
+export type CameraMode = 'THIRD_PERSON' | 'FIRST_PERSON';
+export type Division = 'MALE' | 'FEMALE';
+export type Difficulty = 'CASUAL' | 'COMPETITIVE' | 'PURIST';
+
+export type FocusId = 'SPRINT' | 'MIDDLE' | 'STEEPLE' | 'DISTANCE' | 'XC';
+
+export type CelebrationId =
+  | 'TAPE_BREAK'
+  | 'FIST_PUMP'
+  | 'SKY_POINT'
+  | 'LOW_BOW'
+  | 'AIRPLANE'
+  | 'CHEST_THUMP'
+  | 'KNEE_SLIDE';
+
+export type HairStyle = 'SHORT' | 'CURLS' | 'BUZZ' | 'PONYTAIL' | 'BRAIDS' | 'LOCS';
+
+export type StatKey =
+  | 'topSpeed'
+  | 'acceleration'
+  | 'stamina'
+  | 'form'
+  | 'kick'
+  | 'jump'
+  | 'recovery';
+
+export type GearSlot = 'shoes' | 'jersey' | 'socks' | 'shorts';
+
+export type VenueMode = 'INDOOR' | 'OUTDOOR' | 'XC';
+
+export type WeatherKind =
+  | 'CLEAR'
+  | 'WARM'
+  | 'HOT'
+  | 'COOL'
+  | 'RAIN'
+  | 'HEADWIND'
+  | 'TAILWIND'
+  | 'HUMID';
+
+export type BotArchetype = 'FRONTRUNNER' | 'SIT_KICK' | 'GRINDER' | 'RABBIT' | 'RIVAL';
+
+export type ActionId =
+  | 'intervals'
+  | 'tempo'
+  | 'hills'
+  | 'longRun'
+  | 'strides'
+  | 'rest'
+  | 'iceBath'
+  | 'therapy'
+  | 'classes'
+  | 'workShift';
+
+export interface RunnerStats {
+  topSpeed: number;
+  acceleration: number;
+  stamina: number;
+  form: number;
+  kick: number;
+  jump: number;
+  recovery: number;
+}
+
+export interface GearLoadout {
+  shoesId: string;
+  jerseyId: string;
+  socksId: string;
+  shortsId: string;
+}
+
+export interface GearTiers {
+  shoes: number;
+  jersey: number;
+  socks: number;
+  shorts: number;
+}
+
+export interface MinorInjury {
+  id: string;
+  name: string;
+  weeksRemaining: number;
+  speedPenalty: number;
+}
+
+export interface RunnerProfile {
+  name: string;
+  division: Division;
+  skinTone: number;
+  hairStyle: HairStyle;
+  hairColor: string;
+  build: number;
+  height: number;
+  focus: FocusId;
+  countryCode: string;
+  school: string;
+  colorPrimary: string;
+  colorSecondary: string;
+  celebration: CelebrationId;
+  bibNumber: number;
+}
+
+export interface RankProgress {
+  rating: number;
+  races: number;
+  championships: number;
+  championshipBest: number | null;
+}
+
+export interface MedalCount {
+  gold: number;
+  silver: number;
+  bronze: number;
+}
+
+export interface EventMarker {
+  time: number;
+  year: number;
+}
+
+export interface GhostSample {
+  t: number;
+  s: number;
+}
+
+export interface GhostProfile {
+  time: number;
+  year: number;
+  samples: GhostSample[];
+  label: string;
+}
+
+export interface NewsItem {
+  id: string;
+  year: number;
+  week: number;
+  text: string;
+  tone: 'info' | 'good' | 'gold' | 'warn';
+}
+
+export interface WeeklyFlags {
+  raced: boolean;
+  usedActions: ActionId[];
+  restCount: number;
+  classAttended: boolean;
+}
+
+export interface SponsorState {
+  id: string;
+  acceptedYear: number;
+  acceptedWeek: number;
+  progress: number;
+}
+
+export interface RivalState {
+  id: string;
+  name: string;
+  countryCode: string;
+  archetype: BotArchetype;
+  colorPrimary: string;
+  colorSecondary: string;
+  wins: number;
+  losses: number;
+  sinceRank: RankId;
+  seed: number;
+}
+
+export interface RaceRecord {
+  id: string;
+  year: number;
+  week: number;
+  meetName: string;
+  eventId: EventId;
+  venueId: string;
+  placement: number;
+  fieldSize: number;
+  time: number;
+  pr: boolean;
+  sb: boolean;
+  worldRecord: boolean;
+  nationalRecord: boolean;
+  championship: boolean;
+  xp: number;
+  money: number;
+  rivalBeaten: boolean | null;
+  label: string;
+}
+
+export interface OlympicFinalPending {
+  year: number;
+  week: number;
+  venueId: string;
+  eventId: EventId;
+  meetId: string;
+  travelPaid: boolean;
+}
+
+export interface WeeklyDigest {
+  year: number;
+  week: number;
+  lines: string[];
+  promotedTo?: RankId;
+  retired?: boolean;
+}
+
+export interface CareerState {
+  version: number;
+  createdAt: number;
+  profile: RunnerProfile;
+  year: number;
+  week: number;
+  age: number;
+  season: Season;
+  rank: RankId;
+  xp: number;
+  totalXp: number;
+  money: number;
+  totalEarned: number;
+  energy: number;
+  strain: number;
+  activeInjury: MinorInjury | null;
+  stats: RunnerStats;
+  gear: GearLoadout;
+  prs: Partial<Record<EventId, number>>;
+  seasonBests: Partial<Record<EventId, EventMarker>>;
+  ghostPR: Partial<Record<EventId, GhostProfile>>;
+  ghostSB: Partial<Record<EventId, GhostProfile>>;
+  medals: MedalCount;
+  olympicMedals: MedalCount;
+  worldMedals: MedalCount;
+  nationalTitles: number;
+  worldRecords: number;
+  nationalRecords: number;
+  careerWins: number;
+  careerRaces: number;
+  careerPodiums: number;
+  seasonWins: number;
+  seasonRaces: number;
+  seasonPodiums: number;
+  bestRankIndex: number;
+  rankProgress: RankProgress;
+  hallOfFameScore: number;
+  coachId: string;
+  sponsor: SponsorState | null;
+  rivals: RivalState[];
+  weekly: WeeklyFlags;
+  weeksSinceClass: number;
+  gpa: number;
+  news: NewsItem[];
+  history: RaceRecord[];
+  pendingOlympicFinal: OlympicFinalPending | null;
+  yearEndReviewed: number;
+  retired: boolean;
+  retiredYear: number | null;
+  retirementSummary: HallOfFameSummary | null;
+}
+
+export interface HallOfFameSummary {
+  score: number;
+  threshold: number;
+  inducted: boolean;
+  inductedYear: number;
+  breakdown: { label: string; points: number }[];
+  medals: MedalCount;
+  olympicMedals: MedalCount;
+  worldMedals: MedalCount;
+  worldRecords: number;
+  nationalRecords: number;
+  wins: number;
+  peakRank: RankId;
+  yearsActive: number;
+  rivalSeriesWins: number;
+  rivalSeriesLosses: number;
+}
+
+export interface HofPlaque {
+  id: string;
+  name: string;
+  countryCode: string;
+  school: string;
+  colorPrimary: string;
+  colorSecondary: string;
+  score: number;
+  inductedYear: number;
+  careerYears: number;
+  peakRank: RankId;
+  medals: MedalCount;
+  olympicMedals: MedalCount;
+  worldMedals: MedalCount;
+  worldRecords: number;
+  nationalRecords: number;
+  wins: number;
+  breakdown: { label: string; points: number }[];
+}
+
+/* ----------------------------- Data defs ----------------------------- */
+
+export interface EventDef {
+  id: EventId;
+  name: string;
+  shortName: string;
+  distance: number;
+  courseMeters: number;
+  baseDuration: number;
+  wrSeconds: number;
+  nrSeconds: number;
+  surfaces: Array<'INDOOR' | 'OUTDOOR' | 'XC'>;
+  surfaceLabel: string;
+  season?: Season;
+  rankMin: number;
+  fieldSize: number;
+  barriers: number;
+  waterJumps: number;
+  xcLoopMeters?: number;
+  isXc?: boolean;
+  isSteeple?: boolean;
+  tag: string;
+  blurb: string;
+  hook: string;
+}
+
+export interface RankCriteria {
+  races: number;
+  rating: number;
+  championships: number;
+  championshipBest: number | null;
+}
+
+export interface RankDef {
+  id: RankId;
+  index: number;
+  name: string;
+  short: string;
+  blurb: string;
+  xpMultiplier: number;
+  basePower: number;
+  fieldSize: number;
+  travelDiscount: number;
+  jobPay: number;
+  student: boolean;
+  championshipName: string;
+  championshipVenueId: string;
+  championshipEvents: Record<'XC' | 'INDOOR' | 'OUTDOOR', EventId>;
+  criteria: RankCriteria | null;
+  color: string;
+  perks: string[];
+}
+
+export interface VenueDef {
+  id: string;
+  name: string;
+  city: string;
+  country: string;
+  countryCode: string;
+  lat: number;
+  lng: number;
+  elevation: number;
+  modes: VenueMode[];
+  rankMin: number;
+  travelCost: number;
+  purse: number;
+  xpMultiplier: number;
+  blurb: string;
+  accent: string;
+  capacity: string;
+  climate: 'TEMPERATE' | 'WARM' | 'HOT' | 'COOL' | 'HIGH_ALT' | 'TROPICAL' | 'HUMID';
+  weather: WeatherKind[];
+}
+
+export interface Weather {
+  kind: WeatherKind;
+  label: string;
+  icon: string;
+  tempC: number;
+  windKph: number;
+  wind: 'CALM' | 'HEAD' | 'TAIL' | 'CROSS';
+  rain: number;
+  heat: number;
+}
+
+export interface Meet {
+  id: string;
+  year: number;
+  week: number;
+  venueId: string;
+  eventId: EventId;
+  name: string;
+  subtitle: string;
+  season: Season;
+  mode: VenueMode;
+  championship: boolean;
+  olympic: boolean;
+  stage: 'MAIN' | 'HEAT' | 'FINAL';
+  travelCost: number;
+  purse: number;
+  xpMultiplier: number;
+  weather: Weather;
+  fieldPower: number;
+  rivalInField: boolean;
+  rivalId: string | null;
+}
+
+export interface GearTierDef {
+  id: string;
+  name: string;
+  cost: number;
+  bonus: Partial<RunnerStats>;
+  blurb: string;
+  swatch: string;
+}
+
+export interface GearSlotDef {
+  slot: GearSlot;
+  label: string;
+  icon: string;
+  tiers: GearTierDef[];
+}
+
+export interface CoachDef {
+  id: string;
+  name: string;
+  role: string;
+  cost: number;
+  rankMin: number;
+  blurb: string;
+  xpBonus: number;
+  strainFactor: number;
+  pacingAid: boolean;
+  kickBonus: number;
+  recoveryBonus: number;
+  color: string;
+}
+
+export interface SponsorObjective {
+  type: 'TOP3' | 'RACES' | 'WINS' | 'CHAMPIONSHIP';
+  count: number;
+  label: string;
+}
+
+export interface SponsorDef {
+  id: string;
+  name: string;
+  tier: string;
+  rankMin: number;
+  signingBonus: number;
+  reward: number;
+  rewardXp: number;
+  discount: number;
+  objective: SponsorObjective;
+  gearReward?: { slot: GearSlot; tiers: number };
+  blurb: string;
+  color: string;
+}
+
+export interface WeeklyActionDef {
+  id: ActionId;
+  name: string;
+  icon: string;
+  energyCost: number; // negative means it restores energy
+  moneyCost: number;
+  strain: number;
+  xp: number;
+  moneyGain: number;
+  blurb: string;
+  focus: string;
+  color: string;
+}
+
+export interface CountryDef {
+  code: string;
+  name: string;
+  lat: number;
+  lng: number;
+  colors: [string, string];
+  region: string;
+}
+
+export interface BotSpec {
+  id: string;
+  name: string;
+  countryCode: string;
+  archetype: BotArchetype;
+  power: number;
+  v0: number;
+  preferredLat: number;
+  colorPrimary: string;
+  colorSecondary: string;
+  skinTone: number;
+  hairColor: string;
+  isRival: boolean;
+  rivalId?: string;
+  noiseSeed: number;
+}
+
+export interface GhostSpec {
+  kind: 'PR' | 'SB' | 'WR';
+  label: string;
+  time: number;
+  samples: GhostSample[];
+  color: string;
+}
+
+export type RaceMode = 'TRACK' | 'INDOOR' | 'STEEPLE' | 'XC';
+
+export interface RaceSetup {
+  meet: Meet;
+  event: EventDef;
+  venue: VenueDef;
+  weather: Weather;
+  mode: RaceMode;
+  year: number;
+  week: number;
+  playerName: string;
+  playerCountryCode: string;
+  playerCountry: string;
+  playerFlag: string;
+  playerStats: RunnerStats;
+  playerGear: GearLoadout;
+  playerTiers: GearTiers;
+  playerInjury: MinorInjury | null;
+  playerAge: number;
+  coachKickBonus: number;
+  rival: { id: string; name: string; archetype: BotArchetype; countryCode: string } | null;
+  bots: BotSpec[];
+  ghosts: GhostSpec[];
+  difficulty: Difficulty;
+  seed: number;
+  modeLighting: 'DAY' | 'DUSK' | 'TWILIGHT' | 'NIGHT';
+  olympicFinal: boolean;
+}
+
+export interface RaceResultRow {
+  id: string;
+  name: string;
+  countryCode: string;
+  placement: number;
+  time: number;
+  isPlayer: boolean;
+  isRival: boolean;
+  colorPrimary: string;
+  colorSecondary: string;
+}
+
+export interface RaceOutcome {
+  results: RaceResultRow[];
+  placement: number;
+  fieldSize: number;
+  time: number;
+  splits: number[];
+  samples: GhostSample[];
+  draftSeconds: number;
+  bestLineSeconds: number;
+  perfectJumps: number;
+  clumsyJumps: number;
+  kickUsed: boolean;
+  beatRival: boolean | null;
+  photoFinish: boolean;
+  leadChanges: number;
+  topSpeed: number;
+}
+
+export interface RaceRewardSummary {
+  placement: number;
+  fieldSize: number;
+  time: number;
+  pr: boolean;
+  sb: boolean;
+  worldRecord: boolean;
+  nationalRecord: boolean;
+  previousPr: number | null;
+  xp: number;
+  xpBreakdown: { label: string; value: number }[];
+  money: number;
+  moneyBreakdown: { label: string; value: number }[];
+  travelCost: number;
+  ratingEarned: number;
+  rivalBeaten: boolean | null;
+  promotedTo: RankId | null;
+  sponsorProgress: number | null;
+  sponsorCompleted: string | null;
+  gearReward: string | null;
+  results: RaceResultRow[];
+  splits: number[];
+  photoFinish: boolean;
+  stage: Meet['stage'];
+  olympicFinalQualified: boolean;
+  olympicFinalPending: boolean;
+  fightLine: string;
+}
+
+export interface SettingsState {
+  masterVolume: number;
+  sfxVolume: number;
+  voiceVolume: number;
+  cameraMode: CameraMode;
+  headBob: boolean;
+  screenShake: boolean;
+  colorblindLines: boolean;
+  subtitlesOnly: boolean;
+  announcerEnabled: boolean;
+  difficulty: Difficulty;
+  ghosts: { pr: boolean; sb: boolean; wr: boolean };
+}
+
+/* ----------------------------- Race HUD ----------------------------- */
+
+export type CalloutKind = 'gold' | 'cyan' | 'lime' | 'flame' | 'white';
+
+export interface Callout {
+  id: number;
+  text: string;
+  kind: CalloutKind;
+}
+
+export interface HudRunnerDot {
+  id: string;
+  u: number; // 0..1 minimap X
+  v: number; // 0..1 minimap Y
+  isPlayer: boolean;
+  isRival: boolean;
+  color: string;
+  finished: boolean;
+}
+
+export interface HudSnapshot {
+  phase: 'COUNTDOWN' | 'RACING' | 'PHOTO_FINISH' | 'FINISHED';
+  countdownLabel: string;
+  countdownSub: string;
+  elapsed: number;
+  position: number;
+  fieldSize: number;
+  progress: number;
+  energy: number;
+  kickGauge: number;
+  kicking: boolean;
+  effort: 'TUCK' | 'CRUISE' | 'SURGE' | 'KICK' | 'BONK';
+  lap: number;
+  totalLaps: number;
+  lastLap: number | null;
+  currentLapTime: number;
+  drafting: boolean;
+  bestLine: boolean;
+  redline: boolean;
+  speedKph: number;
+  paceZone: 'EASY' | 'CRUISE' | 'PUSH' | 'REDLINE';
+  nextBarrier: number | null; // meters to next barrier (steeple)
+  dots: HudRunnerDot[];
+  ghostDots: { id: string; u: number; v: number; color: string }[];
+  cameraMode: CameraMode;
+  photoFinish: boolean;
+  startReactionHint: boolean;
+  injuryPenalty: number;
+}

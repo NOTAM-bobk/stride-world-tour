@@ -1,0 +1,446 @@
+import { EVENTS, EVENT_ORDER } from '../data/events';
+import { RANKS, RANK_ORDER } from '../data/ranks';
+import { VENUES, VENUE_MAP } from '../data/venues';
+import { SPONSOR_MAP } from '../data/sponsors';
+import type {
+  CareerState,
+  EventDef,
+  EventId,
+  Meet,
+  OlympicFinalPending,
+  RankDef,
+  RankId,
+  RivalState,
+  Season,
+  VenueDef,
+  VenueMode,
+  Weather,
+  WeatherKind,
+} from '../types';
+import { hashInt, mulberry32, roundTo } from '../utils/hash';
+import { formatTime } from '../utils/format';
+
+/* ----------------------------- Calendar ----------------------------- */
+
+export function seasonForWeek(week: number): Season {
+  const w = ((Math.round(week) - 1) % 52 + 52) % 52 + 1;
+  if (w <= 14) return 'XC';
+  if (w <= 18) return 'BREAK';
+  if (w <= 32) return 'INDOOR';
+  if (w <= 48) return 'OUTDOOR';
+  return 'BREAK';
+}
+
+export const SEASON_META: Record<Season, { label: string; phase: string; color: string; icon: string }> = {
+  XC: { label: 'Cross Country', phase: 'Fall Cross Country', color: '#3FB57C', icon: 'mountain' },
+  BREAK: { label: 'Off-Season', phase: 'Transition & Recovery', color: '#94A3B8', icon: 'moon' },
+  INDOOR: { label: 'Indoor Track', phase: 'Winter Indoor Track', color: '#46D4F5', icon: 'arena' },
+  OUTDOOR: { label: 'Outdoor Track', phase: 'Spring & Summer Track', color: '#E8552F', icon: 'sun' },
+};
+
+export function phaseLabelForWeek(week: number): string {
+  if (week >= 49) return 'Year-End Break & Awards';
+  if (week >= 15 && week <= 18) return 'Winter Bridge';
+  return SEASON_META[seasonForWeek(week)].phase;
+}
+
+export function seasonRangeLabel(week: number): string {
+  if (week <= 14) return 'Weeks 1–14';
+  if (week <= 18) return 'Weeks 15–18';
+  if (week <= 32) return 'Weeks 19–32';
+  if (week <= 48) return 'Weeks 33–48';
+  return 'Weeks 49–52';
+}
+
+export function modeForSeason(season: Season): VenueMode | null {
+  if (season === 'XC') return 'XC';
+  if (season === 'INDOOR') return 'INDOOR';
+  if (season === 'OUTDOOR') return 'OUTDOOR';
+  return null;
+}
+
+export function isChampionshipWeek(week: number): boolean {
+  return week === 14 || week === 32 || week === 48;
+}
+
+export function isOlympicYear(year: number): boolean {
+  return year > 0 && year % 4 === 0;
+}
+
+export function nextOlympicYear(year: number): number {
+  return Math.floor(year / 4) * 4 + 4;
+}
+
+export function olympicCountdownWeeks(career: Pick<CareerState, 'year' | 'week'>): number {
+  const target = nextOlympicYear(career.year);
+  const weeks = (target - career.year) * 52 + 48 - career.week;
+  return Math.max(0, weeks);
+}
+
+export function rankByIndex(index: number): RankDef {
+  return RANKS[RANK_ORDER[Math.max(0, Math.min(RANK_ORDER.length - 1, index))]];
+}
+
+/* ------------------------------ Weather ------------------------------ */
+
+interface WeatherDef {
+  label: string;
+  icon: string;
+  tempAdj: number;
+  wind: Weather['wind'];
+  windKph: [number, number];
+  rain: number;
+  heat: number;
+}
+
+const WEATHER_DEFS: Record<WeatherKind, WeatherDef> = {
+  CLEAR: { label: 'Clear skies', icon: 'sun', tempAdj: 0, wind: 'CALM', windKph: [3, 9], rain: 0, heat: 0 },
+  WARM: { label: 'Warm & still', icon: 'sun', tempAdj: 3, wind: 'CALM', windKph: [2, 6], rain: 0, heat: 0.2 },
+  HOT: { label: 'Hot & sunny', icon: 'thermo', tempAdj: 8, wind: 'CALM', windKph: [2, 8], rain: 0, heat: 0.85 },
+  COOL: { label: 'Cool breeze', icon: 'cloud', tempAdj: -5, wind: 'CALM', windKph: [4, 12], rain: 0, heat: 0 },
+  RAIN: { label: 'Light rain', icon: 'rain', tempAdj: -3, wind: 'CROSS', windKph: [8, 16], rain: 0.8, heat: 0 },
+  HEADWIND: { label: 'Headwind down the home straight', icon: 'wind', tempAdj: -1, wind: 'HEAD', windKph: [16, 30], rain: 0, heat: 0 },
+  TAILWIND: { label: 'Tailwind down the home straight', icon: 'wind', tempAdj: 1, wind: 'TAIL', windKph: [14, 26], rain: 0, heat: 0 },
+  HUMID: { label: 'Hot & humid', icon: 'humid', tempAdj: 6, wind: 'CALM', windKph: [3, 9], rain: 0, heat: 0.5 },
+};
+
+const CLIMATE_BASE: Record<VenueDef['climate'], number> = {
+  TEMPERATE: 15,
+  WARM: 20,
+  HOT: 27,
+  COOL: 10,
+  HIGH_ALT: 19,
+  TROPICAL: 24,
+  HUMID: 24,
+};
+
+export const INDOOR_WEATHER: Weather = {
+  kind: 'CLEAR',
+  label: 'Climate controlled arena',
+  icon: 'arena',
+  tempC: 21,
+  windKph: 0,
+  wind: 'CALM',
+  rain: 0,
+  heat: 0,
+};
+
+export function generateWeather(venue: VenueDef, mode: VenueMode, year: number, week: number): Weather {
+  if (mode === 'INDOOR') return { ...INDOOR_WEATHER };
+  const rng = mulberry32(hashInt('weather', venue.id, year, week));
+  const kind = venue.weather[Math.floor(rng() * venue.weather.length) % venue.weather.length];
+  const def = WEATHER_DEFS[kind];
+  const season = seasonForWeek(week);
+  const seasonShift: Record<Season, number> = { XC: -2, INDOOR: -10, OUTDOOR: 4, BREAK: -6 };
+  const southern = venue.lat < 0 ? -1 : 1;
+  const base = CLIMATE_BASE[venue.climate] + seasonShift[season] * southern;
+  const jitter = Math.round((rng() - 0.5) * 5);
+  const tempC = Math.round(base + def.tempAdj + jitter);
+  const windKph = Math.round(def.windKph[0] + rng() * (def.windKph[1] - def.windKph[0]));
+  return {
+    kind,
+    label: def.label,
+    icon: def.icon,
+    tempC,
+    windKph,
+    wind: def.wind,
+    rain: def.rain,
+    heat: def.heat,
+  };
+}
+
+/* ----------------------------- Meet engine ----------------------------- */
+
+export function travelCostFor(venue: VenueDef, rank: RankDef, sponsorId: string | null): number {
+  if (rank.index === 0 || venue.travelCost <= 0) return 0;
+  const sponsor = sponsorId ? SPONSOR_MAP[sponsorId] : null;
+  const raw = venue.travelCost * rank.travelDiscount * (sponsor?.discount ?? 1);
+  return roundTo(raw, 5);
+}
+
+export function fieldSizeForMeet(meet: Meet, event: EventDef): number {
+  if (meet.stage === 'FINAL') return Math.min(8, Math.max(6, event.fieldSize));
+  if (meet.stage === 'HEAT') return 12;
+  if (meet.championship) return Math.min(12, event.fieldSize + 2);
+  return event.fieldSize;
+}
+
+export function championshipNameFor(rankId: RankId, season: Season, year: number): string {
+  const rank = RANKS[rankId];
+  if (rankId === 'OLYMPICS') {
+    if (season === 'OUTDOOR' && isOlympicYear(year)) return 'Olympic Games';
+    if (season === 'XC') return 'World Cross Country';
+    return 'World Tour Finals';
+  }
+  if (season === 'XC' && rankId === 'WORLDS') return 'World Cross Country';
+  return rank.championshipName;
+}
+
+export function championshipEventFor(rankId: RankId, season: Exclude<Season, 'BREAK'>): EventId {
+  return RANKS[rankId].championshipEvents[season];
+}
+
+function rivalsEligibleFor(career: CareerState, rank: RankDef): RivalState[] {
+  return career.rivals.filter((r) => RANKS[r.sinceRank].index <= rank.index);
+}
+
+function rivalFor(career: CareerState, rank: RankDef, salt: string, chancePct = 100): RivalState | null {
+  const eligible = rivalsEligibleFor(career, rank);
+  if (!eligible.length) return null;
+  const h = hashInt('rival-in-field', career.year, career.week, salt, rank.id);
+  if (h % 100 >= chancePct) return null;
+  return eligible[h % eligible.length];
+}
+
+interface MakeMeetArgs {
+  year: number;
+  week: number;
+  venue: VenueDef;
+  eventId: EventId;
+  name: string;
+  subtitle: string;
+  season: Season;
+  mode: VenueMode;
+  rank: RankDef;
+  championship: boolean;
+  olympic: boolean;
+  stage: Meet['stage'];
+  sponsorId: string | null;
+  fieldPower: number;
+  rivalId: string | null;
+  travelOverride?: number;
+}
+
+function makeMeet(a: MakeMeetArgs): Meet {
+  const weather = generateWeather(a.venue, a.mode, a.year, a.week);
+  let purse = a.venue.purse * (a.championship ? 2 : 1);
+  let xp = a.venue.xpMultiplier * (a.championship ? 1.5 : 1);
+  if (a.stage === 'HEAT') {
+    purse *= 0.35;
+    xp *= 0.75;
+  } else if (a.stage === 'FINAL') {
+    purse *= 2.5;
+    xp *= 1.25;
+  }
+  const travel = a.travelOverride ?? travelCostFor(a.venue, a.rank, a.sponsorId);
+  return {
+    id: `${a.year}-${a.week}-${a.venue.id}-${a.eventId}${a.stage === 'MAIN' ? '' : `-${a.stage}`}`,
+    year: a.year,
+    week: a.week,
+    venueId: a.venue.id,
+    eventId: a.eventId,
+    name: a.name,
+    subtitle: a.subtitle,
+    season: a.season,
+    mode: a.mode,
+    championship: a.championship,
+    olympic: a.olympic,
+    stage: a.stage,
+    travelCost: travel,
+    purse: Math.round(purse),
+    xpMultiplier: Math.round(xp * 100) / 100,
+    weather,
+    fieldPower: a.fieldPower,
+    rivalInField: a.rivalId !== null,
+    rivalId: a.rivalId,
+  };
+}
+
+/**
+ * Builds the meets available in the career's current week.
+ * - Regular weeks: every unlocked venue that supports the season's surface,
+ *   each hosting up to two rotating events.
+ * - Championship weeks (14, 32, 48): a single high-stakes championship at the
+ *   rank's flagship venue. Olympic year outdoor finals start with a heat.
+ */
+export function generateWeekMeets(career: CareerState): Meet[] {
+  const { year, week } = career;
+  const season = seasonForWeek(week);
+  const mode = modeForSeason(season);
+  if (!mode) return [];
+  const rank = RANKS[career.rank];
+  const sponsorId = career.sponsor?.id ?? null;
+
+  if (isChampionshipWeek(week)) {
+    const seasonKey = season as Exclude<Season, 'BREAK'>;
+    const venue = VENUE_MAP[rank.championshipVenueId];
+    const eventId = championshipEventFor(career.rank, seasonKey);
+    const olympic = career.rank === 'OLYMPICS' && season === 'OUTDOOR' && isOlympicYear(year);
+    const rival = rivalFor(career, rank, `championship-${seasonKey}`);
+    if (olympic) {
+      return [
+        makeMeet({
+          year,
+          week,
+          venue,
+          eventId,
+          name: 'Olympic Games',
+          subtitle: 'Round 1 heat — top 6 advance to the medal final',
+          season,
+          mode,
+          rank,
+          championship: true,
+          olympic: true,
+          stage: 'HEAT',
+          sponsorId,
+          fieldPower: rank.basePower + 2,
+          rivalId: rival?.id ?? null,
+        }),
+      ];
+    }
+    const name = championshipNameFor(career.rank, season, year);
+    const subtitleBySeason: Record<Exclude<Season, 'BREAK'>, string> = {
+      XC: `Championship cross country — ${venue.city}`,
+      INDOOR: `Championship indoor final — ${venue.city}`,
+      OUTDOOR: `Championship final — ${venue.city}`,
+    };
+    return [
+      makeMeet({
+        year,
+        week,
+        venue,
+        eventId,
+        name,
+        subtitle: subtitleBySeason[seasonKey],
+        season,
+        mode,
+        rank,
+        championship: true,
+        olympic: false,
+        stage: 'MAIN',
+        sponsorId,
+        fieldPower: rank.basePower + 3 + Math.floor((venue.xpMultiplier - 1) * 4),
+        rivalId: rival?.id ?? null,
+      }),
+    ];
+  }
+
+  const meets: Meet[] = [];
+  for (const venue of VENUES) {
+    if (venue.rankMin > rank.index) continue;
+    if (!venue.modes.includes(mode)) continue;
+    const events = EVENT_ORDER.filter(
+      (id) => EVENTS[id].surfaces.includes(mode) && EVENTS[id].rankMin <= rank.index,
+    );
+    if (!events.length) continue;
+    const h = hashInt('week-meets', year, week, venue.id, career.rank);
+    const count = Math.min(2, events.length);
+    const used = new Set<EventId>();
+    const step = 1 + ((h >>> 5) % Math.max(1, events.length - 1));
+    for (let k = 0; k < count; k++) {
+      let idx = (h + k * step) % events.length;
+      let eventId = events[idx];
+      if (used.has(eventId)) {
+        idx = (idx + 1) % events.length;
+        eventId = events[idx];
+      }
+      used.add(eventId);
+      const ev = EVENTS[eventId];
+      const rival = rivalFor(career, rank, `${venue.id}-${eventId}`, 58);
+      meets.push(
+        makeMeet({
+          year,
+          week,
+          venue,
+          eventId,
+          name: `${venue.name} ${ev.shortName}`,
+          subtitle: `${ev.tag} meet — ${venue.city}`,
+          season,
+          mode,
+          rank,
+          championship: false,
+          olympic: false,
+          stage: 'MAIN',
+          sponsorId,
+          fieldPower: rank.basePower + Math.round((venue.xpMultiplier - 1) * 6),
+          rivalId: rival?.id ?? null,
+        }),
+      );
+    }
+  }
+  return meets;
+}
+
+export function buildOlympicFinalMeet(career: CareerState, pending: OlympicFinalPending): Meet {
+  const venue = VENUE_MAP[pending.venueId] ?? VENUE_MAP.tokyo;
+  const rank = RANKS[career.rank];
+  const rival = rivalFor(career, rank, 'olympic-final');
+  return makeMeet({
+    year: pending.year,
+    week: pending.week,
+    venue,
+    eventId: pending.eventId,
+    name: 'Olympic Games',
+    subtitle: 'Medal final — the whole world is watching',
+    season: 'OUTDOOR',
+    mode: 'OUTDOOR',
+    rank,
+    championship: true,
+    olympic: true,
+    stage: 'FINAL',
+    sponsorId: career.sponsor?.id ?? null,
+    fieldPower: rank.basePower + 5,
+    rivalId: rival?.id ?? null,
+    travelOverride: 0,
+  });
+}
+
+export function pendingFinalMeetId(year: number, week: number, venueId: string, eventId: EventId): string {
+  return `${year}-${week}-${venueId}-${eventId}-FINAL`;
+}
+
+export interface EntryCheck {
+  ok: boolean;
+  reason: string | null;
+}
+
+export function studentEligible(career: CareerState): boolean {
+  return !RANKS[career.rank].student || career.weeksSinceClass < 4;
+}
+
+export function canEnterMeet(career: CareerState, meet: Meet): EntryCheck {
+  if (career.retired) return { ok: false, reason: 'This career is complete' };
+  const rank = RANKS[career.rank];
+  const venue = VENUE_MAP[meet.venueId];
+  const isFinal = meet.stage === 'FINAL';
+  if (isFinal) {
+    if (!career.pendingOlympicFinal || career.pendingOlympicFinal.meetId !== meet.id) {
+      return { ok: false, reason: 'Win your heat to unlock the final' };
+    }
+  } else if (career.weekly.raced) {
+    return { ok: false, reason: 'You already raced this week — rest or advance the week' };
+  }
+  if (rank.index < venue.rankMin) {
+    return { ok: false, reason: `Requires ${rankByIndex(venue.rankMin).name}` };
+  }
+  if (!studentEligible(career)) {
+    return { ok: false, reason: 'Academic warning — attend a class to restore eligibility' };
+  }
+  if (!isFinal && career.energy < 12) {
+    return { ok: false, reason: 'Too tired to race — rest first' };
+  }
+  if (meet.travelCost > career.money) {
+    return { ok: false, reason: `Need $${Math.ceil(meet.travelCost - career.money)} more for travel` };
+  }
+  return { ok: true, reason: null };
+}
+
+/** Human-readable label for the next championship, for the hub countdown. */
+export function nextChampionshipInfo(career: Pick<CareerState, 'week' | 'rank' | 'year'>): { week: number; label: string; weeksAway: number } {
+  const weeks = [14, 32, 48];
+  const next = weeks.find((w) => w >= career.week);
+  if (next !== undefined) {
+    const season = next === 14 ? 'XC' : next === 32 ? 'INDOOR' : 'OUTDOOR';
+    return { week: next, label: championshipNameFor(career.rank, season, career.year), weeksAway: next - career.week };
+  }
+  return {
+    week: 14,
+    label: championshipNameFor(career.rank, 'XC', career.year + 1),
+    weeksAway: 52 - career.week + 14,
+  };
+}
+
+/** A friendly reference for the world-record ghost of an event. */
+export function formatWorldRecord(event: EventDef): string {
+  return formatTime(event.wrSeconds);
+}
