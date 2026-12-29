@@ -267,6 +267,11 @@ export function GlobeScreen() {
     }
     const setup: RaceSetup = buildRaceSetup(fresh, meet, useSettingsStore.getState());
     audioEngine.playUI('confirm');
+    if (meet.olympic) {
+      // Olympic meets start with the Opening Ceremony flavour card.
+      useUiStore.getState().promptOlympicIntro(setup);
+      return;
+    }
     useUiStore.getState().startRace(setup);
   };
 

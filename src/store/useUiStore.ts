@@ -18,12 +18,17 @@ interface UiStore {
   raceSetup: RaceSetup | null;
   lastSetup: RaceSetup | null;
   lastSummary: RaceRewardSummary | null;
+  /** Race setup waiting behind the Olympic Opening Ceremony card. */
+  pendingStart: RaceSetup | null;
   yearEndInfo: YearEndInfo | null;
   toast: { id: number; text: string; tone: 'info' | 'good' | 'warn' | 'gold' } | null;
   navigate: (screen: Screen) => void;
   openModal: (modal: ModalId) => void;
   closeModal: () => void;
   startRace: (setup: RaceSetup) => void;
+  /** Show the Olympic Opening Ceremony card; `confirmOlympicIntro` starts the race. */
+  promptOlympicIntro: (setup: RaceSetup) => void;
+  confirmOlympicIntro: () => void;
   setRaceSummary: (setup: RaceSetup, summary: RaceRewardSummary) => void;
   clearRace: () => void;
   setYearEndInfo: (info: YearEndInfo | null) => void;
@@ -39,12 +44,28 @@ export const useUiStore = create<UiStore>((set) => ({
   raceSetup: null,
   lastSetup: null,
   lastSummary: null,
+  pendingStart: null,
   yearEndInfo: null,
   toast: null,
   navigate: (screen) => set({ screen }),
-  openModal: (modal) => set({ modal }),
-  closeModal: () => set({ modal: null }),
-  startRace: (setup) => set({ raceSetup: setup, lastSummary: null, lastSetup: setup, screen: 'race' }),
+  openModal: (modal) => set({ modal, pendingStart: null }),
+  closeModal: () => set({ modal: null, pendingStart: null }),
+  startRace: (setup) =>
+    set({ raceSetup: setup, lastSummary: null, lastSetup: setup, pendingStart: null, modal: null, screen: 'race' }),
+  promptOlympicIntro: (setup) => set({ pendingStart: setup, modal: 'olympicIntro' }),
+  confirmOlympicIntro: () =>
+    set((s) =>
+      s.pendingStart
+        ? {
+            raceSetup: s.pendingStart,
+            lastSummary: null,
+            lastSetup: s.pendingStart,
+            pendingStart: null,
+            modal: null,
+            screen: 'race' as Screen,
+          }
+        : { modal: null },
+    ),
   setRaceSummary: (setup, summary) => set({ lastSetup: setup, lastSummary: summary }),
   clearRace: () => set({ raceSetup: null, lastSetup: null, lastSummary: null }),
   setYearEndInfo: (info) => set({ yearEndInfo: info }),

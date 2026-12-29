@@ -88,7 +88,14 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
     useRaceStore.getState().reset();
     announcer.stop();
     const t = window.setTimeout(() => {
-      if (setup.rival) {
+      if (setup.meet.olympic) {
+        announcer.announce('olympicIntro', {
+          priority: 2,
+          cooldownKey: 'intro',
+          cooldownMs: 800,
+          variant: setup.meet.stage === 'FINAL' ? 1 : 0,
+        });
+      } else if (setup.rival) {
         announcer.announce('rivalIntro', { priority: 2, cooldownKey: 'intro', cooldownMs: 800 });
       }
     }, 350);
@@ -167,7 +174,8 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
     const nextSetup = buildRaceSetup(career, meet, useSettingsStore.getState());
     announcer.stop();
     useRaceStore.getState().reset();
-    useUiStore.getState().startRace(nextSetup);
+    // Show the Olympic final flavour card first; confirming starts the race.
+    useUiStore.getState().promptOlympicIntro(nextSetup);
   }, []);
 
   /* ----------------------------- Keyboard ----------------------------- */
@@ -188,7 +196,7 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
         if (!e.repeat && !summaryRef.current) cycleGhosts();
         return;
       }
-      const gameKeys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyA', 'KeyD', 'KeyW', 'KeyS', 'KeyE', 'ShiftLeft', 'ShiftRight', 'KeyF', 'KeyJ'];
+      const gameKeys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyA', 'KeyD', 'KeyW', 'KeyS', 'KeyE', 'ShiftLeft', 'ShiftRight', 'KeyF', 'KeyJ', 'KeyK'];
       if (!gameKeys.includes(code)) return;
       if (code === 'Space' || code.startsWith('Arrow')) e.preventDefault();
       if (e.repeat) return;
@@ -205,8 +213,6 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
           break;
         case 'ArrowUp':
         case 'KeyW':
-        case 'ShiftLeft':
-        case 'ShiftRight':
           engine.input.surge = true;
           break;
         case 'ArrowDown':
@@ -214,12 +220,15 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
         case 'KeyE':
           engine.input.tuck = true;
           break;
+        case 'ShiftLeft':
+        case 'ShiftRight':
+        case 'KeyK':
+        case 'KeyF':
+          engine.pressKick();
+          break;
         case 'Space':
           if (setup.mode === 'STEEPLE') engine.pressJump();
           else engine.pressKick();
-          break;
-        case 'KeyF':
-          engine.pressKick();
           break;
         case 'KeyJ':
           engine.pressJump();
@@ -239,8 +248,6 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
           break;
         case 'ArrowUp':
         case 'KeyW':
-        case 'ShiftLeft':
-        case 'ShiftRight':
           engine.input.surge = false;
           break;
         case 'ArrowDown':
@@ -358,7 +365,7 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
                 <Icon name="exit" className="h-4 w-4" /> Quit to Hub
               </button>
             </div>
-            <p className="mt-3 text-[11px] text-chalk/45">Quitting forfeits race rewards and travel costs.</p>
+            <p className="mt-3 text-[11px] text-chalk/45">Quitting ends this race with no XP, money or results.</p>
           </div>
         </div>
       )}

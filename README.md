@@ -72,10 +72,11 @@ The Worker name in `wrangler.jsonc` is `stride-world-tour`; rename it there if y
 | Action | Keyboard | Touch |
 | --- | --- | --- |
 | Steer left / right | `A` / `D` or `←` / `→` | ◀ ▶ pad |
-| Surge (hold) | `Shift`, `W` or `↑` | **SURGE** (hold) |
-| Tuck / draft | `S` or `↓` | **TUCK** (hold) |
-| Kick (one-shot) | `Space` (track & cross country) or `F` | **KICK** (tap) |
+| Surge (hold) | `W` or `↑` | **SURGE** (hold) |
+| Tuck / draft | `S` or `↓` (also `E`) | **TUCK** (hold) |
+| Kick (one-shot) | `Shift`, `K` or `F` | **KICK** (tap) |
 | Jump | `Space` (steeplechase) or `J` | **JUMP** (tap) |
+| Kick (alternate) | `Space` on track & cross country | — |
 | Camera | `C` | camera button |
 | Ghosts | `G` | ghost button |
 | Pause | `Esc` or `P` | pause button |

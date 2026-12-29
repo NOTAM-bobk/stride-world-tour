@@ -464,7 +464,9 @@ export function applyRaceToCareer(
       c.olympicMedals[medal] += 1;
     } else if (c.rank === 'WORLDS' || c.rank === 'OLYMPICS') {
       c.worldMedals[medal] += 1;
-    } else if (medal === 'gold') {
+    } else if (medal === 'gold' && (c.rank === 'COLLEGE' || c.rank === 'CLUB' || c.rank === 'TRIALS')) {
+      // Senior national-level titles only (collegiate, club and national championships).
+      // High-school district/state wins do not count as national titles.
       c.nationalTitles += 1;
     }
   }

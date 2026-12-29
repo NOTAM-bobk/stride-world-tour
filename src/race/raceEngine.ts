@@ -402,8 +402,13 @@ export class RaceEngine {
 
     if (this.phase === 'PHOTO_FINISH') {
       if (this.photoT >= 2.4) {
-        this.fastForward();
-        this.phase = 'FINISHED';
+        if (this.playerDone) {
+          this.fastForward();
+          this.phase = 'FINISHED';
+        } else {
+          // The leaders had a photo finish while the player is still racing: resume normal speed.
+          this.phase = 'RACING';
+        }
       }
       return;
     }
@@ -900,12 +905,13 @@ export class RaceEngine {
       this.pushCallout(r.placement === 1 ? 'VICTORY!' : `FINISH! ${r.placement}${r.placement === 1 ? 'ST' : r.placement === 2 ? 'ND' : r.placement === 3 ? 'RD' : 'TH'}`, r.placement === 1 ? 'gold' : 'white');
     }
 
-    // Photo finish: top two within 0.35s once the player has crossed the line.
-    if (!this.photoTriggered && this.finishedOrder.length === 2 && this.playerDone) {
+    // Photo finish: the leading two cross the line within 0.35s of each other.
+    // This fires no matter where the player finishes; slow motion ends early if the player is still running.
+    if (!this.photoTriggered && this.finishedOrder.length === 2) {
       const first = this.finishedOrder[0];
       const second = this.finishedOrder[1];
       const gap = second.finishTime - first.finishTime;
-      if (gap < 0.35 && (first.isPlayer || second.isPlayer || this.playerDone)) {
+      if (gap < 0.35) {
         this.photoTriggered = true;
         if (this.phase === 'RACING') {
           this.phase = 'PHOTO_FINISH';

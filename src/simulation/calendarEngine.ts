@@ -419,7 +419,7 @@ export function canEnterMeet(career: CareerState, meet: Meet): EntryCheck {
   if (!isFinal && career.energy < 12) {
     return { ok: false, reason: 'Too tired to race — rest first' };
   }
-  if (meet.travelCost > career.money) {
+  if (meet.travelCost > 0 && meet.travelCost > career.money) {
     return { ok: false, reason: `Need $${Math.ceil(meet.travelCost - career.money)} more for travel` };
   }
   return { ok: true, reason: null };

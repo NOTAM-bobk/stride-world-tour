@@ -14,6 +14,7 @@ import { SettingsModal } from './ui/SettingsModal';
 import { UpgradesModal } from './ui/UpgradesModal';
 import { TeamModal } from './ui/TeamModal';
 import { YearEndModal, RetireModal } from './ui/YearEndModal';
+import { OlympicIntroModal } from './ui/OlympicIntroModal';
 import { RaceScreen } from './race/RaceScreen';
 import { Icon } from './ui/Icon';
 
@@ -102,7 +103,7 @@ export default function App() {
 
   // Keep the year-end sheet readable if the career disappears.
   useEffect(() => {
-    if (!career && (modal === 'upgrades' || modal === 'team' || modal === 'yearEnd' || modal === 'retire')) {
+    if (!career && (modal === 'upgrades' || modal === 'team' || modal === 'yearEnd' || modal === 'retire' || modal === 'olympicIntro')) {
       closeModal();
     }
   }, [career, modal, closeModal]);
@@ -128,6 +129,7 @@ export default function App() {
       {modal === 'team' && career && <TeamModal onClose={closeModal} />}
       {modal === 'yearEnd' && <YearEndModal onClose={closeModal} />}
       {modal === 'retire' && career && <RetireModal onClose={closeModal} />}
+      {modal === 'olympicIntro' && career && <OlympicIntroModal onClose={closeModal} />}
 
       <ToastHost />
     </div>

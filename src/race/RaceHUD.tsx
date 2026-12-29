@@ -4,6 +4,7 @@ import { useRaceStore } from '../store/useRaceStore';
 import { getCourse, type Course } from '../race/course';
 import { formatTime } from '../utils/format';
 import { KICK_MIN_GAUGE } from '../simulation/racePhysics';
+import { RIVAL_BANTER } from '../data/names';
 import { Icon, type IconName } from '../ui/Icon';
 import { Flag } from '../ui/Flag';
 
@@ -172,6 +173,12 @@ export function RaceHUD({ setup, ghostLabel, onPause, onToggleCamera, onCycleGho
   const callouts = useRaceStore((s) => s.callouts);
   const caption = useRaceStore((s) => s.caption);
   const course = useMemo(() => getCourse(setup.mode, setup.event), [setup]);
+  const rivalBanter = useMemo(() => {
+    if (!setup.rival) return null;
+    let h = 0;
+    for (let i = 0; i < setup.rival.name.length; i++) h = (h * 31 + setup.rival.name.charCodeAt(i)) % 9973;
+    return RIVAL_BANTER[h % RIVAL_BANTER.length];
+  }, [setup.rival]);
 
   if (!hud) return null;
 
@@ -336,6 +343,7 @@ export function RaceHUD({ setup, ghostLabel, onPause, onToggleCamera, onCycleGho
             <div className="relative mt-6 panel-sm glass px-4 py-2.5 text-sm max-w-md">
               <span className="text-gold font-extrabold tracking-wider">RIVAL WATCH</span>
               <span className="text-chalk/75"> — {setup.rival.name} ({setup.rival.countryCode}) is in this field</span>
+              {rivalBanter && <div className="mt-1 text-xs italic leading-snug text-chalk/60">“{rivalBanter}”</div>}
             </div>
           )}
         </div>
@@ -448,17 +456,20 @@ export function RaceHUD({ setup, ghostLabel, onPause, onToggleCamera, onCycleGho
           <kbd className="kbd">D</kbd> steer
         </span>
         <span>
-          <kbd className="kbd">Shift</kbd> hold surge
+          <kbd className="kbd">W</kbd>
+          <kbd className="kbd">↑</kbd> hold surge
         </span>
         <span>
-          <kbd className="kbd">S</kbd> tuck
+          <kbd className="kbd">S</kbd>
+          <kbd className="kbd">↓</kbd> tuck
         </span>
         <span>
-          <kbd className="kbd">Space</kbd> {setup.mode === 'STEEPLE' ? 'jump' : 'kick'}
+          <kbd className="kbd">Shift</kbd>
+          <kbd className="kbd">K</kbd> kick
         </span>
         {setup.mode === 'STEEPLE' && (
           <span>
-            <kbd className="kbd">F</kbd> kick
+            <kbd className="kbd">Space</kbd> jump
           </span>
         )}
         <span>

@@ -69,7 +69,7 @@ class AnnouncerEngine {
   }
 
   announce(key: AnnouncerKey, opts: AnnounceOptions = {}): void {
-    if (!this.options.enabled) return;
+    // Captions are always emitted; `enabled` only gates voice playback (see pump/speak).
     const lines = ANNOUNCER_LINES[key];
     if (!lines || !lines.length) return;
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
@@ -158,7 +158,7 @@ class AnnouncerEngine {
     };
 
     const clip = this.manifest[item.lineId];
-    if (clip && !this.options.subtitlesOnly && this.options.voiceVolume > 0.01) {
+    if (clip && this.options.enabled && !this.options.subtitlesOnly && this.options.voiceVolume > 0.01) {
       try {
         const audio = new Audio(`/audio/announcer/${clip}`);
         audio.volume = clamp(this.options.voiceVolume, 0, 1);
@@ -194,6 +194,7 @@ class AnnouncerEngine {
       typeof window !== 'undefined' &&
       'speechSynthesis' in window &&
       typeof SpeechSynthesisUtterance !== 'undefined' &&
+      this.options.enabled &&
       !this.options.subtitlesOnly &&
       this.options.voiceVolume > 0.01;
     if (!canSpeak) {
