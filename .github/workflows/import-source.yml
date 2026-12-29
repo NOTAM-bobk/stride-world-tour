@@ -1,0 +1,33 @@
+name: Import source bundle
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  import-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Fetch source bundle
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o /tmp/stride-src.tar.gz "https://filebin.net/stride7k2m9q/stride-src.tar.gz"
+          mkdir -p /tmp/stride-src
+          tar -xzf /tmp/stride-src.tar.gz --strip-components=1 -C /tmp/stride-src
+          rm -rf /tmp/stride-src/.github
+      - name: Commit and push source
+        run: |
+          set -euo pipefail
+          git config user.name "Freebuff"
+          git config user.email "noreply@freebuff.com"
+          rsync -a --delete --exclude .git --exclude .github /tmp/stride-src/ ./
+          git rm -q -f .github/workflows/import-source.yml
+          git add -A
+          git commit -m "Import STRIDE: World Tour source bundle"
+          git push origin HEAD:main
