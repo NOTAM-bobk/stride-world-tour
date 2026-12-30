@@ -6,6 +6,13 @@ import { ACTION_MAP } from '../data/coaches';
 import { EMPTY_GEAR, GEAR_SLOT_MAP, gearBonus, getGearTiers } from '../data/gear';
 import { EVENT_ORDER } from '../data/events';
 import { DEFAULT_LIFE, LIFE_ACTIVITY_MAP, LIFESTYLE_MAP, normalizeLife } from '../data/life';
+import {
+  ensureWeeklyMissions,
+  freshWeeklyMissions,
+  momentumMilestoneMoney,
+  momentumPercent,
+  weeklyMissionsFor,
+} from '../data/missions';
 import type {
   ActionId,
   CareerState,
@@ -181,6 +188,7 @@ export function createNewCareer(profile: RunnerProfile, now: number = Date.now()
     version: 1,
     life: { ...DEFAULT_LIFE, owned: [], usedThisWeek: [] },
     promotedLog: { HS_JV: { year: 1, week: 1 } },
+    momentum: { weeks: 0, best: 0 },
     createdAt: now,
     profile,
     year: 1,
@@ -235,6 +243,7 @@ export function createNewCareer(profile: RunnerProfile, now: number = Date.now()
     retirementSummary: null,
   };
   base.energy = maxEnergyFor(base);
+  base.missions = freshWeeklyMissions(base);
   base.hallOfFameScore = hofSummary(base).score;
   return base;
 }
@@ -247,6 +256,8 @@ export interface PromotionCheck {
   done: boolean;
   value: string;
   target: string;
+  /** 0..100 completion for progress bars. */
+  pct: number;
 }
 
 export interface PromotionStatus {
@@ -268,6 +279,7 @@ export function promotionStatus(career: CareerState): PromotionStatus {
       done: rp.races >= c.races,
       value: `${Math.min(rp.races, c.races)}/${c.races}`,
       target: `${c.races}`,
+      pct: Math.min(100, Math.round((rp.races / c.races) * 100)),
     },
     {
       key: 'rating',
@@ -275,6 +287,7 @@ export function promotionStatus(career: CareerState): PromotionStatus {
       done: rp.rating >= c.rating,
       value: `${Math.min(rp.rating, c.rating)}/${c.rating}`,
       target: `${c.rating}`,
+      pct: Math.min(100, Math.round((rp.rating / c.rating) * 100)),
     },
   ];
   if (c.championships > 0) {
@@ -284,15 +297,18 @@ export function promotionStatus(career: CareerState): PromotionStatus {
       done: rp.championships >= c.championships,
       value: `${Math.min(rp.championships, c.championships)}/${c.championships}`,
       target: `${c.championships}`,
+      pct: Math.min(100, Math.round((rp.championships / c.championships) * 100)),
     });
   }
   if (c.championshipBest !== null) {
+    const bestDone = rp.championshipBest !== null && rp.championshipBest <= c.championshipBest;
     checks.push({
       key: 'championshipBest',
       label: `Finish top ${c.championshipBest} at a championship`,
-      done: rp.championshipBest !== null && rp.championshipBest <= c.championshipBest,
+      done: bestDone,
       value: rp.championshipBest === null ? '—' : placementLabel(rp.championshipBest),
       target: placementLabel(c.championshipBest),
+      pct: bestDone ? 100 : 0,
     });
   }
   const nextIdx = rank.index + 1;
@@ -367,6 +383,8 @@ export function applyRaceToCareer(
   const c = clone(career);
   c.life = ensureLife(c);
   c.promotedLog = c.promotedLog ?? { HS_JV: { year: 1, week: 1 } };
+  c.missions = ensureWeeklyMissions(c);
+  c.momentum = c.momentum ?? { weeks: 0, best: 0 };
   const { meet, event, venue } = setup;
   const eventId = event.id;
   const rank = RANKS[c.rank];
@@ -378,6 +396,16 @@ export function applyRaceToCareer(
   const isHeat = meet.stage === 'HEAT';
   const isFinal = meet.stage === 'FINAL';
   const isChampionshipFinal = meet.championship && !isHeat;
+
+  // --- Momentum streak: consecutive weeks with at least one race ---
+  const firstRaceThisWeek = !c.weekly.raced;
+  if (firstRaceThisWeek) {
+    c.momentum.weeks += 1;
+    c.momentum.best = Math.max(c.momentum.best, c.momentum.weeks);
+  }
+  const streakWeeks = c.momentum.weeks;
+  const streakPct = momentumPercent(streakWeeks);
+  const streakMilestone = firstRaceThisWeek ? momentumMilestoneMoney(streakWeeks, rank.index) : 0;
 
   // --- Marks & ghosts ---
   const previousPr = c.prs[eventId] ?? null;
@@ -424,6 +452,11 @@ export function applyRaceToCareer(
   if (craftBonus > 0) xpBreakdown.push({ label: 'Drafting & best lines', value: craftBonus });
   if (outcome.perfectJumps > 0) xpBreakdown.push({ label: `Perfect jumps ×${outcome.perfectJumps}`, value: outcome.perfectJumps * 8 });
   if (outcome.kickUsed) xpBreakdown.push({ label: 'Kick executed', value: 6 });
+  if (streakPct > 0) {
+    const xpBeforeMomentum = xpBreakdown.reduce((s, i) => s + i.value, 0);
+    const streakXp = Math.round((xpBeforeMomentum * streakPct) / 100);
+    if (streakXp > 0) xpBreakdown.push({ label: `Momentum streak ×${streakWeeks} (+${streakPct}% XP)`, value: streakXp });
+  }
   const totalXp = xpBreakdown.reduce((s, i) => s + i.value, 0);
 
   // --- Money ---
@@ -468,6 +501,10 @@ export function applyRaceToCareer(
       moneyBreakdown.push({ label: `${sponsorBefore.name} contract payout`, value: sponsorBonusMoney });
       c.sponsor = null;
     }
+  }
+
+  if (streakMilestone > 0) {
+    moneyBreakdown.push({ label: `Momentum streak ×${streakWeeks} bonus`, value: streakMilestone });
   }
 
   // --- Rank progress & promotion ---
@@ -603,7 +640,7 @@ export function applyRaceToCareer(
   if (meet.travelCost > 0) moneyBreakdown.push({ label: `Travel — ${venue.name}`, value: -meet.travelCost });
   const netMoney = moneyBreakdown.reduce((s, i) => s + i.value, 0);
   c.money += netMoney;
-  c.totalEarned += prize + sponsorBonusMoney + promoBonus;
+  c.totalEarned += prize + sponsorBonusMoney + promoBonus + streakMilestone;
   const sponsorXp = sponsorBonusXp;
   if (sponsorXp > 0) xpBreakdown.push({ label: `${sponsorCompleted} contract XP`, value: sponsorXp });
   const finalXp = xpBreakdown.reduce((s, i) => s + i.value, 0);
@@ -630,6 +667,11 @@ export function applyRaceToCareer(
   }
   if (nationalRecord && !worldRecord) {
     c.news.unshift(news(c.year, c.week, `National record! ${formatTime(time)} in the ${event.shortName}.`, 'gold'));
+  }
+  if (streakMilestone > 0) {
+    c.news.unshift(
+      news(c.year, c.week, `Momentum streak! ${streakWeeks} weeks in a row with a race. Streak bonus $${streakMilestone} and +${streakPct}% race XP.`, 'gold'),
+    );
   }
   if (rivalBeaten !== null && meet.rivalId) {
     const rival = c.rivals.find((r) => r.id === meet.rivalId);
@@ -867,6 +909,7 @@ export function advanceWeek(career: CareerState, rng: () => number = Math.random
   const lines: string[] = [];
   const oldWeek = c.week;
   let yearEndReview = false;
+  c.momentum = c.momentum ?? { weeks: 0, best: 0 };
 
   // Weekly settle
   const passive = passiveStrainRecovery(c) + lifestyleBonuses(c).weeklyStrain;
@@ -915,6 +958,15 @@ export function advanceWeek(career: CareerState, rng: () => number = Math.random
     lines.push('Life: no time off this week — happiness −4. Visit the Life tab for a break.');
   }
 
+  // Momentum: racing every week keeps the streak alive.
+  const racedThisWeek = c.weekly.raced;
+  if (!racedThisWeek && c.momentum.weeks > 0) {
+    const ended = c.momentum.weeks;
+    c.momentum.weeks = 0;
+    lines.push(`Momentum streak ended at ${ended} week${ended === 1 ? '' : 's'} — race this week to start a new one.`);
+    c.news.unshift(news(c.year, c.week, `Momentum streak ended at ${ended} week${ended === 1 ? '' : 's'}. Race again to rebuild it.`, 'info'));
+  }
+
   // Reset weekly flags for the new week
   c.weekly = { raced: false, usedActions: [], restCount: 0, classAttended: false };
   c.life = { ...c.life, usedThisWeek: [] };
@@ -951,6 +1003,8 @@ export function advanceWeek(career: CareerState, rng: () => number = Math.random
   c.week = newWeek;
   c.season = seasonForWeek(c.week);
   c.energy = maxEnergyFor(c);
+  // Fresh goals for the new week (frozen kinds, targets and rewards).
+  c.missions = freshWeeklyMissions(c);
 
   // Season change notes
   const oldSeason = seasonForWeek(oldWeek);
@@ -1008,6 +1062,28 @@ export function advanceWeek(career: CareerState, rng: () => number = Math.random
   void rng;
 
   return { career: c, lines, enteredWeek: c.week, enteredYear: c.year, yearEndReview };
+}
+
+/** Claim a finished weekly goal for XP and cash. One claim per goal per week. */
+export function applyClaimMission(career: CareerState, missionId: string): ActionOutcome {
+  if (career.retired) return { career, error: 'This career is complete', messages: [] };
+  const c = clone(career);
+  const state = ensureWeeklyMissions(c);
+  const mission = weeklyMissionsFor(c).find((m) => m.id === missionId);
+  if (!mission) return { career, error: 'That goal is no longer active', messages: [] };
+  if (mission.claimed) return { career, error: 'Reward already claimed', messages: [] };
+  if (!mission.done) return { career, error: 'Finish the goal first', messages: [] };
+  c.missions = { weekKey: state.weekKey, goals: state.goals, claimed: [...new Set([...state.claimed, mission.id])] };
+  c.xp += mission.xp;
+  c.totalXp += mission.xp;
+  c.money += mission.money;
+  c.totalEarned += mission.money;
+  refreshHof(c);
+  return {
+    career: c,
+    error: null,
+    messages: [`Goal complete: ${mission.name} · +${mission.xp} XP · +$${mission.money}`],
+  };
 }
 
 /* ----------------------------- Life activities & lifestyle ----------------------------- */

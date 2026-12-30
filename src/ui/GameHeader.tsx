@@ -1,5 +1,5 @@
 import { useGameStore } from '../store/useGameStore';
-import { useUiStore, type Screen } from '../store/useUiStore';
+import { useUiStore } from '../store/useUiStore';
 import { defaultMeetFor } from '../simulation/calendarEngine';
 import { startMeet } from './startMeet';
 import { Icon, type IconName } from './Icon';
@@ -21,9 +21,10 @@ interface GameHeaderProps {
 
 /**
  * Shared top bar for the career home and its full-screen menus: big centred
- * Race / Train / Team / Hall buttons, a back button on sub-screens and the
- * settings button on the right. Nothing sits in the top-left on the home
- * screen itself.
+ * Race / Train / Team / Hall buttons and the settings button on the right.
+ * There is no back arrow in the top-left. To go home from a tab, tap the
+ * active tab again. Sub-screens without a tab (ranks, life) have a Home
+ * button in the page itself.
  *
  * Race is one action: it starts the default (first open) meet straight away.
  * When no meet is open it opens the globe and says why.
@@ -32,10 +33,13 @@ export function GameHeader({ active, overlay = false }: GameHeaderProps) {
   const career = useGameStore((s) => s.career);
   const navigate = useUiStore((s) => s.navigate);
   const openModal = useUiStore((s) => s.openModal);
-  const backTarget: Screen = career && !career.retired ? 'hub' : 'title';
-  const isHub = active === 'hub';
 
   const handleNav = (screen: Exclude<HubSection, 'hub'>) => {
+    // Tap the active tab to close it and return to the career home.
+    if (screen === active) {
+      navigate('hub');
+      return;
+    }
     if (screen !== 'globe') {
       navigate(screen);
       return;
@@ -64,19 +68,7 @@ export function GameHeader({ active, overlay = false }: GameHeaderProps) {
       className={`${overlay ? 'absolute' : 'sticky'} inset-x-0 top-0 z-40 border-b-2 border-ink-700 bg-ink-950 safe-top`}
     >
       <div className="mx-auto grid max-w-6xl grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-1.5 px-3 py-2.5 sm:gap-4 sm:px-5 sm:py-3">
-        <div className="flex justify-start">
-          {!isHub && (
-            <button
-              type="button"
-              onClick={() => navigate(backTarget)}
-              aria-label="Back to home"
-              title="Back to home"
-              className="grid h-11 w-11 place-items-center rounded-xl border-2 border-ink-600 bg-ink-800 text-chalk shadow-[0_3px_0_rgba(2,6,14,0.5)] transition-colors hover:bg-ink-700 active:translate-y-[2px] active:shadow-none"
-            >
-              <Icon name="chevronLeft" className="h-5 w-5" />
-            </button>
-          )}
-        </div>
+        <div className="flex justify-start" aria-hidden="true" />
 
         <nav aria-label="Main menu" className="flex min-w-0 justify-center">
           <div className="grid w-full max-w-[36rem] grid-cols-4 gap-1 sm:gap-2.5">
@@ -94,7 +86,7 @@ export function GameHeader({ active, overlay = false }: GameHeaderProps) {
                   type="button"
                   onClick={() => handleNav(item.screen)}
                   aria-current={isActive ? 'page' : undefined}
-                  title={isRace ? 'Start the default race (one click)' : undefined}
+                  title={isActive ? 'Back to career home' : isRace ? 'Start the default race (one click)' : undefined}
                   className={`flex min-h-[48px] min-w-0 items-center justify-center gap-1.5 rounded-xl border-2 px-1 font-pixel text-[13px] font-bold uppercase tracking-wide transition-[transform,background-color,box-shadow] duration-100 active:translate-y-[3px] active:shadow-none sm:min-h-[56px] sm:gap-2 sm:px-2 sm:text-lg lg:px-4 lg:text-2xl ${tone}`}
                 >
                   <Icon name={item.icon} className="hidden h-4 w-4 shrink-0 sm:block lg:h-5 lg:w-5" />

@@ -17,6 +17,7 @@ import {
   applyAcceptSponsor,
   applyBuyGearTier,
   applyBuyLifestyle,
+  applyClaimMission,
   applyDropSponsor,
   applyHireCoach,
   applyLifeActivity,
@@ -44,6 +45,7 @@ interface GameStore {
   startCareer: (profile: RunnerProfile) => void;
   doAction: (actionId: ActionId) => { error: string | null; messages: string[] };
   doLifeActivity: (activityId: string) => { error: string | null; messages: string[] };
+  claimMission: (missionId: string) => { error: string | null; messages: string[] };
   buyLifestyle: (itemId: string) => { error: string | null; message: string | null };
   advanceWeek: () => AdvanceWeekResult | null;
   finishRace: (setup: RaceSetup, outcome: RaceOutcome) => RaceRewardSummary | null;
@@ -83,6 +85,15 @@ export const useGameStore = create<GameStore>()(
         const career = get().career;
         if (!career) return { error: 'No active career', messages: [] };
         const res = applyLifeActivity(career, activityId);
+        if (res.error) return { error: res.error, messages: [] };
+        set({ career: res.career });
+        return { error: null, messages: res.messages };
+      },
+
+      claimMission: (missionId) => {
+        const career = get().career;
+        if (!career) return { error: 'No active career', messages: [] };
+        const res = applyClaimMission(career, missionId);
         if (res.error) return { error: res.error, messages: [] };
         set({ career: res.career });
         return { error: null, messages: res.messages };

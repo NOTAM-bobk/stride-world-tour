@@ -1,11 +1,72 @@
-import type { HofPlaque, MedalCount } from '../types';
-import { RANKS } from '../data/ranks';
+import type { CareerState, HofPlaque, MedalCount, RaceRecord, RankId } from '../types';
+import { RANKS, RANK_ORDER } from '../data/ranks';
+import { EVENTS } from '../data/events';
 import { useGameStore } from '../store/useGameStore';
 import { useUiStore } from '../store/useUiStore';
 import { HOF_THRESHOLD, hofSummary } from '../simulation/progress';
+import { formatMoney, formatTime, placementLabel } from '../utils/format';
 import { Flag } from './Flag';
 import { GameHeader } from './GameHeader';
 import { Icon } from './Icon';
+
+interface SeasonSummary {
+  year: number;
+  age: number;
+  races: number;
+  wins: number;
+  podiums: number;
+  prs: number;
+  netCash: number;
+  bestPlacement: number | null;
+  rankReached: RankId;
+  promotions: RankId[];
+  highlights: RaceRecord[];
+  inProgress: boolean;
+}
+
+function highlightScore(r: RaceRecord): number {
+  return (
+    (r.placement === 1 ? 100 : r.placement <= 3 ? 50 : 0) +
+    (r.championship ? 40 : 0) +
+    (r.worldRecord ? 30 : 0) +
+    (r.pr ? 10 : 0) -
+    r.placement
+  );
+}
+
+/** Group the race history into one card per season, oldest first. */
+function seasonTimeline(career: CareerState): SeasonSummary[] {
+  const log = career.promotedLog ?? {};
+  const out: SeasonSummary[] = [];
+  for (let year = 1; year <= career.year; year++) {
+    const races = career.history.filter((r) => r.year === year);
+    const promotions = RANK_ORDER.filter((id) => id !== 'HS_JV' && log[id]?.year === year);
+    const inProgress = year === career.year && !career.retired;
+    if (races.length === 0 && promotions.length === 0 && !inProgress) continue;
+    let rankReached: RankId = 'HS_JV';
+    for (const id of RANK_ORDER) {
+      if (id === 'HS_JV' || (log[id] && log[id]!.year <= year)) rankReached = id;
+    }
+    // Older saves can lack a promotion log entry: trust the live rank for this season.
+    if (year === career.year && RANKS[career.rank].index > RANKS[rankReached].index) rankReached = career.rank;
+    const highlights = [...races].sort((a, b) => highlightScore(b) - highlightScore(a)).slice(0, 3);
+    out.push({
+      year,
+      age: Math.max(15, career.age - (career.year - year)),
+      races: races.length,
+      wins: races.filter((r) => r.placement === 1).length,
+      podiums: races.filter((r) => r.placement <= 3).length,
+      prs: races.filter((r) => r.pr).length,
+      netCash: Math.round(races.reduce((sum, r) => sum + r.money, 0)),
+      bestPlacement: races.length ? Math.min(...races.map((r) => r.placement)) : null,
+      rankReached,
+      promotions,
+      highlights,
+      inProgress,
+    });
+  }
+  return out;
+}
 
 function MedalPill({ label, medal, color }: { label: string; medal: MedalCount; color: string }) {
   return (
@@ -106,6 +167,7 @@ export function HallOfFameView() {
   const hof = career ? hofSummary(career) : null;
   const pct = hof ? Math.min(100, Math.round((hof.score / HOF_THRESHOLD) * 100)) : 0;
   const canRetire = !!career && !career.retired && career.age >= 26;
+  const seasons = career ? seasonTimeline(career) : [];
 
   return (
     <div className="min-h-screen bg-ink-950">
@@ -216,6 +278,129 @@ export function HallOfFameView() {
                 </button>
               )}
             </div>
+          </section>
+        )}
+
+        {/* Season timeline */}
+        {career && (
+          <section className="mb-7">
+            <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <div className="font-pixel text-sm font-bold uppercase tracking-wide text-cyan">Career Timeline</div>
+                <h2 className="h-display text-3xl sm:text-4xl">Season by Season</h2>
+              </div>
+              <span className="text-xs font-bold uppercase tracking-wide text-chalk/65">
+                {seasons.length} season{seasons.length === 1 ? '' : 's'} on the books
+              </span>
+            </div>
+            <ol className="relative flex flex-col gap-3">
+              {seasons.map((s) => {
+                const rk = RANKS[s.rankReached];
+                return (
+                  <li key={s.year} className="relative flex gap-3 sm:gap-4">
+                    <div className="relative flex w-12 shrink-0 flex-col items-center sm:w-14">
+                      {s.year < career.year && (
+                        <span
+                          className="absolute left-1/2 top-12 h-[calc(100%+0.75rem)] w-1 -translate-x-1/2 rounded-full bg-ink-700 sm:top-14"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span
+                        className={`relative z-10 grid h-12 w-12 place-items-center rounded-full border-2 text-center leading-none sm:h-14 sm:w-14 ${
+                          s.inProgress ? 'border-gold bg-gold text-ink-950' : 'border-ink-600 bg-ink-850 text-gold'
+                        }`}
+                      >
+                        <span className="block">
+                          <span className="block text-[8px] font-bold uppercase tracking-wide opacity-70">Year</span>
+                          <span className="block font-display text-2xl">{s.year}</span>
+                        </span>
+                      </span>
+                    </div>
+
+                    <div
+                      className={`min-w-0 flex-1 rounded-2xl border-2 p-3.5 shadow-[0_4px_0_rgba(2,6,14,0.45)] sm:p-4 ${
+                        s.inProgress ? 'border-gold/50 bg-ink-850' : 'border-ink-700 bg-ink-850'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-display text-2xl leading-none">Age {s.age}</span>
+                          <span
+                            className="rounded-md px-2 py-0.5 font-pixel text-[10px] font-bold uppercase tracking-wide text-ink-950"
+                            style={{ background: rk.color }}
+                          >
+                            {rk.name}
+                          </span>
+                          {s.inProgress && (
+                            <span className="rounded-md bg-gold/20 px-2 py-0.5 font-pixel text-[10px] font-bold uppercase tracking-wide text-gold">
+                              In progress
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-xs font-bold text-chalk/60">
+                          Year {s.year} · {s.races} meet{s.races === 1 ? '' : 's'}
+                        </span>
+                      </div>
+
+                      <div className="mt-2.5 grid grid-cols-3 gap-2 sm:grid-cols-6">
+                        {[
+                          ['Races', String(s.races), 'text-chalk'],
+                          ['Wins', String(s.wins), 'text-gold'],
+                          ['Podiums', String(s.podiums), 'text-flame-400'],
+                          ['PRs', String(s.prs), 'text-lime'],
+                          ['Best', s.bestPlacement === null ? '—' : placementLabel(s.bestPlacement), 'text-cyan'],
+                          ['Net cash', formatMoney(s.netCash), 'text-gold'],
+                        ].map(([label, value, tone]) => (
+                          <div key={label} className="rounded-lg border-2 border-ink-700 bg-ink-900 px-2 py-1.5">
+                            <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/60">{label}</div>
+                            <div className={`font-display text-xl leading-none ${tone}`}>{value}</div>
+                          </div>
+                        ))}
+                      </div>
+
+                      {s.promotions.length > 0 && (
+                        <div className="mt-2.5 flex flex-wrap gap-1.5">
+                          {s.promotions.map((id) => (
+                            <span key={id} className="chip bg-lime/15 text-lime">
+                              <Icon name="trend" className="h-3 w-3" /> Promoted to {RANKS[id].name}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      {s.highlights.length > 0 ? (
+                        <ul className="mt-2.5 flex flex-col gap-1 border-t-2 border-ink-800 pt-2.5">
+                          {s.highlights.map((r) => (
+                            <li key={r.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-chalk/70">
+                              <span className={`font-bold ${r.placement === 1 ? 'text-gold' : r.placement <= 3 ? 'text-chalk' : 'text-chalk/70'}`}>
+                                {placementLabel(r.placement)}
+                              </span>
+                              <span className="text-chalk/80">
+                                {EVENTS[r.eventId].shortName} · {r.meetName}
+                              </span>
+                              <span className="num font-bold text-chalk/90">{formatTime(r.time)}</span>
+                              {r.pr && (
+                                <span className="rounded bg-lime px-1 py-0.5 text-[9px] font-black uppercase leading-none text-ink-950">PR</span>
+                              )}
+                              {r.worldRecord && (
+                                <span className="rounded bg-gold px-1 py-0.5 text-[9px] font-black uppercase leading-none text-ink-950">WR</span>
+                              )}
+                              {r.championship && (
+                                <span className="rounded bg-flame px-1 py-0.5 text-[9px] font-black uppercase leading-none text-white">Champ</span>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="mt-2.5 border-t-2 border-ink-800 pt-2.5 text-xs text-chalk/55">
+                          No meets yet this season. The first start is waiting.
+                        </p>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
           </section>
         )}
 

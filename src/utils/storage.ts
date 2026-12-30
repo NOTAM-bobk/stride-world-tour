@@ -34,13 +34,44 @@ export interface ParsedSave {
   settings?: SettingsState;
 }
 
+function normalizeMissions(missions: CareerState['missions']): NonNullable<CareerState['missions']> {
+  const goals = (Array.isArray(missions?.goals) ? missions!.goals : []).filter(
+    (g) =>
+      !!g &&
+      typeof g.kind === 'string' &&
+      typeof g.target === 'number' &&
+      typeof g.xp === 'number' &&
+      typeof g.money === 'number',
+  );
+  const valid = goals.length === 3;
+  return {
+    weekKey: valid && typeof missions?.weekKey === 'string' ? missions!.weekKey : '',
+    goals: valid ? goals : [],
+    claimed: valid && Array.isArray(missions?.claimed) ? missions!.claimed.filter((id) => typeof id === 'string') : [],
+  };
+}
+
 /** Fill defaults for fields added after launch so old saves keep working. */
 export function normalizeCareer(career: CareerState): CareerState {
+  const savedMomentum = career.momentum;
+  const legacyRaced = career.weekly?.raced === true;
+  const momentumWeeks = savedMomentum
+    ? typeof savedMomentum.weeks === 'number' && savedMomentum.weeks > 0
+      ? Math.floor(savedMomentum.weeks)
+      : 0
+    : legacyRaced
+      ? 1
+      : 0;
+  const momentumBest = savedMomentum
+    ? Math.max(momentumWeeks, typeof savedMomentum.best === 'number' && savedMomentum.best > 0 ? Math.floor(savedMomentum.best) : 0)
+    : momentumWeeks;
   return {
     ...career,
     version: SAVE_VERSION,
     life: normalizeLife(career.life),
     promotedLog: career.promotedLog ?? { HS_JV: { year: 1, week: 1 } },
+    missions: normalizeMissions(career.missions),
+    momentum: { weeks: momentumWeeks, best: momentumBest },
     weeksSinceClass: career.weeksSinceClass ?? 0,
     gpa: career.gpa ?? 2.8,
     seasonBests: career.seasonBests ?? {},

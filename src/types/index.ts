@@ -191,6 +191,29 @@ export interface SponsorState {
   progress: number;
 }
 
+/** Weekly goal kinds. Progress is read from the current career state. */
+export type MissionKind = 'TRAIN' | 'RACE' | 'PODIUM' | 'WIN' | 'PR' | 'LIFE' | 'RECOVER' | 'CLASS';
+
+/** One goal of the week, frozen when the week's goals are created. */
+export interface FrozenGoal {
+  kind: MissionKind;
+  target: number;
+  xp: number;
+  money: number;
+}
+
+export interface WeeklyMissionsState {
+  weekKey: string; // `${year}-${week}` — the week the goals belong to
+  goals: FrozenGoal[]; // the three goals for this week
+  claimed: string[]; // mission ids claimed this week
+}
+
+/** Consecutive weeks with at least one race. Builds a race XP bonus. */
+export interface MomentumState {
+  weeks: number;
+  best: number;
+}
+
 /** BitLife-style life meters: how happy and how famous the athlete is. */
 export interface LifeState {
   happiness: number; // 0..100
@@ -296,6 +319,8 @@ export interface CareerState {
   // Save-compatible additions: older saves get defaults on load.
   life?: LifeState;
   promotedLog?: Partial<Record<RankId, { year: number; week: number }>>;
+  missions?: WeeklyMissionsState;
+  momentum?: MomentumState;
   createdAt: number;
   profile: RunnerProfile;
   year: number;

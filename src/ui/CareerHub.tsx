@@ -5,6 +5,7 @@ import { EVENTS } from '../data/events';
 import { WEEKLY_ACTIONS, COACH_MAP } from '../data/coaches';
 import { SPONSOR_MAP } from '../data/sponsors';
 import { LIFE_ACTIVITIES, normalizeLife } from '../data/life';
+import { momentumMilestoneMoney, momentumPercent, nextMomentumMilestone, weeklyMissionsFor } from '../data/missions';
 import { useGameStore } from '../store/useGameStore';
 import { useUiStore } from '../store/useUiStore';
 import { audioEngine } from '../audio/AudioEngine';
@@ -89,6 +90,7 @@ export function CareerHub() {
   const career = useGameStore((s) => s.career);
   const advanceWeek = useGameStore((s) => s.advanceWeek);
   const doAction = useGameStore((s) => s.doAction);
+  const claimMission = useGameStore((s) => s.claimMission);
   const navigate = useUiStore((s) => s.navigate);
   const openModal = useUiStore((s) => s.openModal);
   const toast = useUiStore((s) => s.showToast);
@@ -96,6 +98,7 @@ export function CareerHub() {
 
   const meets = useMemo(() => (career ? generateWeekMeets(career) : []), [career]);
   const defaultRace = useMemo(() => (career ? defaultMeetFor(career) : null), [career]);
+  const missions = useMemo(() => (career ? weeklyMissionsFor(career) : []), [career]);
 
   if (!career) return null;
 
@@ -119,6 +122,15 @@ export function CareerHub() {
   const rival = career.rivals[0] ?? null;
   const hofPct = Math.min(100, Math.round((hof.score / HOF_THRESHOLD) * 100));
   const pendingFinal = career.pendingOlympicFinal;
+  const momentumWeeks = career.momentum?.weeks ?? 0;
+  const momentumBest = career.momentum?.best ?? 0;
+  const streakPct = momentumPercent(momentumWeeks);
+  const nextStreak = nextMomentumMilestone(momentumWeeks);
+  const nextStreakMoney = nextStreak ? momentumMilestoneMoney(nextStreak.weeks, rank.index) : 0;
+  const claimedGoals = missions.filter((m) => m.claimed).length;
+  const readyGoals = missions.filter((m) => m.done && !m.claimed).length;
+  const checksLeft = promo.checks.filter((c) => !c.done).length;
+  const missingCheck = promo.checks.find((c) => !c.done) ?? null;
 
   const handleAdvance = () => {
     const prevYear = career.year;
@@ -157,6 +169,17 @@ export function CareerHub() {
     }
     audioEngine.playUI('xp');
     toast(res.messages.join(' · ') || 'Done', res.messages.some((m) => m.toLowerCase().includes('overtraining')) ? 'warn' : 'good');
+  };
+
+  const handleClaim = (id: string) => {
+    const res = claimMission(id);
+    if (res.error) {
+      toast(res.error, 'warn');
+      audioEngine.playUI('warning');
+      return;
+    }
+    audioEngine.playUI('fanfare');
+    toast(res.messages.join(' · ') || 'Goal reward claimed', 'gold');
   };
 
   const handleRunFinalNow = () => {
@@ -290,6 +313,19 @@ export function CareerHub() {
                           <Icon name="check" className="h-3.5 w-3.5" /> Raced this week
                         </span>
                       )}
+                      {momentumWeeks > 0 && (
+                        <span className="inline-flex items-center gap-1 rounded-md bg-ink-950 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-gold">
+                          <Icon name="zap" className="h-3.5 w-3.5" /> Streak ×{momentumWeeks}
+                        </span>
+                      )}
+                      {!promo.isMax && promo.nextRank && checksLeft === 1 && missingCheck && (
+                        <span
+                          title={`Still to do: ${missingCheck.label} (${missingCheck.value})`}
+                          className="inline-flex items-center gap-1 rounded-md bg-lime px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-ink-950"
+                        >
+                          <Icon name="trend" className="h-3.5 w-3.5" /> 1 check to {RANKS[promo.nextRank].short}
+                        </span>
+                      )}
                     </div>
                     <div className="mt-2 font-pixel text-sm font-bold uppercase tracking-wide text-ink-950/60">
                       Year {career.year} · Week {career.week}
@@ -361,6 +397,103 @@ export function CareerHub() {
                   </span>
                 </div>
               </div>
+            </section>
+
+            {/* Weekly goals + momentum streak */}
+            <section className="panel p-4 sm:p-5">
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <div className="font-pixel text-xs font-bold uppercase tracking-wide text-gold">This week's goals</div>
+                  <h2 className="h-display text-3xl sm:text-4xl">Weekly Goals</h2>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {readyGoals > 0 && (
+                    <span className="inline-flex items-center gap-1 rounded-md bg-lime px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-ink-950">
+                      <Icon name="gift" className="h-3.5 w-3.5" /> {readyGoals} reward{readyGoals === 1 ? '' : 's'} ready
+                    </span>
+                  )}
+                  <span className="text-xs font-bold uppercase tracking-wide text-chalk/60">
+                    {claimedGoals}/{missions.length} claimed
+                  </span>
+                </div>
+              </div>
+
+              <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
+                {missions.map((m) => (
+                  <div
+                    key={m.id}
+                    className={`flex flex-col rounded-xl border-2 p-3 ${
+                      m.claimed
+                        ? 'border-ink-800 bg-ink-900/50 opacity-70'
+                        : m.done
+                          ? 'border-gold/70 bg-gold/[0.08]'
+                          : 'border-ink-700 bg-ink-900'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border-2"
+                        style={{ background: `${m.color}1F`, borderColor: `${m.color}66`, color: m.color }}
+                      >
+                        <Icon name={m.icon as IconName} className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="truncate font-display text-xl leading-none tracking-wide">{m.name}</div>
+                        <div className="mt-0.5 text-[10px] font-bold uppercase tracking-wide text-chalk/55">{m.detail}</div>
+                      </div>
+                    </div>
+                    <p className="mt-2 flex-1 text-xs leading-snug text-chalk/60">{m.blurb}</p>
+                    <div className="meter mt-2 h-2">
+                      <span
+                        style={{
+                          width: `${m.target > 0 ? Math.min(100, (m.progress / m.target) * 100) : 0}%`,
+                          background: m.done ? '#C6F135' : m.color,
+                        }}
+                      />
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center gap-1 text-[11px] font-bold">
+                      <span className="chip bg-cyan/15 text-cyan">+{m.xp} XP</span>
+                      <span className="chip bg-gold/20 text-gold">+{formatMoney(m.money)}</span>
+                    </div>
+                    {m.claimed ? (
+                      <div className="mt-2 flex items-center justify-center gap-1 rounded-lg border-2 border-turf/40 bg-turf/10 py-1.5 text-[11px] font-bold uppercase tracking-wide text-lime">
+                        <Icon name="check" className="h-3.5 w-3.5" /> Claimed
+                      </div>
+                    ) : m.done ? (
+                      <button type="button" onClick={() => handleClaim(m.id)} className="btn-lime mt-2 !py-1.5 !text-xs">
+                        <Icon name="gift" className="h-3.5 w-3.5" /> Claim reward
+                      </button>
+                    ) : (
+                      <div className="mt-2 rounded-lg border-2 border-dashed border-ink-700 py-1.5 text-center text-[11px] font-bold uppercase tracking-wide text-chalk/60">
+                        In progress
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border-2 border-ink-700 bg-ink-900 px-3 py-2.5">
+                <span className="flex items-center gap-1.5 font-pixel text-sm font-bold uppercase tracking-wide text-gold">
+                  <Icon name="zap" className="h-4 w-4" /> Momentum
+                </span>
+                {momentumWeeks > 0 ? (
+                  <span className="text-xs text-chalk/75">
+                    <span className="font-display text-xl leading-none text-gold">×{momentumWeeks}</span> week streak ·{' '}
+                    <span className="font-bold text-lime">+{streakPct}% race XP</span>
+                  </span>
+                ) : (
+                  <span className="text-xs text-chalk/65">Race this week to start a streak. Race every week for up to +20% XP.</span>
+                )}
+                <span className="ml-auto text-[11px] font-bold text-chalk/60">
+                  {nextStreak
+                    ? `Next streak bonus at ${nextStreak.weeks} weeks: ${formatMoney(nextStreakMoney)}`
+                    : 'All streak bonuses unlocked'}
+                  {momentumBest > 0 ? ` · Best ×${momentumBest}` : ''}
+                </span>
+              </div>
+              <p className="mt-2 text-xs text-chalk/55">
+                Goals reset every week. Finish one, then tap Claim reward for XP and cash. Skip a week without a race and the momentum streak resets.
+              </p>
             </section>
 
             {/* Weekly training */}

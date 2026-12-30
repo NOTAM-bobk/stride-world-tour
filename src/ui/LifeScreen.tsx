@@ -53,6 +53,7 @@ export function LifeScreen() {
   const doLifeActivity = useGameStore((s) => s.doLifeActivity);
   const buyLifestyle = useGameStore((s) => s.buyLifestyle);
   const toast = useUiStore((s) => s.showToast);
+  const navigate = useUiStore((s) => s.navigate);
   const [tab, setTab] = useState<LifeTab>('activities');
 
   if (!career) return null;
@@ -97,7 +98,10 @@ export function LifeScreen() {
               {career.profile.name} · age {career.age} · {rank.name}. Keep the person happy while the athlete chases gold.
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" className="btn-ghost !px-3.5 !py-2 !text-xs" onClick={() => navigate('hub')}>
+              <Icon name="home" className="h-4 w-4" /> Home
+            </button>
             <div className="rounded-xl border-2 border-ink-700 bg-ink-850 px-3.5 py-2 shadow-[0_4px_0_rgba(2,6,14,0.45)]">
               <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/65">Energy</div>
               <div className="font-display text-2xl leading-none text-lime">{Math.round(career.energy)}%</div>
