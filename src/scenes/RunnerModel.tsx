@@ -6,6 +6,20 @@ import type { CelebrationId, GearLoadout, HairStyle } from '../types';
 import { getOutfitVisuals, type OutfitVisuals } from '../data/gear';
 import { clamp } from '../utils/hash';
 import { getAthleteGeometry } from './runnerGeometries';
+import {
+  getHairBumpTexture,
+  getJerseyTexture,
+  getShoeTexture,
+  getShortsTexture,
+  getSleeveTexture,
+  getSockTexture,
+  type LayeredTexture,
+} from './athleteTextures';
+
+/** Light tint of a kit colour used for fabric sheen and piping. */
+function sheenTint(hex: string): string {
+  return `#${new THREE.Color(hex).lerp(new THREE.Color('#ffffff'), 0.45).getHexString()}`;
+}
 
 export const SKIN_TONES = ['#F7D7C4', '#EFC0A2', '#D9A07A', '#B97A55', '#8D5A3C', '#5F3B27'];
 export const HAIR_COLORS = ['#1C1917', '#3B2314', '#6B4423', '#A16207', '#D6A25E', '#111827', '#7C2D12'];
@@ -189,17 +203,66 @@ export function RunnerModel({ look, getAnim, hideBody, register }: RunnerModelPr
 
   const materials = useMemo(() => {
     const o = look.outfit;
-    const std = (color: string, roughness = 0.82) =>
-      new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.02 });
+    const std = (color: string, roughness = 0.82, extra: THREE.MeshStandardMaterialParameters = {}) =>
+      new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.02, ...extra });
+    // Layered cloth: colour print layer + bump layer + soft fabric sheen.
+    const cloth = (
+      tex: LayeredTexture | null,
+      fallback: string,
+      sheen: string,
+      physical: THREE.MeshPhysicalMaterialParameters = {},
+    ): THREE.Material => {
+      if (!tex) return std(fallback, 0.84);
+      return new THREE.MeshPhysicalMaterial({
+        color: '#ffffff',
+        map: tex.map,
+        bumpMap: tex.bump,
+        bumpScale: 0.016,
+        roughness: 0.86,
+        metalness: 0,
+        sheen: 0.55,
+        sheenRoughness: 0.55,
+        sheenColor: new THREE.Color(sheen),
+        ...physical,
+      });
+    };
+    const elite = o.jersey === 'mesh' || o.jersey === 'elite';
+    const hairBump = getHairBumpTexture();
     return {
-      skin: std(look.skin, 0.7),
-      jersey: std(o.jerseyColor, 0.78),
-      trim: std(o.jerseyTrim, 0.75),
-      shorts: std(o.shortsColor, 0.8),
-      shortsTrim: std(o.shortsTrim, 0.75),
-      sock: std(o.sockColor, 0.88),
-      shoe: std(o.shoes, 0.42),
-      hair: std(look.hairColor, 0.85),
+      skin: std(look.skin, 0.66, { metalness: 0.01 }),
+      // jersey torso lathe: printed side panels, back sash, yoke and hem on a knit bump
+      jersey: cloth(getJerseyTexture(o.jerseyColor, o.jerseyTrim, o.jersey), o.jerseyColor, sheenTint(o.jerseyColor)),
+      // sculpted chest and trapezius pieces: plain kit colour with the same fabric sheen
+      jerseyPlain: new THREE.MeshPhysicalMaterial({
+        color: o.jerseyColor,
+        roughness: 0.84,
+        metalness: 0,
+        sheen: 0.5,
+        sheenRoughness: 0.55,
+        sheenColor: new THREE.Color(sheenTint(o.jerseyColor)),
+      }),
+      sleeve: cloth(getSleeveTexture(o.jerseyColor, o.jerseyTrim, o.jersey), o.jerseyColor, sheenTint(o.jerseyColor)),
+      trim: std(o.jerseyTrim, 0.7),
+      // shorts: twill bump, side panels with team stripes and a hem band
+      shorts: cloth(getShortsTexture(o.shortsColor, o.shortsTrim, o.shortStyle === 'tights'), o.shortsColor, sheenTint(o.shortsColor), {
+        bumpScale: 0.018,
+        sheen: 0.45,
+      }),
+      shortsTrim: std(o.shortsTrim, 0.7),
+      // socks: ribbed knit bump with cuff and accent rings
+      sock: cloth(getSockTexture(o.sockColor, o.jerseyTrim), o.sockColor, sheenTint(o.sockColor), {
+        bumpScale: 0.022,
+        sheen: 0.5,
+      }),
+      // shoes: knit mesh, heel counter, eyestay, toe cap and stripe overlays under a clearcoat
+      shoe: cloth(getShoeTexture(o.shoes, o.jerseyTrim, o.swoosh ?? o.jerseyTrim, elite), o.shoes, '#ffffff', {
+        bumpScale: 0.014,
+        roughness: 0.6,
+        sheen: 0.25,
+        clearcoat: 0.35,
+        clearcoatRoughness: 0.5,
+      }),
+      hair: std(look.hairColor, 0.82, hairBump ? { bumpMap: hairBump, bumpScale: 0.022 } : {}),
       eyeWhite: std('#F8F4EC', 0.35),
       iris: std('#3A2416', 0.35),
       lips: std('#9C5347', 0.6),
@@ -555,8 +618,8 @@ export function RunnerModel({ look, getAnim, hideBody, register }: RunnerModelPr
     <group ref={armRef} position={[side * 0.25, 0.52, 0]}>
       {/* deltoid + upper arm */}
       <mesh geometry={g.armUpper} material={m.skin} castShadow />
-      {/* draped sleeve */}
-      <mesh material={m.jersey} castShadow>
+      {/* draped sleeve with panel and cuff print */}
+      <mesh material={m.sleeve} castShadow>
         <primitive object={sleeveGeo} attach="geometry" />
       </mesh>
       {o.armCoverage > 0.2 && (
@@ -582,8 +645,9 @@ export function RunnerModel({ look, getAnim, hideBody, register }: RunnerModelPr
             {/* sculpted shorts seat */}
             <mesh geometry={g.pelvis} material={m.shorts} castShadow />
 
-            {/* sculpted jersey torso: chest, pecs and trapezius */}
+            {/* jersey torso: layered print on the lathe, sculpted chest and trapezius on top */}
             <mesh geometry={g.torso} position={[0, 0.08, 0]} material={m.jersey} castShadow />
+            <mesh geometry={g.torsoDetail} position={[0, 0.08, 0]} material={m.jerseyPlain} castShadow />
             {/* jersey hem + collar trim */}
             <mesh geometry={g.hem} position={[0, 0.102, 0]} rotation={[Math.PI / 2, 0, 0]} material={m.trim} />
             <mesh geometry={g.collar} position={[0, 0.684, 0]} rotation={[Math.PI / 2, 0, 0]} material={m.trim} />

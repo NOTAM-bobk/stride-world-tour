@@ -123,12 +123,14 @@ const CALF_PROFILE: [number, number][] = [
   [0.052, 0.01],
 ];
 
-function makeTorso(): Geo {
+function makeTorso(): { torso: Geo; torsoDetail: Geo } {
+  // The lathe keeps clean wrap UVs for the layered jersey texture; the sculpted
+  // chest and trapezius pieces are merged separately so the print is not stretched.
   const body = xf(lathe(TORSO_PROFILE, 36), [0, 0, 0], [0, 0, 0], [1, 1, 0.7]);
   const trapezius = xf(new THREE.SphereGeometry(0.1, 26, 18), [0, 0.585, -0.012], [0, 0, 0], [1.8, 0.44, 0.8]);
   const pecL = xf(new THREE.SphereGeometry(0.07, 22, 16), [-0.072, 0.45, 0.085], [0, 0, 0], [1.1, 0.82, 0.45]);
   const pecR = xf(new THREE.SphereGeometry(0.07, 22, 16), [0.072, 0.45, 0.085], [0, 0, 0], [1.1, 0.82, 0.45]);
-  return merge([body, trapezius, pecL, pecR]);
+  return { torso: body, torsoDetail: merge([trapezius, pecL, pecR]) };
 }
 
 function makeHead(): Geo {
@@ -177,7 +179,20 @@ function makeShoeUpper(): Geo {
   const toe = xf(new THREE.SphereGeometry(0.05, 28, 22), [0, -0.014, 0.122], [0, 0, 0], [1.02, 0.62, 1.2]);
   const collar = xf(new THREE.TorusGeometry(0.041, 0.011, 12, 28), [0, 0.03, -0.034], [0.32, 0, 0]);
   const tab = xf(new THREE.CapsuleGeometry(0.014, 0.035, 8, 14), [0, 0.038, -0.086], [0.25, 0, 0]);
-  return merge([heel, instep, toe, collar, tab]);
+  return remapShoeUV(merge([heel, instep, toe, collar, tab]));
+}
+
+/** Side-projected UVs (u: heel 0 → toe 1, v: sole line 0 → collar 1) for the layered shoe texture. */
+function remapShoeUV(geo: Geo): Geo {
+  const pos = geo.getAttribute('position');
+  const uv = geo.getAttribute('uv') as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const u = (pos.getZ(i) + 0.115) / 0.28;
+    const v = (pos.getY(i) + 0.048) / 0.125;
+    uv.setXY(i, Math.min(1, Math.max(0, u)), Math.min(1, Math.max(0, v)));
+  }
+  uv.needsUpdate = true;
+  return geo;
 }
 
 function makeShoeSole(): Geo {
@@ -232,7 +247,7 @@ const sideStripe = (x: number) =>
 function buildAthlete() {
   return {
     /* torso & hips */
-    torso: makeTorso(),
+    ...makeTorso(),
     hem: xf(torusRing(0.16, 0.01, 10, 36), [0, 0, 0], [0, 0, 0], [1, 0.7, 1]),
     collar: xf(torusRing(0.084, 0.011, 10, 32), [0, 0, 0], [0, 0, 0], [1, 0.86, 1]),
     sideStripes: merge([sideStripe(-0.2), sideStripe(0.2)]),

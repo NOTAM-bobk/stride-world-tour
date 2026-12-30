@@ -15,6 +15,7 @@ Built with **React + Vite + TypeScript**, **Three.js** (React Three Fiber / drei
 - **Progression** — 7 career ranks from High School JV to Olympic champion, promotions, championships, Olympic heats and medal finals, year-end reviews, aging, retirement and a Hall of Fame with a trophy room.
 - **Presentation** — procedural 3D athletes with kit/gear visuals, dynamic cameras (chase, first person, photo finish, celebration orbit), synthesized crowd and UI audio, an announcer with live captions, callouts, a minimap, a four-zone pace band (Easy / Cruise / Push / Redline), a jump timing ring and water-pit splash at steeplechase barriers, slipstream air ribbons while drafting, and a post-race podium with confetti for medal finishes.
 - **High-poly models** — athletes are built from smooth, high-segment lathes, capsules, spheres and tori (24–36 radial segments): sculpted torso, face (eyes, brows, nose, mouth, ears), six hairstyles (including ponytails, braids, curls and locs), shaped arms with hands, rolled-hem shorts, calf-hugging socks and sculpted running shoes with laces, side stripes and spikes. Geometry is merged per material and cached once, shared by every runner. Scenes use layered high-poly conifers, rounded broadleaf canopies, bush clumps, merged spectator silhouettes, capsule steeplechase rails with taped stripes and rounded water-pit rims.
+- **Layered materials** — every kit is built from stacked material layers generated on canvas and cached by colour: a colour print (side panels with piping, back sash, shoulder yoke, sleeve caps and cuffs, chest pinstripes, shorts side stripes and hem band, sock cuff and accent rings, shoe heel counter, eyestay, toe cap, side stripe and rand) over a bump relief (knit weave, breathable mesh holes, twill, ribbed knit, shoe mesh, hair strands and raised seams). Cloth uses physical fabric sheen and shoes add a clearcoat.
 - **Accessibility & comfort** — volume sliders, announcer / captions-only modes, camera default, head-bob and screen-shake toggles, colorblind-friendly line cues, three difficulty levels, keyboard and touch controls.
 - **Saves** — autosave in `localStorage`, plus export / import to a JSON file.
 
@@ -100,7 +101,7 @@ src/
   data/                    events, ranks, venues, gear, coaches, sponsors, countries, announcer lines
   simulation/              calendar/meet engine, race physics, AI bots, progress, injuries, ghosts, race setup
   race/                    RaceScreen, R3F RaceWorld (director + camera), RaceHUD, MobileControls, PostRaceScreen
-  scenes/                  GlobeScene, TrackScene, CrossCountryScene, RunnerModel, runnerGeometries, GhostRunner, sky/textures/geometry
+  scenes/                  GlobeScene, TrackScene, CrossCountryScene, RunnerModel, runnerGeometries, athleteTextures, GhostRunner, sky/textures/geometry
   ui/                      TitleScreen, CreationWizard, CareerHub, GlobeScreen, HallOfFameView and modals
   store/                   Zustand stores (game, UI, race HUD, settings)
   audio/                   Web Audio engine (crowd, footsteps, UI, pistol) and announcer
