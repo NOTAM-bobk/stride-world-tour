@@ -3,7 +3,7 @@ import type { HudSnapshot, RaceSetup } from '../types';
 import { useRaceStore } from '../store/useRaceStore';
 import { getCourse, type Course } from '../race/course';
 import { formatTime } from '../utils/format';
-import { KICK_MIN_GAUGE } from '../simulation/racePhysics';
+import { KICK_MIN_GAUGE, toGameTime } from '../simulation/racePhysics';
 import { RIVAL_BANTER } from '../data/names';
 import { Icon, type IconName } from '../ui/Icon';
 import { Flag } from '../ui/Flag';
@@ -116,7 +116,7 @@ function Minimap({ course, hud }: { course: Course; hud: HudSnapshot }) {
 /* ----------------------------- Helpers ----------------------------- */
 
 function weatherIcon(kind: string): IconName {
-  if (kind === 'RAIN') return 'rain';
+  if (kind === 'RAIN' || kind === 'STORM') return 'rain';
   if (kind === 'HEADWIND' || kind === 'TAILWIND') return 'wind';
   if (kind === 'CLEAR' || kind === 'WARM' || kind === 'HOT') return 'sun';
   return 'cloud';
@@ -190,6 +190,16 @@ export function RaceHUD({ setup, ghostLabel }: RaceHUDProps) {
 
   if (!hud) return null;
 
+  // Live conditions: clouds build and rain can start during the race.
+  const weather = hud.weather ?? setup.weather;
+  const baseWeather = setup.weather;
+  const cloudingOver =
+    (weather.cloud ?? 0) - (baseWeather.cloud ?? 0) > 0.18 &&
+    baseWeather.kind !== 'OVERCAST' &&
+    baseWeather.kind !== 'STORM' &&
+    baseWeather.kind !== 'RAIN' &&
+    weather.rain < 0.15;
+  const rainStarting = weather.rain - baseWeather.rain > 0.15;
   const kicking = hud.kicking;
   const redline = hud.redline;
   const kickReady = hud.kickGauge >= KICK_MIN_GAUGE;
@@ -227,14 +237,24 @@ export function RaceHUD({ setup, ghostLabel }: RaceHUDProps) {
           </div>
         </div>
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="chip bg-white/10 text-chalk/85 backdrop-blur-sm">
-            <Icon name={weatherIcon(setup.weather.kind)} className="h-3.5 w-3.5" />
-            {setup.weather.tempC}°C
-            <span className="hidden sm:inline">· {setup.weather.label}</span>
+          <span className="chip bg-white/10 text-chalk/85 backdrop-blur-sm" data-testid="hud-weather">
+            <Icon name={weatherIcon(weather.kind)} className="h-3.5 w-3.5" />
+            {weather.tempC}°C
+            <span className="hidden sm:inline">· {weather.label}</span>
           </span>
           <span className="hidden sm:inline-flex chip bg-white/10 text-chalk/70 backdrop-blur-sm">
-            <Icon name="wind" className="h-3.5 w-3.5" /> {setup.weather.windKph} km/h {setup.weather.wind !== 'CALM' ? setup.weather.wind.toLowerCase() : ''}
+            <Icon name="wind" className="h-3.5 w-3.5" /> {weather.windKph} km/h {weather.wind !== 'CALM' ? weather.wind.toLowerCase() : ''}
           </span>
+          {cloudingOver && (
+            <span className="hidden sm:inline-flex chip bg-white/15 text-chalk/80 backdrop-blur-sm">
+              <Icon name="cloud" className="h-3.5 w-3.5" /> Clouding over
+            </span>
+          )}
+          {rainStarting && (
+            <span className="hidden sm:inline-flex chip bg-cyan/20 text-cyan backdrop-blur-sm">
+              <Icon name="rain" className="h-3.5 w-3.5" /> Rain starting
+            </span>
+          )}
           {multiLap && (
             <span className="chip bg-cyan/20 text-cyan backdrop-blur-sm">
               LAP {hud.lap}/{hud.totalLaps}
@@ -344,7 +364,7 @@ export function RaceHUD({ setup, ghostLabel }: RaceHUDProps) {
       )}
 
       {/* First-race controls coach: stays up for the first few seconds of the run */}
-      {setup.firstRace && hud.phase === 'RACING' && hud.elapsed < 8 && (
+      {setup.firstRace && hud.phase === 'RACING' && toGameTime(setup.event, hud.elapsed) < 8 && (
         <div className="absolute left-1/2 top-[5.9rem] sm:top-[7rem] -translate-x-1/2 w-[94vw] max-w-md">
           <div className="panel-sm glass px-3 py-2 text-center text-[11px] font-bold uppercase tracking-wide text-chalk/85 sm:text-xs">
             {touchControls

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { xcHeightAt, type Course } from '../race/course';
-import type { RaceSetup } from '../types';
+import type { RaceSetup, Weather } from '../types';
 import { LIGHTING_PRESETS, SceneLights, Clouds } from './SkyDome';
 import { heightFogColor, heightFogDensity } from './heightFog';
+import { WeatherFX } from './WeatherFX';
 import { ChevronTrail } from './ChevronTrail';
 import { FinishArch } from './FinishArch';
 import { mulberry32 } from '../utils/hash';
@@ -346,11 +347,15 @@ interface CrossCountrySceneProps {
   setup: RaceSetup;
   course: Course;
   chevronColor?: string;
+  /** Live weather from the race engine (clouds build, rain can start late). */
+  getWeather?: () => Weather;
 }
 
-export function CrossCountryScene({ setup, course, chevronColor = '#C6F135' }: CrossCountrySceneProps) {
+export function CrossCountryScene({ setup, course, chevronColor = '#C6F135', getWeather }: CrossCountrySceneProps) {
   const lighting = setup.modeLighting === 'NIGHT' ? 'DUSK' : setup.modeLighting;
   const preset = LIGHTING_PRESETS[lighting];
+  const baseFog = heightFogColor(lighting, preset.fogColor, 'xc');
+  const baseFogDensity = heightFogDensity(lighting, 'xc');
   const loop = course.loopMeters;
 
   const ribbons = useMemo(() => {
@@ -382,8 +387,15 @@ export function CrossCountryScene({ setup, course, chevronColor = '#C6F135' }: C
     <group>
       <SceneLights lighting={lighting} shadowRadius={135} />
       <Clouds tint={lighting === 'DUSK' ? '#FFD9C2' : '#FFFFFF'} />
-      <fogExp2 attach="fog" args={[heightFogColor(lighting, preset.fogColor, 'xc'), heightFogDensity(lighting, 'xc')]} />
+      <fogExp2 attach="fog" args={[baseFog, baseFogDensity]} />
       <color attach="background" args={[preset.horizon]} />
+      <WeatherFX
+        weather={setup.weather}
+        getWeather={getWeather}
+        baseFogColor={baseFog}
+        baseFogDensity={baseFogDensity}
+        baseBackground={preset.horizon}
+      />
 
       <Terrain />
       <Mountains />

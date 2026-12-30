@@ -19,6 +19,7 @@ import {
   generateWeekMeets,
   nextChampionshipInfo,
   nextOlympicYear,
+  nextSeasonChangeInfo,
   olympicCountdownWeeks,
   phaseLabelForWeek,
   seasonForWeek,
@@ -153,6 +154,7 @@ export function CareerHub() {
   const coach = COACH_MAP[career.coachId] ?? COACH_MAP.volunteer;
   const enterable = meets.filter((m) => canEnterMeet(career, m).ok).length;
   const champ = nextChampionshipInfo(career);
+  const nextChange = nextSeasonChangeInfo(career);
   const olympicWeeks = olympicCountdownWeeks(career);
   const nextOlympics = nextOlympicYear(career.year);
   const sponsor = career.sponsor ? SPONSOR_MAP[career.sponsor.id] : null;
@@ -390,8 +392,19 @@ export function CareerHub() {
                     <div className="text-[10px] font-bold uppercase tracking-wide text-ink-950/55">Next championship</div>
                     <div className="font-pixel text-base font-bold leading-tight">{champ.label}</div>
                     <div className="text-xs font-bold text-ink-950/65">
-                      {champ.weeksAway === 0 ? 'This week' : `In ${champ.weeksAway} week${champ.weeksAway === 1 ? '' : 's'}`}
+                      Week {champ.week} · {champ.weeksAway === 0 ? 'This week' : `In ${champ.weeksAway} week${champ.weeksAway === 1 ? '' : 's'}`}
                     </div>
+                    <div className="mt-1 text-[11px] font-bold text-ink-950/60">
+                      {nextChange.label} in {nextChange.weeksAway} week{nextChange.weeksAway === 1 ? '' : 's'} (W{nextChange.week})
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => openModal('schedule')}
+                      className="mt-1.5 inline-flex items-center gap-1 rounded-md border-2 border-ink-950/25 bg-ink-950 px-2 py-1 font-pixel text-[10px] font-bold uppercase tracking-wide text-chalk transition-colors hover:bg-ink-800 active:translate-y-[1px]"
+                      data-testid="hub-schedule-button"
+                    >
+                      <Icon name="calendar" className="h-3.5 w-3.5 text-cyan" /> Full Schedule
+                    </button>
                   </div>
                 </div>
 

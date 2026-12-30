@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { RaceRewardSummary, RaceSetup, SessionReport } from '../types';
 
 export type Screen = 'title' | 'create' | 'hub' | 'globe' | 'train' | 'team' | 'race' | 'hall' | 'ranks' | 'life' | 'stats';
-export type ModalId = 'settings' | 'yearEnd' | 'retire' | 'olympicIntro' | 'tutorial' | null;
+export type ModalId = 'settings' | 'yearEnd' | 'retire' | 'olympicIntro' | 'tutorial' | 'schedule' | null;
 
 export interface YearEndInfo {
   year: number;

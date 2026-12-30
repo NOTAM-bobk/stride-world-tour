@@ -1,10 +1,26 @@
-import type { AchievementState, CareerState, DailyState, HofPlaque, RivalState, SettingsState, TutorialState } from '../types';
+import type { AchievementState, CareerState, DailyState, EventId, GhostProfile, HofPlaque, RivalState, SettingsState, TutorialState } from '../types';
 import { RANKS, RANK_ORDER } from '../data/ranks';
+import { EVENTS } from '../data/events';
 import { normalizeLife } from '../data/life';
 import { dayKeyOf, ensureDailyState, validDaily } from '../data/daily';
 import { initialRivalTalk } from '../data/rivalry';
+import { toRealTime } from '../simulation/racePhysics';
+import { formatTime } from './format';
 
 export const SAVE_VERSION = 1;
+/** 2 = race times stored as realistic seconds (fast-clock scale applied). */
+const TIMING_VERSION = 2;
+
+function migrateHistoryLabel(label: string, time: number): string {
+  // Old labels look like "1st · 1:28.00" or "2nd · 14.60 · FINAL".
+  return label.replace(/(·\s*)(\d+:\d{1,2}(?:\.\d+)?|\d+(?:\.\d+)?)/, (_m, sep: string) => `${sep}${formatTime(time)}`);
+}
+
+function migrateGhost(old: GhostProfile, scale: (t: number) => number, prefix: 'PR' | 'SB'): GhostProfile {
+  const time = scale(old.time);
+  // Ghost samples keep the simulated clock: only the shown/saved time changes.
+  return { ...old, time, label: `${prefix} ${formatTime(time)}` };
+}
 
 export interface SaveFile {
   app: 'stride-world-tour';
@@ -97,9 +113,59 @@ export function normalizeCareer(career: CareerState): CareerState {
   const momentumBest = savedMomentum
     ? Math.max(momentumWeeks, typeof savedMomentum.best === 'number' && savedMomentum.best > 0 ? Math.floor(savedMomentum.best) : 0)
     : momentumWeeks;
+  // Older saves stored race times on the fast simulated clock. Convert marks,
+  // season bests, ghosts and history to realistic seconds once.
+  const timingVersion = typeof career.timingVersion === 'number' ? career.timingVersion : 1;
+  let prs = career.prs ?? {};
+  let seasonBests = career.seasonBests ?? {};
+  let ghostPR = career.ghostPR ?? {};
+  let ghostSB = career.ghostSB ?? {};
+  let history = career.history ?? [];
+  if (timingVersion < TIMING_VERSION) {
+    const convertedPrs: typeof prs = { ...prs };
+    for (const id of Object.keys(convertedPrs) as EventId[]) {
+      const ev = EVENTS[id];
+      const t = convertedPrs[id];
+      if (ev && typeof t === 'number') convertedPrs[id] = toRealTime(ev, t);
+    }
+    prs = convertedPrs;
+    const convertedSB: typeof seasonBests = { ...seasonBests };
+    for (const id of Object.keys(convertedSB) as EventId[]) {
+      const ev = EVENTS[id];
+      const sb = convertedSB[id];
+      if (ev && sb) convertedSB[id] = { ...sb, time: toRealTime(ev, sb.time) };
+    }
+    seasonBests = convertedSB;
+    const convertedGhostPR: typeof ghostPR = { ...ghostPR };
+    for (const id of Object.keys(convertedGhostPR) as EventId[]) {
+      const ev = EVENTS[id];
+      const g = convertedGhostPR[id];
+      if (ev && g) convertedGhostPR[id] = migrateGhost(g, (t) => toRealTime(ev, t), 'PR');
+    }
+    ghostPR = convertedGhostPR;
+    const convertedGhostSB: typeof ghostSB = { ...ghostSB };
+    for (const id of Object.keys(convertedGhostSB) as EventId[]) {
+      const ev = EVENTS[id];
+      const g = convertedGhostSB[id];
+      if (ev && g) convertedGhostSB[id] = migrateGhost(g, (t) => toRealTime(ev, t), 'SB');
+    }
+    ghostSB = convertedGhostSB;
+    history = history.map((r) => {
+      const ev = EVENTS[r.eventId];
+      if (!ev || typeof r.time !== 'number') return r;
+      const t = toRealTime(ev, r.time);
+      return { ...r, time: t, label: typeof r.label === 'string' ? migrateHistoryLabel(r.label, t) : r.label };
+    });
+  }
   const out: CareerState = {
     ...career,
     version: SAVE_VERSION,
+    timingVersion: TIMING_VERSION,
+    prs,
+    seasonBests,
+    ghostPR,
+    ghostSB,
+    history,
     life: normalizeLife(career.life),
     promotedLog: career.promotedLog ?? { HS_JV: { year: 1, week: 1 } },
     missions: normalizeMissions(career.missions),
@@ -109,9 +175,6 @@ export function normalizeCareer(career: CareerState): CareerState {
     tutorial: normalizeTutorial(career.tutorial),
     weeksSinceClass: career.weeksSinceClass ?? 0,
     gpa: career.gpa ?? 2.8,
-    seasonBests: career.seasonBests ?? {},
-    ghostPR: career.ghostPR ?? {},
-    ghostSB: career.ghostSB ?? {},
     olympicMedals: career.olympicMedals ?? { gold: 0, silver: 0, bronze: 0 },
     worldMedals: career.worldMedals ?? { gold: 0, silver: 0, bronze: 0 },
     nationalTitles: career.nationalTitles ?? 0,
@@ -135,7 +198,6 @@ export function normalizeCareer(career: CareerState): CareerState {
       rematches: typeof career.weekly?.rematches === 'number' ? Math.max(0, Math.floor(career.weekly.rematches)) : 0,
     },
     rivals: (career.rivals ?? []).map(normalizeRival),
-    history: career.history ?? [],
     news: career.news ?? [],
   };
   // Roll daily goals over to today and keep the streak maths in one place.

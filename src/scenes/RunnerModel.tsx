@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import type { RefObject } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import type { CelebrationId, GearLoadout, HairStyle } from '../types';
+import type { CelebrationId, FinishMood, GearLoadout, HairStyle } from '../types';
 import { getOutfitVisuals, type OutfitVisuals } from '../data/gear';
 import { clamp } from '../utils/hash';
 import { getAthleteGeometry } from './runnerGeometries';
@@ -61,6 +61,12 @@ export interface RunnerAnim {
   idleT: number;
   jumpT: number; // >= 0 while hopping a barrier
   jumpDur: number;
+  /** 0 = fresh, 1 = spent. Heavy legs, dropped shoulders and a tired sway. */
+  fatigue?: number;
+  /** Bots after the line: hands on knees or collapse. CELEBRATE uses `celebrate`. */
+  finishMood?: FinishMood | null;
+  /** Seconds since crossing the line (drives finishMood). */
+  finishT?: number;
 }
 
 const DEFAULT_ANIM: RunnerAnim = {
@@ -71,6 +77,9 @@ const DEFAULT_ANIM: RunnerAnim = {
   idleT: 0,
   jumpT: -1,
   jumpDur: 0.36,
+  fatigue: 0,
+  finishMood: null,
+  finishT: -1,
 };
 
 const CURL_SPOTS: [number, number, number, number][] = [
@@ -360,25 +369,39 @@ export function RunnerModel({ look, getAnim, hideBody, register }: RunnerModelPr
     const p = a.stridePhase;
     const run = clamp(a.speed01, 0, 1.12);
     const moving = run > 0.04;
+    const fatigue = clamp(a.fatigue ?? 0, 0, 1);
 
-    // Default running pose targets
-    let torsoLean = 0.05 + 0.2 * run;
-    let torsoYaw = -Math.sin(p) * 0.12 * run;
-    let torsoRoll = Math.sin(p) * 0.045 * run + Math.sin(a.idleT * 1.7) * 0.012;
-    let bodyY = Math.abs(Math.sin(p)) * 0.055 * run + Math.sin(a.idleT * 2.1) * 0.007;
-    let headPitch = -torsoLean * 0.55;
-    let headYaw = 0;
-    let thL = moving ? -Math.sin(p) * (0.55 + 0.55 * run) * run : 0;
-    let thR = moving ? Math.sin(p) * (0.55 + 0.55 * run) * run : 0;
-    let knL = moving ? (0.14 + Math.max(0, Math.sin(p + 0.95)) * 1.25) * run : 0.04;
-    let knR = moving ? (0.14 + Math.max(0, Math.sin(p + 0.95 + Math.PI)) * 1.25) * run : 0.04;
-    let shLx = Math.sin(p) * 0.82 * run;
-    let shRx = -Math.sin(p) * 0.82 * run;
-    let shLz = -0.11 - 0.05 * run;
-    let shRz = 0.11 + 0.05 * run;
-    let elL = -(0.28 + 0.98 * run);
-    let elR = -(0.28 + 0.98 * run);
+    // --- Distance-running cycle ---
+    // High knee drive on the way through, a folded heel kick behind, and a
+    // slightly lower, shorter stride as fatigue builds.
+    const legAmp = (0.6 + 0.52 * run) * run * (1 - fatigue * 0.16);
+    const liftL = Math.max(0, Math.sin(p + 0.55));
+    const liftR = Math.max(0, Math.sin(p + 0.55 + Math.PI));
+    const heelL = Math.max(0, Math.sin(p + 0.2 + Math.PI));
+    const heelR = Math.max(0, Math.sin(p + 0.2));
+    const kneeDrive = 1.55 - fatigue * 0.32;
+    let torsoLean = 0.07 + 0.24 * run * (1 - fatigue * 0.35) + fatigue * 0.06 + Math.sin(p * 2) * 0.015 * run;
+    let torsoYaw = -Math.sin(p) * (0.15 + 0.05 * run) * run;
+    let torsoRoll = Math.sin(p) * 0.035 * run + fatigue * Math.sin(p * 0.5 + a.idleT * 0.6) * 0.09 + Math.sin(a.idleT * 1.7) * 0.012;
+    let bodyY = Math.abs(Math.sin(p)) * 0.062 * run * (1 - fatigue * 0.25) + Math.sin(a.idleT * 2.1) * 0.007;
+    let headPitch = -torsoLean * 0.62 + fatigue * 0.1 + Math.sin(p * 2 + 0.6) * 0.02 * run;
+    let headYaw = -torsoYaw * 0.55;
+    let thL = moving ? -Math.sin(p) * legAmp - liftL * 0.24 * run : 0;
+    let thR = moving ? Math.sin(p) * legAmp - liftR * 0.24 * run : 0;
+    let knL = moving ? (0.16 + liftL * liftL * kneeDrive * run + heelL * 1.05 * run) : 0.04;
+    let knR = moving ? (0.16 + liftR * liftR * kneeDrive * run + heelR * 1.05 * run) : 0.04;
+    // Bent-elbow arm swing: hands drive cheek-to-hip, a little lower when tired.
+    const armSwing = (0.72 - fatigue * 0.24) * run;
+    const elbowBend = 0.42 + 1.12 * run * (1 - fatigue * 0.2);
+    let shLx = Math.sin(p) * armSwing - 0.06 * run;
+    let shRx = -Math.sin(p) * armSwing - 0.06 * run;
+    let shLz = -0.12 - 0.07 * run + fatigue * 0.03;
+    let shRz = 0.12 + 0.07 * run - fatigue * 0.03;
+    let elL = -elbowBend - Math.max(0, -Math.sin(p)) * 0.25 * run;
+    let elR = -elbowBend - Math.max(0, Math.sin(p)) * 0.25 * run;
     let legSpread = 0.045;
+    let bodyRotX = 0;
+    let bodyRotZ = 0;
 
     // Barrier jump pose (overrides legs/arms briefly)
     if (a.jumpT >= 0) {
@@ -533,10 +556,67 @@ export function RunnerModel({ look, getAnim, hideBody, register }: RunnerModelPr
       }
     }
 
+    // Tired finishers: double over with hands on knees, or drop to the ground.
+    const finishMood = a.finishMood ?? null;
+    const finishT = a.finishT ?? -1;
+    if (!celebrating && finishMood && finishMood !== 'CELEBRATE' && finishT >= 0) {
+      if (finishMood === 'HANDS_KNEES') {
+        const ramp = clamp(finishT * 2.2, 0, 1);
+        const breathe = Math.sin(finishT * 4.6) * 0.035;
+        torsoYaw = 0;
+        torsoRoll = 0;
+        headYaw = 0;
+        bodyY = -0.44 * ramp + Math.abs(breathe) * 0.3;
+        torsoLean = 1.02 * ramp + breathe;
+        headPitch = 0.42 * ramp - breathe * 0.4;
+        thL = -0.18 * ramp;
+        thR = -0.18 * ramp;
+        knL = 1.42 * ramp;
+        knR = 1.42 * ramp;
+        shLx = -0.78 * ramp;
+        shRx = -0.78 * ramp;
+        shLz = -0.2;
+        shRz = 0.2;
+        elL = -0.55 * ramp - 0.1;
+        elR = -0.55 * ramp - 0.1;
+        legSpread = 0.11;
+      } else {
+        // COLLAPSE: knees buckle, then the runner rolls onto their back, chest heaving.
+        const drop = clamp(finishT / 0.75, 0, 1);
+        const fall = clamp((finishT - 0.7) / 1.0, 0, 1);
+        const ease = fall * fall * (3 - 2 * fall);
+        const onKnees = drop * (1 - ease);
+        const heave = Math.sin(finishT * 3.9) * 0.04 * ease;
+        bodyRotX = -1.38 * ease;
+        bodyRotZ = 0.16 * Math.sin(finishT * 1.6) * ease;
+        bodyY = -0.44 * onKnees + (0.12 + 0.015 * Math.sin(finishT * 4.2)) * ease;
+        torsoLean = 0.38 * onKnees + (0.05 + heave) * ease;
+        torsoYaw = 0;
+        torsoRoll = 0.05 * Math.sin(finishT * 1.9) * ease;
+        headPitch = 0.25 * onKnees - 0.18 * ease;
+        headYaw = 0;
+        thL = -0.85 * onKnees + (-0.78 + 0.08 * Math.sin(finishT * 2.4)) * ease;
+        thR = -0.85 * onKnees + (-0.62 - 0.06 * Math.sin(finishT * 2.4)) * ease;
+        knL = 1.5 * onKnees + (1.35 + 0.08 * Math.sin(finishT * 2.1)) * ease;
+        knR = 1.5 * onKnees + 1.55 * ease;
+        shLx = -0.95 * onKnees + (0.25 + heave) * ease;
+        shRx = -0.95 * onKnees + (0.25 - heave) * ease;
+        shLz = -0.16 - 0.3 * onKnees - 1.05 * ease;
+        shRz = 0.16 + 0.3 * onKnees + 1.05 * ease;
+        elL = -0.35 - 0.5 * onKnees - 0.22 * ease;
+        elR = -0.35 - 0.5 * onKnees - 0.22 * ease;
+        legSpread = 0.055 + 0.07 * ease;
+      }
+    }
+
     // Smoothly apply rotations (direct is fine — targets are already continuous).
     const k = 1 - Math.exp(-18 * dt);
     const lerp = (cur: number, tgt: number) => cur + (tgt - cur) * k;
-    if (body.current) body.current.position.y = lerp(body.current.position.y, bodyY);
+    if (body.current) {
+      body.current.position.y = lerp(body.current.position.y, bodyY);
+      body.current.rotation.x = lerp(body.current.rotation.x, bodyRotX);
+      body.current.rotation.z = lerp(body.current.rotation.z, bodyRotZ);
+    }
     if (torso.current) {
       torso.current.rotation.x = lerp(torso.current.rotation.x, torsoLean);
       torso.current.rotation.y = torso.current.rotation.y + (torsoYaw - torso.current.rotation.y) * k;

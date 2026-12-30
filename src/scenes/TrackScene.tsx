@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { ovalPoint, type Course, type TrackLayout } from '../race/course';
-import type { RaceSetup } from '../types';
+import type { RaceSetup, Weather } from '../types';
 import { LIGHTING_PRESETS, SceneLights, Clouds } from './SkyDome';
 import { heightFogColor, heightFogDensity } from './heightFog';
+import { WeatherFX } from './WeatherFX';
 import { infieldGeometry, ovalRibbon } from './trackGeometry';
 import { ChevronTrail } from './ChevronTrail';
 import { FinishArch } from './FinishArch';
@@ -204,13 +205,18 @@ interface TrackSceneProps {
   setup: RaceSetup;
   course: Course;
   chevronColor?: string;
+  /** Live weather from the race engine (clouds build, rain can start late). */
+  getWeather?: () => Weather;
 }
 
-export function TrackScene({ setup, course, chevronColor = '#C6F135' }: TrackSceneProps) {
+export function TrackScene({ setup, course, chevronColor = '#C6F135', getWeather }: TrackSceneProps) {
   const layout = course.layout as TrackLayout;
   const indoor = setup.mode === 'INDOOR';
   const lighting = setup.modeLighting;
   const preset = LIGHTING_PRESETS[lighting];
+  const baseFog = heightFogColor(lighting, preset.fogColor, indoor ? 'arena' : 'track');
+  const baseFogDensity = heightFogDensity(lighting, indoor ? 'arena' : 'track');
+  const baseBackground = indoor ? '#060D1B' : preset.top;
 
   const dims = useMemo(() => {
     const tiers = indoor ? 5 : 7;
@@ -310,11 +316,17 @@ export function TrackScene({ setup, course, chevronColor = '#C6F135' }: TrackSce
     <group>
       <SceneLights lighting={lighting} shadowRadius={indoor ? 80 : 112} />
       {!indoor && <Clouds tint={lighting === 'DUSK' ? '#FFD9C2' : lighting === 'TWILIGHT' ? '#D9C8F5' : '#FFFFFF'} />}
-      <fogExp2
-        attach="fog"
-        args={[heightFogColor(lighting, preset.fogColor, indoor ? 'arena' : 'track'), heightFogDensity(lighting, indoor ? 'arena' : 'track')]}
-      />
-      <color attach="background" args={[indoor ? '#060D1B' : preset.top]} />
+      <fogExp2 attach="fog" args={[baseFog, baseFogDensity]} />
+      <color attach="background" args={[baseBackground]} />
+      {!indoor && (
+        <WeatherFX
+          weather={setup.weather}
+          getWeather={getWeather}
+          baseFogColor={baseFog}
+          baseFogDensity={baseFogDensity}
+          baseBackground={baseBackground}
+        />
+      )}
 
       {/* Outer ground */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.06, 0]} receiveShadow>

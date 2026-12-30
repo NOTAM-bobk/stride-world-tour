@@ -17,6 +17,7 @@ import { LifeScreen } from './ui/LifeScreen';
 import { StatsScreen } from './ui/StatsScreen';
 import { SettingsModal } from './ui/SettingsModal';
 import { TutorialModal } from './ui/TutorialModal';
+import { ScheduleModal } from './ui/ScheduleModal';
 import { SessionReportModal } from './ui/SessionReportModal';
 import { YearEndModal, RetireModal } from './ui/YearEndModal';
 import { OlympicIntroModal } from './ui/OlympicIntroModal';
@@ -135,6 +136,7 @@ export default function App() {
 
       {modal === 'settings' && <SettingsModal onClose={closeModal} />}
       {modal === 'tutorial' && <TutorialModal />}
+      {modal === 'schedule' && <ScheduleModal />}
       {sessionReport && <SessionReportModal />}
       {modal === 'yearEnd' && <YearEndModal onClose={closeModal} />}
       {modal === 'retire' && career && <RetireModal onClose={closeModal} />}

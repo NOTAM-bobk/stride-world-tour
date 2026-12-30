@@ -1,4 +1,4 @@
-import type { Difficulty, EventDef, EventId, RunnerStats, StatKey, Weather } from '../types';
+import type { Difficulty, EventDef, EventId, RunnerStats, StatKey, Weather, WeatherKind } from '../types';
 import { clamp } from '../utils/hash';
 
 /**
@@ -111,6 +111,82 @@ export function eventBaseSpeed(event: EventDef): number {
 }
 
 /**
+ * Realistic race clock. The simulation still runs a compact race (e.g. ~88 s
+ * for a cross-country 5K), but the clock ticks fast and every displayed or
+ * saved time is multiplied by `gameTimeScale` so a 5K finishes around 13–16
+ * minutes, a 1500 m around 3:50, a 100 m-style sprint in ~10 s and so on.
+ *
+ * `baseDuration * PAR_WR_RATIO` is the game-clock time of a world-record run
+ * (the original tuning), so the scale is simply realistic WR / game WR.
+ */
+export const PAR_WR_RATIO = 0.88;
+
+export function gameTimeScale(event: EventDef): number {
+  return event.wrSeconds / Math.max(0.001, event.baseDuration * PAR_WR_RATIO);
+}
+
+/** Convert game-clock seconds to realistic race seconds. */
+export function toRealTime(event: EventDef, gameSeconds: number): number {
+  return gameSeconds * gameTimeScale(event);
+}
+
+/** Convert realistic race seconds back to game-clock seconds. */
+export function toGameTime(event: EventDef, realSeconds: number): number {
+  return realSeconds / gameTimeScale(event);
+}
+
+/** Cloud cover 0..1 for each weather kind (also a fallback for old saves). */
+export const CLOUDINESS: Record<WeatherKind, number> = {
+  CLEAR: 0.05,
+  WARM: 0.12,
+  HOT: 0.05,
+  COOL: 0.45,
+  RAIN: 0.85,
+  HEADWIND: 0.4,
+  TAILWIND: 0.3,
+  HUMID: 0.35,
+  OVERCAST: 0.9,
+  STORM: 1,
+};
+
+/**
+ * Weather changes during a race: cloud cover slowly builds from the opening
+ * straight, overcast skies start to drizzle late, and rain gets heavier.
+ * It returns a new Weather object without touching the meet's base weather.
+ */
+export function weatherAtProgress(weather: Weather, progress: number): Weather {
+  const p = clamp(progress, 0, 1);
+  if (!p) return weather;
+  const baseCloud = typeof weather.cloud === 'number' ? weather.cloud : (CLOUDINESS[weather.kind] ?? 0);
+  const cloud = clamp(baseCloud + (0.92 - baseCloud) * Math.pow(p, 1.25), 0, 1);
+  let rain = weather.rain;
+  switch (weather.kind) {
+    case 'RAIN':
+      rain = Math.min(1, weather.rain * (0.8 + 0.3 * p));
+      break;
+    case 'STORM':
+      rain = Math.min(1, weather.rain * (0.78 + 0.28 * p));
+      break;
+    case 'OVERCAST':
+      rain = Math.max(weather.rain, p > 0.45 ? ((p - 0.45) / 0.55) * 0.6 : 0);
+      break;
+    case 'COOL':
+    case 'HEADWIND':
+      rain = Math.max(weather.rain, p > 0.6 ? ((p - 0.6) / 0.4) * 0.4 : 0);
+      break;
+    case 'CLEAR':
+    case 'WARM':
+    case 'HOT':
+    case 'HUMID':
+    case 'TAILWIND':
+    default:
+      rain = Math.max(weather.rain, p > 0.72 ? ((p - 0.72) / 0.28) * 0.25 : 0);
+      break;
+  }
+  return { ...weather, cloud, rain };
+}
+
+/**
  * Realistic cruise speed (km/h) for each event. The 3D race compresses long
  * races into short, watchable game-clock runs, so raw game metres per second
  * are not real running speeds. The HUD multiplies the current pace relative
@@ -183,7 +259,11 @@ export function weatherDrainFactor(weather: Weather, mode: string): number {
   let f = 1;
   f *= 1 + weather.heat * 0.11;
   if (weather.kind === 'HUMID') f *= 1.05;
-  if (weather.kind === 'RAIN') f *= 1.02;
+  if (weather.kind === 'OVERCAST') f *= 1.01;
+  if (weather.kind === 'RAIN') f *= 1.025;
+  if (weather.kind === 'STORM') f *= 1.075;
+  // Wet grass and mud sap the legs more in cross country.
+  if (mode === 'XC' && weather.rain > 0.35) f *= 1.03;
   return f;
 }
 
@@ -192,7 +272,10 @@ export function weatherSpeedFactor(weather: Weather, mode: string): number {
   let f = 1;
   if (weather.wind === 'HEAD') f *= 0.992;
   if (weather.wind === 'TAIL') f *= 1.008;
-  if (weather.kind === 'RAIN') f *= 0.995;
+  if (weather.kind === 'OVERCAST') f *= 0.998;
+  if (weather.kind === 'RAIN') f *= 0.993;
+  if (weather.kind === 'STORM') f *= 0.982;
+  if (mode === 'XC' && weather.rain > 0.5) f *= 0.993;
   return f;
 }
 

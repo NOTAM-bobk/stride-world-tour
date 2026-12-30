@@ -1,6 +1,6 @@
 import { BOT_KIT_COLORS, FIRST_NAMES, LAST_NAMES } from '../data/names';
 import { COUNTRIES } from '../data/countries';
-import { DIFFICULTY_META, eventBaseSpeed, speedFactor } from './racePhysics';
+import { DIFFICULTY_META, eventBaseSpeed, speedFactor, toGameTime } from './racePhysics';
 import { fieldSizeForMeet } from './calendarEngine';
 import type {
   BotArchetype,
@@ -70,15 +70,20 @@ export function createRival(existingNames: string[], seed: number, sinceRank: Ra
   };
 }
 
-/** World-record reference ghost: a slightly negative-split curve to the WR time. */
+/**
+ * World-record reference ghost: a slightly negative-split curve to the WR time.
+ * `time` and the label are realistic seconds; the samples use the simulated
+ * (fast) race clock so the ghost moves in step with the live race.
+ */
 export function buildWorldRecordGhost(event: EventDef): GhostSpec {
+  const gameWr = toGameTime(event, event.wrSeconds);
   const samples: { t: number; s: number }[] = [];
   const step = 0.5;
-  for (let t = 0; t < event.wrSeconds; t += step) {
-    const u = t / event.wrSeconds;
+  for (let t = 0; t < gameWr; t += step) {
+    const u = t / gameWr;
     samples.push({ t, s: event.courseMeters * Math.pow(u, 1.04) });
   }
-  samples.push({ t: event.wrSeconds, s: event.courseMeters });
+  samples.push({ t: gameWr, s: event.courseMeters });
   return {
     kind: 'WR',
     label: `WR ${formatTime(event.wrSeconds)}`,

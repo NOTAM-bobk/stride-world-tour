@@ -58,6 +58,7 @@ import {
   placementXp,
   ratingPointsFor,
   runnerPower,
+  toGameTime,
 } from './racePhysics';
 import {
   checkStrainInjury,
@@ -201,6 +202,7 @@ export function createNewCareer(profile: RunnerProfile, now: number = Date.now()
   const mainRival = createRival([profile.name], rivalSeed, 'HS_JV');
   const base: CareerState = {
     version: 1,
+    timingVersion: 2,
     life: { ...DEFAULT_LIFE, owned: [], usedThisWeek: [] },
     promotedLog: { HS_JV: { year: 1, week: 1 } },
     momentum: { weeks: 0, best: 0 },
@@ -490,9 +492,11 @@ export function applyRaceToCareer(
   const worldRecord = time < event.wrSeconds;
   const nationalRecord = time < event.nrSeconds;
 
+  // Ghost samples always use the simulated race clock, never realistic seconds.
+  const gameTime = toGameTime(event, time);
   const samples = outcome.samples.length
     ? outcome.samples
-    : Array.from({ length: 9 }, (_, i) => ({ t: (time * i) / 8, s: (event.courseMeters * i) / 8 }));
+    : Array.from({ length: 9 }, (_, i) => ({ t: (gameTime * i) / 8, s: (event.courseMeters * i) / 8 }));
 
   if (pr) {
     c.prs[eventId] = time;

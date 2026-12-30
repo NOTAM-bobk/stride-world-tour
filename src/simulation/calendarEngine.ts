@@ -7,6 +7,7 @@ import type {
   EventDef,
   EventId,
   Meet,
+  MeetDifficulty,
   OlympicFinalPending,
   RankDef,
   RankId,
@@ -19,6 +20,7 @@ import type {
 } from '../types';
 import { hashInt, mulberry32, roundTo } from '../utils/hash';
 import { formatTime } from '../utils/format';
+import { CLOUDINESS } from './racePhysics';
 
 /* ----------------------------- Calendar ----------------------------- */
 
@@ -102,7 +104,37 @@ const WEATHER_DEFS: Record<WeatherKind, WeatherDef> = {
   HEADWIND: { label: 'Headwind down the home straight', icon: 'wind', tempAdj: -1, wind: 'HEAD', windKph: [16, 30], rain: 0, heat: 0 },
   TAILWIND: { label: 'Tailwind down the home straight', icon: 'wind', tempAdj: 1, wind: 'TAIL', windKph: [14, 26], rain: 0, heat: 0 },
   HUMID: { label: 'Hot & humid', icon: 'humid', tempAdj: 6, wind: 'CALM', windKph: [3, 9], rain: 0, heat: 0.5 },
+  OVERCAST: { label: 'Overcast skies', icon: 'cloud', tempAdj: -2, wind: 'CALM', windKph: [5, 14], rain: 0, heat: 0 },
+  STORM: { label: 'Wind & rainstorm', icon: 'rain', tempAdj: -4, wind: 'HEAD', windKph: [22, 40], rain: 1, heat: 0 },
 };
+
+/**
+ * Seasonal weather weights. Each venue offers its own climate list; the
+ * season decides which of those skies are common (autumn cross country is
+ * cool, grey and wet; spring/summer track is warm with building storms).
+ */
+const SEASON_WEATHER_WEIGHT: Record<Exclude<Season, 'BREAK'>, Partial<Record<WeatherKind, number>>> = {
+  XC: { CLEAR: 1.0, WARM: 0.5, HOT: 0.05, COOL: 3.2, RAIN: 2.4, OVERCAST: 3.4, HEADWIND: 1.4, TAILWIND: 0.6, HUMID: 0.3, STORM: 0.8 },
+  INDOOR: { CLEAR: 1, WARM: 1, HOT: 1, COOL: 1, HUMID: 1, RAIN: 1 },
+  OUTDOOR: { CLEAR: 2.4, WARM: 2.8, HOT: 1.6, COOL: 0.3, RAIN: 0.8, OVERCAST: 0.6, HEADWIND: 0.6, TAILWIND: 0.8, HUMID: 1.5, STORM: 0.5 },
+};
+
+function pickSeasonalKind(venue: VenueDef, season: Season, rng: () => number): WeatherKind {
+  const seasonKey = (season === 'BREAK' ? 'XC' : season) as Exclude<Season, 'BREAK'>;
+  const weights = SEASON_WEATHER_WEIGHT[seasonKey];
+  const pool = new Set<WeatherKind>(venue.weather);
+  // Outdoor meets can always turn overcast; rainy venues can also storm.
+  if (venue.weather.length > 0) pool.add('OVERCAST');
+  if (venue.weather.includes('RAIN')) pool.add('STORM');
+  const entries = [...pool].map((kind) => ({ kind, weight: weights[kind] ?? 0.15 }));
+  const total = entries.reduce((sum, e) => sum + e.weight, 0);
+  let roll = rng() * (total || 1);
+  for (const e of entries) {
+    roll -= e.weight;
+    if (roll <= 0) return e.kind;
+  }
+  return entries[entries.length - 1]?.kind ?? venue.weather[0];
+}
 
 const CLIMATE_BASE: Record<VenueDef['climate'], number> = {
   TEMPERATE: 15,
@@ -123,14 +155,15 @@ export const INDOOR_WEATHER: Weather = {
   wind: 'CALM',
   rain: 0,
   heat: 0,
+  cloud: 0,
 };
 
 export function generateWeather(venue: VenueDef, mode: VenueMode, year: number, week: number): Weather {
   if (mode === 'INDOOR') return { ...INDOOR_WEATHER };
   const rng = mulberry32(hashInt('weather', venue.id, year, week));
-  const kind = venue.weather[Math.floor(rng() * venue.weather.length) % venue.weather.length];
-  const def = WEATHER_DEFS[kind];
   const season = seasonForWeek(week);
+  const kind = pickSeasonalKind(venue, season, rng);
+  const def = WEATHER_DEFS[kind];
   const seasonShift: Record<Season, number> = { XC: -2, INDOOR: -10, OUTDOOR: 4, BREAK: -6 };
   const southern = venue.lat < 0 ? -1 : 1;
   const base = CLIMATE_BASE[venue.climate] + seasonShift[season] * southern;
@@ -146,7 +179,81 @@ export function generateWeather(venue: VenueDef, mode: VenueMode, year: number, 
     wind: def.wind,
     rain: def.rain,
     heat: def.heat,
+    cloud: CLOUDINESS[kind] ?? 0,
   };
+}
+
+/* --------------------------- Meet difficulty --------------------------- */
+
+export const MEET_DIFFICULTY_ORDER: MeetDifficulty[] = ['EASY', 'NORMAL', 'HARD', 'VERY_HARD'];
+
+export const MEET_DIFFICULTY_META: Record<
+  MeetDifficulty,
+  { label: string; short: string; blurb: string; powerDelta: number; rewardMul: number; color: string; tone: string }
+> = {
+  EASY: {
+    label: 'Easy',
+    short: 'EASY',
+    blurb: 'A softer field. Good for a confidence win or a fast time.',
+    powerDelta: -5.5,
+    rewardMul: 0.85,
+    color: '#C6F135',
+    tone: 'bg-lime/15 text-lime',
+  },
+  NORMAL: {
+    label: 'Normal',
+    short: 'NORMAL',
+    blurb: 'A balanced field that matches your level.',
+    powerDelta: 0,
+    rewardMul: 1,
+    color: '#46D4F5',
+    tone: 'bg-cyan/15 text-cyan',
+  },
+  HARD: {
+    label: 'Hard',
+    short: 'HARD',
+    blurb: 'A strong field. You need fitness and smart pacing.',
+    powerDelta: 4,
+    rewardMul: 1.2,
+    color: '#FFC53D',
+    tone: 'bg-gold/20 text-gold',
+  },
+  VERY_HARD: {
+    label: 'Very Hard',
+    short: 'VERY HARD',
+    blurb: 'An elite field. Big rewards for a brave race.',
+    powerDelta: 8,
+    rewardMul: 1.45,
+    color: '#E8552F',
+    tone: 'bg-flame/20 text-flame-400',
+  },
+};
+
+/** Deterministic difficulty for a meet: same calendar week always gives the same tier. */
+export function difficultyForMeet(args: {
+  year: number;
+  week: number;
+  venueId: string;
+  eventId: EventId;
+  stage: Meet['stage'];
+  championship: boolean;
+}): MeetDifficulty {
+  if (args.championship) return args.stage === 'HEAT' ? 'HARD' : 'VERY_HARD';
+  const roll = hashInt('meet-difficulty', args.year, args.week, args.venueId, args.eventId, args.stage) % 100;
+  if (args.venueId === 'local') {
+    if (roll < 42) return 'EASY';
+    if (roll < 90) return 'NORMAL';
+    if (roll < 98) return 'HARD';
+    return 'VERY_HARD';
+  }
+  if (roll < 24) return 'EASY';
+  if (roll < 62) return 'NORMAL';
+  if (roll < 88) return 'HARD';
+  return 'VERY_HARD';
+}
+
+export function meetDifficulty(meet: Meet): MeetDifficulty {
+  return meet.difficulty ?? 'NORMAL';
 }
 
 /* ----------------------------- Meet engine ----------------------------- */
@@ -214,8 +321,17 @@ interface MakeMeetArgs {
 
 function makeMeet(a: MakeMeetArgs): Meet {
   const weather = generateWeather(a.venue, a.mode, a.year, a.week);
-  let purse = a.venue.purse * (a.championship ? 2 : 1);
-  let xp = a.venue.xpMultiplier * (a.championship ? 1.5 : 1);
+  const difficulty = difficultyForMeet({
+    year: a.year,
+    week: a.week,
+    venueId: a.venue.id,
+    eventId: a.eventId,
+    stage: a.stage,
+    championship: a.championship,
+  });
+  const diffMeta = MEET_DIFFICULTY_META[difficulty];
+  let purse = a.venue.purse * (a.championship ? 2 : 1) * diffMeta.rewardMul;
+  let xp = a.venue.xpMultiplier * (a.championship ? 1.5 : 1) * diffMeta.rewardMul;
   if (a.stage === 'HEAT') {
     purse *= 0.35;
     xp *= 0.75;
@@ -241,7 +357,8 @@ function makeMeet(a: MakeMeetArgs): Meet {
     purse: Math.round(purse),
     xpMultiplier: Math.round(xp * 100) / 100,
     weather,
-    fieldPower: a.fieldPower,
+    difficulty,
+    fieldPower: a.fieldPower + diffMeta.powerDelta,
     rivalInField: a.rivalId !== null,
     rivalId: a.rivalId,
     ...(a.rematch ? { rematch: true } : {}),
@@ -520,6 +637,77 @@ export function nextChampionshipInfo(career: Pick<CareerState, 'week' | 'rank' |
     label: championshipNameFor(career.rank, 'XC', career.year + 1),
     weeksAway: 52 - career.week + 14,
   };
+}
+
+export interface ScheduleWeek {
+  year: number;
+  week: number;
+  /** 0 = current week, 1 = next week, ... */
+  offset: number;
+  season: Season;
+  phase: string;
+  isCurrent: boolean;
+  isChampionship: boolean;
+  isOlympic: boolean;
+  isBreak: boolean;
+  meets: Meet[];
+}
+
+/**
+ * Preview of the upcoming weeks (current week first) with every scheduled
+ * meet, weather and difficulty. Uses the same deterministic generator as
+ * the live calendar, so the preview matches what will run each week.
+ */
+export function buildSeasonSchedule(career: CareerState, weeksAhead = 18): ScheduleWeek[] {
+  const out: ScheduleWeek[] = [];
+  const span = Math.max(1, Math.min(52, Math.round(weeksAhead)));
+  for (let offset = 0; offset < span; offset++) {
+    const abs = (career.year - 1) * 52 + (career.week - 1) + offset;
+    const year = Math.floor(abs / 52) + 1;
+    const week = (abs % 52) + 1;
+    const season = seasonForWeek(week);
+    let meets: Meet[];
+    if (offset === 0) {
+      meets = generateWeekMeets(career);
+      if (career.pendingOlympicFinal) {
+        const finalMeet = buildOlympicFinalMeet(career, career.pendingOlympicFinal);
+        if (!meets.some((m) => m.id === finalMeet.id)) meets = [finalMeet, ...meets];
+      }
+    } else {
+      meets = generateWeekMeets({ ...career, year, week });
+    }
+    out.push({
+      year,
+      week,
+      offset,
+      season,
+      phase: phaseLabelForWeek(week),
+      isCurrent: offset === 0,
+      isChampionship: isChampionshipWeek(week),
+      isOlympic: isChampionshipWeek(week) && career.rank === 'OLYMPICS' && season === 'OUTDOOR' && isOlympicYear(year),
+      isBreak: season === 'BREAK',
+      meets,
+    });
+  }
+  return out;
+}
+
+/** Label and countdown for the next season/phase change (e.g. "Winter Indoor Track in 3 weeks"). */
+export function nextSeasonChangeInfo(career: Pick<CareerState, 'year' | 'week'>): {
+  label: string;
+  weeksAway: number;
+  week: number;
+  year: number;
+} {
+  const current = phaseLabelForWeek(career.week);
+  for (let offset = 1; offset <= 52; offset++) {
+    const abs = (career.year - 1) * 52 + (career.week - 1) + offset;
+    const year = Math.floor(abs / 52) + 1;
+    const week = (abs % 52) + 1;
+    const label = phaseLabelForWeek(week);
+    if (label !== current) return { label, weeksAway: offset, week, year };
+  }
+  return { label: current, weeksAway: 0, week: career.week, year: career.year };
 }
 
 export interface DefaultMeetPick {

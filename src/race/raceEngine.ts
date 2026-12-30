@@ -3,12 +3,15 @@ import type {
   BotArchetype,
   CalloutKind,
   CameraMode,
+  CelebrationId,
+  FinishMood,
   GhostSample,
   HudRunnerDot,
   HudSnapshot,
   RaceOutcome,
   RaceResultRow,
   RaceSetup,
+  Weather,
 } from '../types';
 import {
   DIFFICULTY_META,
@@ -21,11 +24,14 @@ import {
   kickSpeedMult,
   runnerPower,
   speedFactor,
+  toGameTime,
+  toRealTime,
+  weatherAtProgress,
   weatherDrainFactor,
   weatherSpeedFactor,
 } from '../simulation/racePhysics';
 import { interpolateGhost } from '../simulation/aiBots';
-import { clamp } from '../utils/hash';
+import { clamp, hashInt } from '../utils/hash';
 import { getCourse, type Course } from './course';
 
 export type RacePhase = 'COUNTDOWN' | 'RACING' | 'PHOTO_FINISH' | 'FINISHED';
@@ -113,6 +119,9 @@ export interface SimRunner {
   samples: GhostSample[];
   nextSampleT: number;
   celebrationT: number;
+  /** Bots: how they react after the finish line. The player uses the chosen celebration. */
+  finishMood: FinishMood | null;
+  celebration: CelebrationId | null;
 }
 
 export interface SimGhost {
@@ -162,6 +171,7 @@ export interface EngineFx {
   count: number;
 }
 
+const BOT_CELEBRATIONS: CelebrationId[] = ['TAPE_BREAK', 'FIST_PUMP', 'SKY_POINT', 'LOW_BOW', 'AIRPLANE', 'CHEST_THUMP', 'KNEE_SLIDE'];
 
 export class RaceEngine {
   readonly setup: RaceSetup;
@@ -191,6 +201,7 @@ export class RaceEngine {
   private totalLaps: number;
   private isXc: boolean;
   private isIndoor: boolean;
+  private modeKey: 'INDOOR' | 'XC' | 'OUTDOOR';
   private diff: (typeof DIFFICULTY_META)[keyof typeof DIFFICULTY_META];
   private accelK: number;
   private crowdHype = 0;
@@ -203,12 +214,14 @@ export class RaceEngine {
     this.totalLaps = Math.max(1, Math.ceil(this.totalMeters / this.lapMeters - 1e-6));
     this.isXc = setup.mode === 'XC';
     this.isIndoor = setup.mode === 'INDOOR';
+    this.modeKey = this.isIndoor ? 'INDOOR' : this.isXc ? 'XC' : 'OUTDOOR';
     this.diff = DIFFICULTY_META[setup.difficulty];
     this.accelK = (2.8 + setup.playerStats.acceleration * 0.035) * 1.0;
 
-    const weatherMul = weatherSpeedFactor(setup.weather, this.isIndoor ? 'INDOOR' : this.isXc ? 'XC' : 'OUTDOOR');
+    // Weather is applied every tick from the current conditions, so building
+    // clouds and late rain change the race as it unfolds.
     const playerPower = runnerPower(setup.playerStats);
-    const playerV0 = eventBaseSpeed(setup.event) * speedFactor(playerPower) * weatherMul;
+    const playerV0 = eventBaseSpeed(setup.event) * speedFactor(playerPower);
 
     const mkRunner = (partial: Partial<SimRunner> & Pick<SimRunner, 'id' | 'name' | 'countryCode' | 'isPlayer' | 'archetype'>): SimRunner => ({
       isRival: false,
@@ -270,6 +283,8 @@ export class RaceEngine {
       samples: [],
       nextSampleT: 0.5,
       celebrationT: 0,
+      finishMood: null,
+      celebration: null,
       ...partial,
     });
 
@@ -313,7 +328,7 @@ export class RaceEngine {
           hairColor: bot.hairColor,
           lat: latClamp,
           preferredLat: latClamp,
-          v0: bot.v0 * weatherMul,
+          v0: bot.v0,
           power: bot.power,
           accelStat: 45,
           kickStat: 45,
@@ -370,6 +385,13 @@ export class RaceEngine {
 
   get hudCrowdHype(): number {
     return this.crowdHype;
+  }
+
+  /** Weather at the current point in the race: clouds build and rain can start late. */
+  currentWeather(): Weather {
+    const span = Math.max(1, this.setup.event.baseDuration);
+    const progress = this.phase === 'COUNTDOWN' ? 0 : clamp(this.elapsed / span, 0, 1);
+    return weatherAtProgress(this.setup.weather, progress);
   }
 
   /* ----------------------------- helpers ----------------------------- */
@@ -511,6 +533,10 @@ export class RaceEngine {
     for (const f of finishers) {
       this.registerFinish(f.runner, f.finishTime);
     }
+    // Finished runners keep reacting while the rest of the field comes home.
+    for (const r of all) {
+      if (r.finished) r.celebrationT += simDt;
+    }
 
     // Ghosts follow the race clock (frozen at the player's finish)
     const ghostClock = this.playerDone ? this.player.finishTime : this.elapsed;
@@ -532,6 +558,7 @@ export class RaceEngine {
     const course = this.course;
     const setup = this.setup;
     const diff = this.diff;
+    const weatherNow = this.currentWeather();
 
     // ----- Start reaction -----
     if (!p.reactionResolved) {
@@ -647,6 +674,7 @@ export class RaceEngine {
       }
     }
     if (p.energy > 0 && p.energy < 12) target *= 0.97;
+    target *= weatherSpeedFactor(weatherNow, this.modeKey);
     target *= 1 - p.injuryPenalty;
     p.targetSpeed = target;
     const k = this.accelK * (effort === 'KICK' ? 1.7 : 1);
@@ -662,15 +690,10 @@ export class RaceEngine {
       p.energy = Math.min(100, p.energy + 1.0 * dt);
     } else if (effort !== 'BONK') {
       let drain = cruiseDrain * (effort === 'SURGE' ? 2.15 : effort === 'KICK' ? 1.35 : 1);
-      if (drafting) drain *= draftDrainFactor(setup.weather, p.formStat, this.isXc);
+      if (drafting) drain *= draftDrainFactor(weatherNow, p.formStat, this.isXc);
       if (bestLine) drain *= 0.92;
-      drain *= altitudeDrainFactor(
-        setup.venue.elevation,
-        this.isIndoor ? 'INDOOR' : this.isXc ? 'XC' : 'OUTDOOR',
-        p.formStat,
-        p.staminaStat,
-      );
-      drain *= weatherDrainFactor(setup.weather, this.isIndoor ? 'INDOOR' : 'OUTDOOR');
+      drain *= altitudeDrainFactor(setup.venue.elevation, this.modeKey, p.formStat, p.staminaStat);
+      drain *= weatherDrainFactor(weatherNow, this.modeKey);
       drain *= diff.drain;
       p.energy = Math.max(0, p.energy - drain * dt);
       if (p.energy <= 0) {
@@ -838,7 +861,7 @@ export class RaceEngine {
       const grad = this.course.gradientAt(b.s + 2);
       mul *= 1 - clamp(grad * 1.25, -0.05, 0.055);
     }
-    let target = b.v0 * mul;
+    let target = b.v0 * mul * weatherSpeedFactor(this.currentWeather(), this.modeKey);
     if (b.slowdownT > 0) {
       target *= b.slowdownMul;
       b.slowdownT = Math.max(0, b.slowdownT - dt);
@@ -936,15 +959,28 @@ export class RaceEngine {
       this.postFinishT = 0;
       this.events.sounds.push('finish');
       this.pushCallout(r.placement === 1 ? 'VICTORY!' : `FINISH! ${r.placement}${r.placement === 1 ? 'ST' : r.placement === 2 ? 'ND' : r.placement === 3 ? 'RD' : 'TH'}`, r.placement === 1 ? 'gold' : 'white');
+    } else {
+      // Bots react on the line: podium finishers mostly celebrate, while some
+      // runners drop to their knees or collapse from exhaustion.
+      const roll = hashInt('finish-mood', r.noiseSeed, r.placement, Math.round(r.finishTime * 100)) % 100;
+      let mood: FinishMood;
+      if (r.placement === 1) mood = roll < 78 ? 'CELEBRATE' : roll < 90 ? 'HANDS_KNEES' : 'COLLAPSE';
+      else if (r.placement <= 3) mood = roll < 66 ? 'CELEBRATE' : roll < 86 ? 'HANDS_KNEES' : 'COLLAPSE';
+      else mood = roll < 14 ? 'CELEBRATE' : roll < 52 ? 'HANDS_KNEES' : 'COLLAPSE';
+      r.finishMood = mood;
+      r.celebration =
+        mood === 'CELEBRATE' ? BOT_CELEBRATIONS[hashInt('finish-celebration', r.noiseSeed, r.placement) % BOT_CELEBRATIONS.length] : null;
+      // Runners who cross after the player start reacting a little later, in real order.
+      if (this.playerDone) r.celebrationT = -Math.min(1.5, Math.max(0, r.finishTime - this.player.finishTime));
     }
 
-    // Photo finish: the leading two cross the line within 0.35s of each other.
+    // Photo finish: the leading two cross within 0.35 realistic seconds of each other.
     // This fires no matter where the player finishes; slow motion ends early if the player is still running.
     if (!this.photoTriggered && this.finishedOrder.length === 2) {
       const first = this.finishedOrder[0];
       const second = this.finishedOrder[1];
       const gap = second.finishTime - first.finishTime;
-      if (gap < 0.35) {
+      if (gap < toGameTime(this.setup.event, 0.35)) {
         this.photoTriggered = true;
         if (this.phase === 'RACING') {
           this.phase = 'PHOTO_FINISH';
@@ -1001,12 +1037,13 @@ export class RaceEngine {
     ordered.forEach((r, i) => {
       if (!r.placement) r.placement = i + 1;
     });
+    const event = this.setup.event;
     const results: RaceResultRow[] = ordered.map((r) => ({
       id: r.id,
       name: r.name,
       countryCode: r.countryCode,
       placement: r.placement,
-      time: r.finishTime,
+      time: toRealTime(event, r.finishTime),
       isPlayer: r.isPlayer,
       isRival: r.isRival,
       colorPrimary: r.colorPrimary,
@@ -1022,8 +1059,8 @@ export class RaceEngine {
       results,
       placement: p.placement,
       fieldSize: this.runners.length,
-      time: p.finishTime,
-      splits: splits.slice(0, this.totalLaps),
+      time: toRealTime(event, p.finishTime),
+      splits: splits.slice(0, this.totalLaps).map((s) => toRealTime(event, s)),
       samples: p.samples.length > 1 ? [...p.samples] : [],
       draftSeconds: p.draftSeconds,
       bestLineSeconds: p.bestLineSeconds,
@@ -1040,6 +1077,7 @@ export class RaceEngine {
 
   buildHud(cameraMode: CameraMode): HudSnapshot {
     const p = this.player;
+    const event = this.setup.event;
     const course = this.course;
     const total = this.totalMeters;
     const photo = this.phase === 'PHOTO_FINISH';
@@ -1131,7 +1169,7 @@ export class RaceEngine {
       phase: this.phase,
       countdownLabel,
       countdownSub,
-      elapsed: this.phase === 'COUNTDOWN' ? 0 : clock,
+      elapsed: this.phase === 'COUNTDOWN' ? 0 : toRealTime(event, clock),
       position,
       fieldSize: this.runners.length,
       progress: p.finished ? 1 : clamp(p.s / total, 0, 1),
@@ -1141,8 +1179,8 @@ export class RaceEngine {
       effort,
       lap,
       totalLaps,
-      lastLap: p.lastLap,
-      currentLapTime,
+      lastLap: p.lastLap === null ? null : toRealTime(event, p.lastLap),
+      currentLapTime: toRealTime(event, currentLapTime),
       drafting: p.drafting && !p.finished,
       bestLine: p.bestLine && !p.finished,
       redline,
@@ -1155,6 +1193,7 @@ export class RaceEngine {
       photoFinish: photo || this.photoTriggered,
       startReactionHint: this.phase === 'RACING' && this.elapsed < 0.95 && !p.reactionResolved,
       injuryPenalty: p.injuryPenalty,
+      weather: this.currentWeather(),
     };
   }
 }

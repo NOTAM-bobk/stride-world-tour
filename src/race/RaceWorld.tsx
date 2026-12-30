@@ -87,6 +87,9 @@ function RunnerEntity({ runner, engine, look, hideBody = false, celebration, fir
     idleT: 0,
     jumpT: -1,
     jumpDur: 0.36,
+    fatigue: 0,
+    finishMood: null,
+    finishT: -1,
   });
   const getAnim = useCallback(() => anim.current, []);
   const laneJitter = useMemo(() => {
@@ -119,9 +122,30 @@ function RunnerEntity({ runner, engine, look, hideBody = false, celebration, fir
     a.speed01 = clamp(runner.v / Math.max(3, runner.v0 * 1.06), 0, 1.12);
     a.jumpT = jumpT;
     a.jumpDur = jumpDur;
-    const celebrateNow = runner.isPlayer && runner.finished && engine.phase === 'FINISHED' && !!celebration?.active;
-    a.celebrate = celebrateNow ? celebration!.id : null;
-    a.celebrateT = celebrateNow ? runner.celebrationT : -1;
+    // Tiredness drives the heavy-legs and sway blending in the run cycle.
+    const progress = clamp(runner.s / Math.max(1, engine.course.totalMeters), 0, 1);
+    a.fatigue = runner.isPlayer
+      ? clamp((1 - runner.energy / 100) * 0.85 + progress * progress * 0.2, 0, 1)
+      : clamp((progress - 0.3) / 0.7, 0, 1) * 0.85;
+
+    if (runner.isPlayer) {
+      const celebrateNow = runner.finished && engine.phase === 'FINISHED' && !!celebration?.active;
+      a.celebrate = celebrateNow ? celebration!.id : null;
+      a.celebrateT = celebrateNow ? runner.celebrationT : -1;
+      a.finishMood = null;
+      a.finishT = -1;
+    } else if (runner.finished && runner.finishMood) {
+      // Bots celebrate, double over or collapse right after they cross the line.
+      a.finishMood = runner.finishMood;
+      a.finishT = runner.celebrationT;
+      a.celebrate = runner.finishMood === 'CELEBRATE' ? runner.celebration : null;
+      a.celebrateT = runner.finishMood === 'CELEBRATE' ? runner.celebrationT : -1;
+    } else {
+      a.finishMood = null;
+      a.finishT = -1;
+      a.celebrate = null;
+      a.celebrateT = -1;
+    }
 
     if (firstPersonOccluder) {
       const occ = firstPersonOccluder;
@@ -363,7 +387,7 @@ function RaceDirector({ engine, setup, settings, pausedRef, camModeRef, onFinish
     // ---- Finish handoff (let the celebration play first) ----
     if (!paused && engine.phase === 'FINISHED' && !sentFinish.current) {
       finishWait.current += rawDt;
-      if (finishWait.current >= 2.5) {
+      if (finishWait.current >= 3.2) {
         sentFinish.current = true;
         onFinishRef.current(engine.finalize());
       }
@@ -401,9 +425,9 @@ export function RaceWorld({ engine, setup, playerLook, celebration, settings, pa
   return (
     <>
       {setup.mode === 'XC' ? (
-        <CrossCountryScene setup={setup} course={course} chevronColor={chevronColor} />
+        <CrossCountryScene setup={setup} course={course} chevronColor={chevronColor} getWeather={() => engine.currentWeather()} />
       ) : (
-        <TrackScene setup={setup} course={course} chevronColor={chevronColor} />
+        <TrackScene setup={setup} course={course} chevronColor={chevronColor} getWeather={() => engine.currentWeather()} />
       )}
 
       <RunnerEntity

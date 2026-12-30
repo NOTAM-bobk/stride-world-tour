@@ -67,7 +67,15 @@ export type WeatherKind =
   | 'RAIN'
   | 'HEADWIND'
   | 'TAILWIND'
-  | 'HUMID';
+  | 'HUMID'
+  | 'OVERCAST'
+  | 'STORM';
+
+/** How hard a meet's field is. Harder meets pay more cash and XP. */
+export type MeetDifficulty = 'EASY' | 'NORMAL' | 'HARD' | 'VERY_HARD';
+
+/** How a runner reacts after crossing the finish line. */
+export type FinishMood = 'CELEBRATE' | 'HANDS_KNEES' | 'COLLAPSE';
 
 export type BotArchetype = 'FRONTRUNNER' | 'SIT_KICK' | 'GRINDER' | 'RABBIT' | 'RIVAL';
 
@@ -388,6 +396,8 @@ export interface WeeklyDigest {
 export interface CareerState {
   version: number;
   // Save-compatible additions: older saves get defaults on load.
+  /** 2 = race times are stored in realistic seconds (fast-clock scale applied). */
+  timingVersion?: number;
   life?: LifeState;
   promotedLog?: Partial<Record<RankId, { year: number; week: number }>>;
   missions?: WeeklyMissionsState;
@@ -568,6 +578,8 @@ export interface Weather {
   wind: 'CALM' | 'HEAD' | 'TAIL' | 'CROSS';
   rain: number;
   heat: number;
+  /** Cloud cover 0..1. Grows during the race so clear skies can turn grey. */
+  cloud?: number;
 }
 
 export interface Meet {
@@ -589,6 +601,8 @@ export interface Meet {
   purse: number;
   xpMultiplier: number;
   weather: Weather;
+  /** Field strength tier: easier and harder meets sit on the same calendar. */
+  difficulty?: MeetDifficulty;
   fieldPower: number;
   rivalInField: boolean;
   rivalId: string | null;
@@ -921,4 +935,6 @@ export interface HudSnapshot {
   photoFinish: boolean;
   startReactionHint: boolean;
   injuryPenalty: number;
+  /** Weather at the current point in the race (clouds and rain evolve). */
+  weather: Weather;
 }

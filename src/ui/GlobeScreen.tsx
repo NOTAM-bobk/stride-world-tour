@@ -5,13 +5,17 @@ import { COUNTRIES, COUNTRY_MAP } from '../data/countries';
 import { EVENTS } from '../data/events';
 import { RANKS, RANK_ORDER } from '../data/ranks';
 import { useGameStore } from '../store/useGameStore';
+import { useUiStore } from '../store/useUiStore';
 import {
+  MEET_DIFFICULTY_META,
   SEASON_META,
   buildOlympicFinalMeet,
   canEnterMeet,
   generateWeekMeets,
+  meetDifficulty,
   seasonForWeek,
 } from '../simulation/calendarEngine';
+import { DifficultyBadge } from './DifficultyBadge';
 import {
   GLOBE_MAX_DIST,
   GLOBE_MIN_DIST,
@@ -33,7 +37,7 @@ import { clamp, mulberry32 } from '../utils/hash';
 import { audioEngine } from '../audio/AudioEngine';
 
 function weatherIcon(kind: string): IconName {
-  if (kind === 'RAIN') return 'rain';
+  if (kind === 'RAIN' || kind === 'STORM') return 'rain';
   if (kind === 'HEADWIND' || kind === 'TAILWIND') return 'wind';
   if (kind === 'CLEAR' || kind === 'WARM' || kind === 'HOT') return 'sun';
   return 'cloud';
@@ -41,9 +45,11 @@ function weatherIcon(kind: string): IconName {
 
 function weatherTone(kind: string): string {
   if (kind === 'RAIN') return 'bg-cyan/15 text-cyan';
+  if (kind === 'STORM') return 'bg-berry/20 text-berry';
   if (kind === 'HOT' || kind === 'HUMID') return 'bg-flame/20 text-flame-400';
   if (kind === 'HEADWIND') return 'bg-gold/20 text-gold';
   if (kind === 'TAILWIND') return 'bg-lime/15 text-lime';
+  if (kind === 'OVERCAST') return 'bg-white/15 text-chalk/80';
   return 'bg-white/10 text-chalk/75';
 }
 
@@ -85,9 +91,10 @@ function MeetListCard({ meet, venueName, venueCity, venueCode, selected, entryOk
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         <span className="chip bg-white/10 text-chalk/80">{ev.shortName}</span>
         <span className="chip bg-white/10 text-chalk/65">{meet.stage === 'HEAT' ? 'Heat' : meet.stage === 'FINAL' ? 'Final' : ev.tag}</span>
-        <span className={`chip ${weatherTone(meet.weather.kind)}`}>
+        <span className={`chip ${weatherTone(meet.weather.kind)}`} title={meet.weather.label}>
           <Icon name={weatherIcon(meet.weather.kind)} className="h-3 w-3" /> {meet.weather.tempC}°C
         </span>
+        <DifficultyBadge difficulty={meetDifficulty(meet)} />
         {meet.rivalInField && <span className="chip bg-gold/20 text-gold">Rival</span>}
       </div>
       <div className="mt-1.5 text-[10px] font-bold uppercase tracking-wider text-chalk/35">{venueName}</div>
@@ -97,6 +104,7 @@ function MeetListCard({ meet, venueName, venueCity, venueCode, selected, entryOk
 
 export function GlobeScreen() {
   const career = useGameStore((s) => s.career);
+  const openModal = useUiStore((s) => s.openModal);
   const control = useRef<GlobeControl>(createGlobeControl());
   const [selectedVenueId, setSelectedVenueId] = useState<string | null>(null);
   const [selectedMeetId, setSelectedMeetId] = useState<string | null>(null);
@@ -402,6 +410,7 @@ export function GlobeScreen() {
               {meet.championship && !meet.olympic && <span className="chip bg-flame text-white"><Icon name="flag" className="h-3 w-3" /> Championship</span>}
               {meet.stage === 'HEAT' && <span className="chip bg-white/15 text-chalk">Heat</span>}
               {meet.stage === 'FINAL' && <span className="chip bg-gold/25 text-gold">Final</span>}
+              <DifficultyBadge difficulty={meetDifficulty(meet)} size="md" long />
             </div>
             <h2 className="h-display mt-1.5 text-3xl sm:text-4xl leading-[0.9]">{meet.name}</h2>
             <p className="mt-1 text-sm text-chalk/60">{meet.subtitle}</p>
@@ -426,11 +435,21 @@ export function GlobeScreen() {
           <span className="chip bg-white/10 text-chalk/70">
             <Icon name="wind" className="h-3.5 w-3.5" /> {w.windKph} km/h {w.wind !== 'CALM' ? w.wind.toLowerCase() : ''}
           </span>
-          <span className="chip bg-white/10 text-chalk/70">{meet.fieldPower >= 0 ? `${ev.fieldSize}-runner field` : ''}</span>
+          <span className="chip bg-white/10 text-chalk/70">{ev.fieldSize}-runner field</span>
           {w.rain > 0.3 && <span className="chip bg-cyan/15 text-cyan">Wet track</span>}
+          {w.rain > 0.3 && <span className="chip bg-white/10 text-chalk/70">Rain slows pace</span>}
+          {w.cloud !== undefined && w.cloud > 0.55 && w.rain < 0.3 && (
+            <span className="chip bg-white/15 text-chalk/80">Clouds may build</span>
+          )}
           {w.heat > 0.4 && <span className="chip bg-flame/20 text-flame-400">Heat stress</span>}
           {meet.rivalInField && <span className="chip bg-gold/20 text-gold"><Icon name="target" className="h-3 w-3" /> Rival in field</span>}
         </div>
+        <p className="mt-1.5 text-[11px] leading-snug text-chalk/60">
+          <span className="font-bold uppercase tracking-wide" style={{ color: MEET_DIFFICULTY_META[meetDifficulty(meet)].color }}>
+            {MEET_DIFFICULTY_META[meetDifficulty(meet)].label} field:
+          </span>{' '}
+          {MEET_DIFFICULTY_META[meetDifficulty(meet)].blurb} Purse and XP are scaled by difficulty.
+        </p>
 
         {!compact && (
           <>
@@ -564,7 +583,17 @@ export function GlobeScreen() {
         <div className="panel-sm px-3 py-2.5">
           <div className="flex items-center justify-between gap-2">
             <span className="font-pixel text-xs font-bold uppercase tracking-wide text-chalk/70">This week's meets</span>
-            <span className="rounded-md bg-lime/15 px-2 py-0.5 text-xs font-bold text-lime">{meets.length}</span>
+            <span className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => openModal('schedule')}
+                className="inline-flex items-center gap-1 rounded-md border border-ink-600 bg-ink-900 px-2 py-0.5 font-pixel text-[10px] font-bold uppercase tracking-wide text-gold hover:bg-ink-700 hover:text-chalk"
+                data-testid="globe-schedule-button"
+              >
+                <Icon name="calendar" className="h-3 w-3" /> Schedule
+              </button>
+              <span className="rounded-md bg-lime/15 px-2 py-0.5 text-xs font-bold text-lime">{meets.length}</span>
+            </span>
           </div>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-2 text-xs font-bold">
             <span style={{ color: seasonMeta.color }}>{seasonMeta.label} · Y{career.year} W{career.week}</span>
