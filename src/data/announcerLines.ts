@@ -1,99 +1,98 @@
-import { ARCHETYPE_LABEL } from './roster'
-import { RANKS } from './ranks'
-import type { EventInfo, RankId, Venue } from '../types'
+/**
+ * Announcer line library. Each key maps to variants; the id passed to the
+ * AnnouncerEngine and the optional MP3 manifest is `${key}:${index}`.
+ */
+export type AnnouncerKey =
+  | 'raceStart'
+  | 'draft'
+  | 'bestLine'
+  | 'barrierClean'
+  | 'waterSplash'
+  | 'bellLap'
+  | 'kick'
+  | 'finalStraight'
+  | 'finishWin'
+  | 'finishPR'
+  | 'finishWR'
+  | 'finishOlympicGold'
+  | 'finishPodium'
+  | 'finishNormal'
+  | 'injuryWarn'
+  | 'olympicIntro'
+  | 'rivalIntro';
 
-export interface BoothRunner {
-  name: string
-  team: string
-  countryCode: string
-  archetype: keyof typeof ARCHETYPE_LABEL
-}
+export const ANNOUNCER_LINES: Record<AnnouncerKey, string[]> = {
+  raceStart: [
+    "Set... and they're off!",
+    'Clean start out of the blocks — early battle for the inside rail!',
+    'The gun is up and the field explodes away!',
+  ],
+  rivalIntro: [
+    'And there is the rivalry renewed — eyes locked before the gun even fires!',
+    'Old rivals on the same start line. This one is personal.',
+  ],
+  draft: [
+    'Smart running tucked right behind the leader — saving those legs!',
+    'Sitting in the slipstream, letting the leader do the work!',
+  ],
+  bestLine: [
+    'Hugging the tangent, not giving away a single meter!',
+    'Razor-sharp line through the bend!',
+  ],
+  barrierClean: [
+    'Clean over the barrier — great hurdle form!',
+    'Up and over, not a stride wasted!',
+  ],
+  waterSplash: [
+    'Big splash at the water pit, keeps the momentum rolling!',
+    'Right across the water jump, powering on!',
+  ],
+  bellLap: [
+    "There's the bell! One lap to go — now we find out who's got it!",
+    'The bell rings and the gloves come off!',
+  ],
+  kick: [
+    'HERE COMES THE KICK! Shifting into another gear down the home straight!',
+    'The kick is on — the field is in trouble!',
+  ],
+  finalStraight: [
+    'Shoulder to shoulder for the tape — who wants it more?!',
+    'Down the home straight and the crowd is on its feet!',
+  ],
+  finishWin: [
+    'ACROSS THE LINE! What a statement, taking the win!',
+    'First to the tape! Composed, patient and ruthless at the finish!',
+  ],
+  finishPR: [
+    'ACROSS THE LINE! That is a brand-new Personal Record!',
+    'The clock says PR — a new personal best!',
+  ],
+  finishWR: [
+    'HISTORY! A NEW WORLD RECORD!',
+    'A WORLD RECORD! The stadium cannot believe what it just saw!',
+  ],
+  finishOlympicGold: [
+    'OLYMPIC CHAMPION! Pure greatness!',
+    'OLYMPIC GOLD! A night that will live forever!',
+  ],
+  finishPodium: [
+    'Onto the podium! A medal performance under the brightest lights!',
+    'A podium finish — the hard work is paying off!',
+  ],
+  finishNormal: [
+    'Across the line — a finish to build on.',
+    'That is a wrap — the clock does not lie, back to work.',
+  ],
+  injuryWarn: [
+    'Looks a bit tight heading into the turn — might need a recovery week after this one.',
+    'That stride looked heavy. The medical team will want a look at that.',
+  ],
+  olympicIntro: [
+    'The Olympic Games! Eighty thousand voices, one race, a lifetime of dreaming.',
+    'This is the Olympic final — the whole world is watching.',
+  ],
+};
 
-export function kickoffLine(venue: Venue, event: EventInfo, playerName: string, rank: RankId): string {
-  return `Welcome to ${venue.name} in ${venue.city} for the ${event.name}! ${playerName} lines up in the ${RANKS[rank].name} field.`
-}
-
-export function lineupLine(field: BoothRunner[], event: EventInfo): string {
-  const [a, b, c] = field
-  if (!a) return `The ${event.shortName} field is ready to go.`
-  const parts = [`Watch ${a.name} of ${a.team}`]
-  if (b) parts.push(`${b.name} from ${b.team}`)
-  if (c) parts.push(`and ${c.name}, the ${c.countryCode} standout`)
-  return `${parts.join(', ')}.`
-}
-
-export function startLine(venue: Venue, playerName: string): string {
-  return `And they're off at ${venue.city}! ${playerName} gets away cleanly, and the field is already sorting itself out.`
-}
-
-export function leaderLine(leader: BoothRunner, lap: number, event: EventInfo): string {
-  if (leader.archetype === 'frontrunner') {
-    return `${leader.name} of ${leader.team} is pushing the pace early — the frontrunner is making this honest!`
-  }
-  if (leader.archetype === 'grinder') {
-    return `${leader.name} has taken over at the front. The ${leader.team} runner is grinding out even splits!`
-  }
-  return `${leader.name} from ${leader.team} leads the way through ${event.shortName} lap ${Math.max(1, lap)}.`
-}
-
-export function chaserLine(runner: BoothRunner, position: number, playerName: string): string {
-  if (runner.archetype === 'sitAndKick') {
-    return `${runner.name} is sitting in ${position === 2 ? 'second' : 'the pack'}, saving the legs for one big kick. ${playerName} has to watch that move.`
-  }
-  if (runner.archetype === 'closer') {
-    return `Keep an eye on ${runner.name}. The ${runner.team} closer is lurking in ${position === 2 ? 'second' : 'the chasing group'}.`
-  }
-  if (runner.archetype === 'surger') {
-    return `${runner.name} is winding up for a surge. The ${runner.countryCode} runner likes to break fields on the back straight.`
-  }
-  return `${runner.name} from ${runner.team} is holding position in ${position}${position === 2 ? 'nd' : position === 3 ? 'rd' : 'th'}, right in the mix.`
-}
-
-export function draftLine(target: BoothRunner): string {
-  return `Smart running from the rail — tucked right behind ${target.name} and saving energy.`
-}
-
-export function rivalLine(runner: BoothRunner, playerName: string): string {
-  return `${runner.name} is right on ${playerName}'s shoulder. The ${runner.team} runner is not letting this one go.`
-}
-
-export function bellLine(leader: BoothRunner, second: BoothRunner | undefined, event: EventInfo): string {
-  const chase = second ? ` with ${second.name} of ${second.team} giving chase` : ''
-  return `There's the bell! ${leader.name} leads the ${event.shortName}${chase}. One lap to go!`
-}
-
-export function kickLine(playerName: string, rival: BoothRunner | undefined): string {
-  if (rival) {
-    return `HERE COMES ${playerName.toUpperCase()}! ${rival.name} has to respond as the crowd erupts!`
-  }
-  return `HERE COMES ${playerName.toUpperCase()}! The kick is on and this crowd loves it!`
-}
-
-export function lastLapLine(leader: BoothRunner, playerName: string): string {
-  return `${leader.name} is hanging on at the front, but ${playerName} is closing fast. Listen to this crowd!`
-}
-
-export function finishLine(
-  playerName: string,
-  playerPlace: number,
-  winner: BoothRunner | null,
-  second: BoothRunner | null,
-  venue: Venue,
-  event: EventInfo,
-): string {
-  const runnerUp = second ? ` ${second.name} of ${second.team} takes second.` : ''
-  if (playerPlace === 1 && winner?.name === playerName) {
-    return `ACROSS THE LINE! ${playerName} wins the ${event.shortName} at ${venue.city}!${runnerUp}`
-  }
-  const champ = winner ? `${winner.name} of ${winner.team} takes the win.` : 'We have a winner!'
-  return `ACROSS THE LINE! ${champ}${runnerUp} ${playerName} finishes ${playerPlace}${playerPlace === 2 ? 'nd' : playerPlace === 3 ? 'rd' : 'th'}.`
-}
-
-export function prLine(playerName: string, event: EventInfo): string {
-  return `A brand-new personal best for ${playerName} in the ${event.shortName}!`
-}
-
-export function rankLine(rank: RankId): string {
-  const line = RANKS[rank]
-  return `The standard is rising: this is the ${line.name} division, where every place matters.`
+export function announcerLineId(key: AnnouncerKey, index: number): string {
+  return `${key}:${index}`;
 }

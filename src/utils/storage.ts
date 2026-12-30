@@ -1,0 +1,240 @@
+import type { AchievementState, CareerState, DailyState, EventId, GhostProfile, HofPlaque, RivalState, SettingsState, TutorialState } from '../types';
+import { RANKS, RANK_ORDER } from '../data/ranks';
+import { EVENTS } from '../data/events';
+import { normalizeLife } from '../data/life';
+import { dayKeyOf, ensureDailyState, validDaily } from '../data/daily';
+import { initialRivalTalk } from '../data/rivalry';
+import { toRealTime } from '../simulation/racePhysics';
+import { formatTime } from './format';
+
+export const SAVE_VERSION = 1;
+/** 2 = race times stored as realistic seconds (fast-clock scale applied). */
+const TIMING_VERSION = 2;
+
+function migrateHistoryLabel(label: string, time: number): string {
+  // Old labels look like "1st · 1:28.00" or "2nd · 14.60 · FINAL".
+  return label.replace(/(·\s*)(\d+:\d{1,2}(?:\.\d+)?|\d+(?:\.\d+)?)/, (_m, sep: string) => `${sep}${formatTime(time)}`);
+}
+
+function migrateGhost(old: GhostProfile, scale: (t: number) => number, prefix: 'PR' | 'SB'): GhostProfile {
+  const time = scale(old.time);
+  // Ghost samples keep the simulated clock: only the shown/saved time changes.
+  return { ...old, time, label: `${prefix} ${formatTime(time)}` };
+}
+
+export interface SaveFile {
+  app: 'stride-world-tour';
+  version: number;
+  exportedAt: string;
+  career: CareerState;
+  trophyRoom: HofPlaque[];
+  settings?: SettingsState;
+}
+
+export function buildSaveFile(career: CareerState, trophyRoom: HofPlaque[], settings?: SettingsState): SaveFile {
+  return {
+    app: 'stride-world-tour',
+    version: SAVE_VERSION,
+    exportedAt: new Date().toISOString(),
+    career,
+    trophyRoom,
+    settings,
+  };
+}
+
+export function serializeSave(file: SaveFile): string {
+  return JSON.stringify(file, null, 2);
+}
+
+export interface ParsedSave {
+  career: CareerState;
+  trophyRoom: HofPlaque[];
+  settings?: SettingsState;
+}
+
+function normalizeMissions(missions: CareerState['missions']): NonNullable<CareerState['missions']> {
+  const goals = (Array.isArray(missions?.goals) ? missions!.goals : []).filter(
+    (g) =>
+      !!g &&
+      typeof g.kind === 'string' &&
+      typeof g.target === 'number' &&
+      typeof g.xp === 'number' &&
+      typeof g.money === 'number',
+  );
+  const valid = goals.length === 3;
+  return {
+    weekKey: valid && typeof missions?.weekKey === 'string' ? missions!.weekKey : '',
+    goals: valid ? goals : [],
+    claimed: valid && Array.isArray(missions?.claimed) ? missions!.claimed.filter((id) => typeof id === 'string') : [],
+  };
+}
+
+function normalizeAchievements(achievements: AchievementState | undefined | null): AchievementState {
+  const unlocked: AchievementState['unlocked'] = {};
+  if (achievements && typeof achievements === 'object' && achievements.unlocked && typeof achievements.unlocked === 'object') {
+    for (const [id, at] of Object.entries(achievements.unlocked)) {
+      if (at && typeof at === 'object' && typeof at.year === 'number' && typeof at.week === 'number') {
+        unlocked[id] = { year: at.year, week: at.week };
+      }
+    }
+  }
+  return { unlocked };
+}
+
+function normalizeTutorial(tutorial: TutorialState | undefined | null): TutorialState {
+  // Older saves never see the first-week tutorial: it is for brand new careers.
+  if (!tutorial || typeof tutorial !== 'object') return { done: true };
+  return { done: tutorial.done !== false };
+}
+
+function normalizeRival(r: RivalState): RivalState {
+  return {
+    ...r,
+    heat: typeof r.heat === 'number' ? Math.max(0, Math.min(100, r.heat)) : 0,
+    talk: typeof r.talk === 'string' ? r.talk : initialRivalTalk(r),
+    talkTone: r.talkTone === 'gloat' || r.talkTone === 'salt' || r.talkTone === 'callout' ? r.talkTone : null,
+    lastMeet: r.lastMeet && typeof r.lastMeet === 'object' && typeof r.lastMeet.venueId === 'string' ? r.lastMeet : null,
+    payoffClaimed: r.payoffClaimed === true,
+    rematches: typeof r.rematches === 'number' ? Math.max(0, Math.floor(r.rematches)) : 0,
+  };
+}
+
+/** Fill defaults for fields added after launch so old saves keep working. */
+export function normalizeCareer(career: CareerState): CareerState {
+  const savedMomentum = career.momentum;
+  const legacyRaced = career.weekly?.raced === true;
+  const momentumWeeks = savedMomentum
+    ? typeof savedMomentum.weeks === 'number' && savedMomentum.weeks > 0
+      ? Math.floor(savedMomentum.weeks)
+      : 0
+    : legacyRaced
+      ? 1
+      : 0;
+  const momentumBest = savedMomentum
+    ? Math.max(momentumWeeks, typeof savedMomentum.best === 'number' && savedMomentum.best > 0 ? Math.floor(savedMomentum.best) : 0)
+    : momentumWeeks;
+  // Older saves stored race times on the fast simulated clock. Convert marks,
+  // season bests, ghosts and history to realistic seconds once.
+  const timingVersion = typeof career.timingVersion === 'number' ? career.timingVersion : 1;
+  let prs = career.prs ?? {};
+  let seasonBests = career.seasonBests ?? {};
+  let ghostPR = career.ghostPR ?? {};
+  let ghostSB = career.ghostSB ?? {};
+  let history = career.history ?? [];
+  if (timingVersion < TIMING_VERSION) {
+    const convertedPrs: typeof prs = { ...prs };
+    for (const id of Object.keys(convertedPrs) as EventId[]) {
+      const ev = EVENTS[id];
+      const t = convertedPrs[id];
+      if (ev && typeof t === 'number') convertedPrs[id] = toRealTime(ev, t);
+    }
+    prs = convertedPrs;
+    const convertedSB: typeof seasonBests = { ...seasonBests };
+    for (const id of Object.keys(convertedSB) as EventId[]) {
+      const ev = EVENTS[id];
+      const sb = convertedSB[id];
+      if (ev && sb) convertedSB[id] = { ...sb, time: toRealTime(ev, sb.time) };
+    }
+    seasonBests = convertedSB;
+    const convertedGhostPR: typeof ghostPR = { ...ghostPR };
+    for (const id of Object.keys(convertedGhostPR) as EventId[]) {
+      const ev = EVENTS[id];
+      const g = convertedGhostPR[id];
+      if (ev && g) convertedGhostPR[id] = migrateGhost(g, (t) => toRealTime(ev, t), 'PR');
+    }
+    ghostPR = convertedGhostPR;
+    const convertedGhostSB: typeof ghostSB = { ...ghostSB };
+    for (const id of Object.keys(convertedGhostSB) as EventId[]) {
+      const ev = EVENTS[id];
+      const g = convertedGhostSB[id];
+      if (ev && g) convertedGhostSB[id] = migrateGhost(g, (t) => toRealTime(ev, t), 'SB');
+    }
+    ghostSB = convertedGhostSB;
+    history = history.map((r) => {
+      const ev = EVENTS[r.eventId];
+      if (!ev || typeof r.time !== 'number') return r;
+      const t = toRealTime(ev, r.time);
+      return { ...r, time: t, label: typeof r.label === 'string' ? migrateHistoryLabel(r.label, t) : r.label };
+    });
+  }
+  const out: CareerState = {
+    ...career,
+    version: SAVE_VERSION,
+    timingVersion: TIMING_VERSION,
+    prs,
+    seasonBests,
+    ghostPR,
+    ghostSB,
+    history,
+    life: normalizeLife(career.life),
+    promotedLog: career.promotedLog ?? { HS_JV: { year: 1, week: 1 } },
+    missions: normalizeMissions(career.missions),
+    momentum: { weeks: momentumWeeks, best: momentumBest },
+    daily: validDaily(career.daily) ? career.daily : undefined,
+    achievements: normalizeAchievements(career.achievements),
+    tutorial: normalizeTutorial(career.tutorial),
+    weeksSinceClass: career.weeksSinceClass ?? 0,
+    gpa: career.gpa ?? 2.8,
+    olympicMedals: career.olympicMedals ?? { gold: 0, silver: 0, bronze: 0 },
+    worldMedals: career.worldMedals ?? { gold: 0, silver: 0, bronze: 0 },
+    nationalTitles: career.nationalTitles ?? 0,
+    worldRecords: career.worldRecords ?? 0,
+    nationalRecords: career.nationalRecords ?? 0,
+    seasonWins: career.seasonWins ?? 0,
+    seasonRaces: career.seasonRaces ?? 0,
+    seasonPodiums: career.seasonPodiums ?? 0,
+    bestRankIndex: career.bestRankIndex ?? (RANKS[career.rank as keyof typeof RANKS]?.index ?? 0),
+    pendingOlympicFinal: career.pendingOlympicFinal ?? null,
+    yearEndReviewed: career.yearEndReviewed ?? 0,
+    retired: career.retired ?? false,
+    retiredYear: career.retiredYear ?? null,
+    retirementSummary: career.retirementSummary ?? null,
+    weekly: {
+      raced: career.weekly?.raced ?? false,
+      usedActions: career.weekly?.usedActions ?? [],
+      restCount: career.weekly?.restCount ?? 0,
+      classAttended: career.weekly?.classAttended ?? false,
+      teamDone: Array.isArray(career.weekly?.teamDone) ? career.weekly!.teamDone.filter((id) => typeof id === 'string') : [],
+      rematches: typeof career.weekly?.rematches === 'number' ? Math.max(0, Math.floor(career.weekly.rematches)) : 0,
+    },
+    rivals: (career.rivals ?? []).map(normalizeRival),
+    news: career.news ?? [],
+  };
+  // Roll daily goals over to today and keep the streak maths in one place.
+  ensureDailyState(out, dayKeyOf());
+  return out;
+}
+
+export function parseSaveFile(text: string): ParsedSave {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    throw new Error('That file is not valid JSON.');
+  }
+  if (!raw || typeof raw !== 'object') throw new Error('That file does not contain a STRIDE save.');
+  const obj = raw as Partial<SaveFile> & { career?: Partial<CareerState> };
+  const career = obj.career;
+  if (!career || typeof career !== 'object') throw new Error('The save is missing its career data.');
+  if (!career.profile || typeof career.profile.name !== 'string') throw new Error('The save is missing your runner profile.');
+  if (!career.rank || !(RANK_ORDER as string[]).includes(career.rank)) throw new Error('The save has an unknown career rank.');
+  if (!career.stats || typeof career.stats.topSpeed !== 'number') throw new Error('The save is missing runner stats.');
+  if (typeof career.year !== 'number' || typeof career.week !== 'number') throw new Error('The save is missing calendar data.');
+  if (!career.gear || typeof career.gear.shoesId !== 'string') throw new Error('The save is missing gear data.');
+  // Fill defaults for forward compatibility with older saves.
+  const normalized: CareerState = normalizeCareer(career as CareerState);
+  const trophyRoom = Array.isArray(obj.trophyRoom) ? (obj.trophyRoom as HofPlaque[]) : [];
+  return { career: normalized, trophyRoom, settings: obj.settings };
+}
+
+export function downloadTextFile(filename: string, text: string, mime = 'application/json'): void {
+  const blob = new Blob([text], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}

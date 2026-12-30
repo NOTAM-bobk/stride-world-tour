@@ -1,102 +1,148 @@
-import { useCallback, useEffect, useState } from 'react'
-import { AthleteTab } from './screens/AthleteTab'
-import { CreationScreen } from './screens/CreationScreen'
-import { Hub } from './screens/Hub'
-import { Landing } from './screens/Landing'
-import { RaceScreen } from './screens/RaceScreen'
-import { WorldTour } from './screens/WorldTour'
-import { useGameStore } from './store/useGameStore'
-import type { RaceSetup, TabId } from './types'
-import { AppHeader } from './ui/AppHeader'
-import { RaceChooser } from './ui/RaceChooser'
+import { useEffect } from 'react';
+import { useUiStore } from './store/useUiStore';
+import { useGameStore } from './store/useGameStore';
+import { useSettingsStore } from './store/useSettingsStore';
+import { useRaceStore } from './store/useRaceStore';
+import { audioEngine } from './audio/AudioEngine';
+import { announcer } from './audio/AnnouncerEngine';
+import { TitleScreen } from './ui/TitleScreen';
+import { CreationWizard } from './ui/CreationWizard';
+import { CareerHub } from './ui/CareerHub';
+import { GlobeScreen } from './ui/GlobeScreen';
+import { TrainScreen } from './ui/TrainScreen';
+import { TeamScreen } from './ui/TeamScreen';
+import { HallOfFameView } from './ui/HallOfFameView';
+import { RanksScreen } from './ui/RanksScreen';
+import { LifeScreen } from './ui/LifeScreen';
+import { StatsScreen } from './ui/StatsScreen';
+import { SettingsModal } from './ui/SettingsModal';
+import { TutorialModal } from './ui/TutorialModal';
+import { ScheduleModal } from './ui/ScheduleModal';
+import { SessionReportModal } from './ui/SessionReportModal';
+import { YearEndModal, RetireModal } from './ui/YearEndModal';
+import { OlympicIntroModal } from './ui/OlympicIntroModal';
+import { RaceScreen } from './race/RaceScreen';
+import { Icon } from './ui/Icon';
 
-interface ActiveRace {
-  setup: RaceSetup
-  nonce: number
+function ToastHost() {
+  const toast = useUiStore((s) => s.toast);
+  const clearToast = useUiStore((s) => s.clearToast);
+  const id = toast?.id;
+
+  useEffect(() => {
+    if (id === undefined) return;
+    const t = window.setTimeout(() => clearToast(), 3800);
+    return () => window.clearTimeout(t);
+  }, [id, clearToast]);
+
+  if (!toast) return null;
+  const tone =
+    toast.tone === 'gold'
+      ? 'border-l-gold'
+      : toast.tone === 'good'
+        ? 'border-l-lime'
+        : toast.tone === 'warn'
+          ? 'border-l-berry'
+          : 'border-l-cyan';
+  const iconColor =
+    toast.tone === 'gold' ? 'text-gold' : toast.tone === 'good' ? 'text-lime' : toast.tone === 'warn' ? 'text-berry' : 'text-cyan';
+  return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-5 z-[70] flex justify-center px-4">
+      <div
+        key={toast.id}
+        role="status"
+        className={`panel-sm flex max-w-xl animate-pop-in items-start gap-2.5 border-l-4 px-4 py-3 text-sm font-semibold text-chalk ${tone}`}
+      >
+        <Icon name={toast.tone === 'warn' ? 'info' : toast.tone === 'gold' ? 'trophy' : 'check'} className={`mt-0.5 h-4 w-4 shrink-0 ${iconColor}`} />
+        <span className="leading-snug">{toast.text}</span>
+      </div>
+    </div>
+  );
 }
 
 export default function App() {
-  const athlete = useGameStore((state) => state.athlete)
-  const [intro, setIntro] = useState<'landing' | 'creation'>('landing')
-  const [tab, setTab] = useState<TabId>('hub')
-  const [chooserOpen, setChooserOpen] = useState(false)
-  const [race, setRace] = useState<ActiveRace | null>(null)
-  const createdAt = athlete?.createdAt ?? null
-  const racing = race !== null
+  const screen = useUiStore((s) => s.screen);
+  const modal = useUiStore((s) => s.modal);
+  const closeModal = useUiStore((s) => s.closeModal);
+  const sessionReport = useUiStore((s) => s.sessionReport);
+  const career = useGameStore((s) => s.career);
 
-  // A new career, a reset, or the end of a race always starts at the top of the page.
+  const masterVolume = useSettingsStore((s) => s.masterVolume);
+  const sfxVolume = useSettingsStore((s) => s.sfxVolume);
+  const voiceVolume = useSettingsStore((s) => s.voiceVolume);
+  const announcerEnabled = useSettingsStore((s) => s.announcerEnabled);
+  const subtitlesOnly = useSettingsStore((s) => s.subtitlesOnly);
+
+  // Unlock WebAudio on the first user gesture.
   useEffect(() => {
-    if (typeof window === 'undefined') return
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
-  }, [createdAt, racing])
+    const unlock = () => {
+      audioEngine.unlock();
+    };
+    window.addEventListener('pointerdown', unlock, { capture: true });
+    window.addEventListener('keydown', unlock, { capture: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlock, { capture: true });
+      window.removeEventListener('keydown', unlock, { capture: true });
+    };
+  }, []);
 
-  const launchRace = useCallback((setup: RaceSetup) => {
-    setChooserOpen(false)
-    setRace({ setup, nonce: Date.now() })
-  }, [])
+  // Keep audio volumes and announcer options in sync with settings.
+  useEffect(() => {
+    audioEngine.setVolumes(masterVolume, sfxVolume);
+  }, [masterVolume, sfxVolume]);
 
-  const changeTab = useCallback((next: TabId) => {
-    setTab(next)
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
-  }, [])
+  useEffect(() => {
+    announcer.configure({ enabled: announcerEnabled, voiceVolume, subtitlesOnly });
+  }, [announcerEnabled, voiceVolume, subtitlesOnly]);
 
-  const exitRaceToHub = useCallback(() => {
-    setRace(null)
-    setTab('hub')
-    window.scrollTo({ top: 0 })
-  }, [])
+  // Announcer manifest + caption wiring.
+  useEffect(() => {
+    announcer.preload();
+    announcer.onCaption = (caption) => {
+      useRaceStore.getState().setCaption(caption);
+    };
+    return () => {
+      announcer.onCaption = null;
+      announcer.stop();
+    };
+  }, []);
 
-  const exitRaceToAthlete = useCallback(() => {
-    setRace(null)
-    setTab('athlete')
-    window.scrollTo({ top: 0 })
-  }, [])
-
-  const restartRace = useCallback(() => {
-    setRace((current) => (current ? { ...current, nonce: Date.now() } : current))
-  }, [])
-
-  if (!athlete) {
-    if (intro === 'creation') {
-      return <CreationScreen onBack={() => setIntro('landing')} />
-    }
-    return <Landing onStart={() => setIntro('creation')} />
+  // A career screen without a career falls back to the title screen.
+  let view = screen;
+  const careerScreens = ['hub', 'globe', 'train', 'team', 'race', 'ranks', 'life', 'stats'];
+  if (careerScreens.includes(screen) && !career) {
+    view = 'title';
   }
-
-  if (race) {
-    return (
-      <RaceScreen
-        key={race.nonce}
-        setup={race.setup}
-        athlete={athlete}
-        onExit={exitRaceToHub}
-        onViewAthlete={exitRaceToAthlete}
-        onRestart={restartRace}
-      />
-    )
+  if (
+    (screen === 'hub' || screen === 'globe' || screen === 'train' || screen === 'team' || screen === 'ranks' || screen === 'life') &&
+    career?.retired
+  ) {
+    view = 'hall';
   }
 
   return (
-    <div className="app-shell">
-      <a className="skip-link" href="#main-content">Skip to main content</a>
-      <AppHeader athlete={athlete} tab={tab} onTab={changeTab} onRace={() => setChooserOpen(true)} />
+    <div className="relative min-h-screen bg-ink-950 text-chalk">
+      {view === 'title' && <TitleScreen />}
+      {view === 'create' && <CreationWizard />}
+      {view === 'hub' && <CareerHub />}
+      {view === 'globe' && <GlobeScreen />}
+      {view === 'train' && <TrainScreen />}
+      {view === 'team' && <TeamScreen />}
+      {view === 'race' && <RaceScreen />}
+      {view === 'hall' && <HallOfFameView />}
+      {view === 'ranks' && <RanksScreen />}
+      {view === 'life' && <LifeScreen />}
+      {view === 'stats' && <StatsScreen />}
 
-      <main className="app-main" id="main-content">
-        {tab === 'hub' && (
-          <Hub athlete={athlete} onOfficial={launchRace} onRace={() => setChooserOpen(true)} onTab={changeTab} />
-        )}
-        {tab === 'tour' && <WorldTour athlete={athlete} onQuickRace={launchRace} />}
-        {tab === 'athlete' && <AthleteTab athlete={athlete} />}
-      </main>
+      {modal === 'settings' && <SettingsModal onClose={closeModal} />}
+      {modal === 'tutorial' && <TutorialModal />}
+      {modal === 'schedule' && <ScheduleModal />}
+      {sessionReport && <SessionReportModal />}
+      {modal === 'yearEnd' && <YearEndModal onClose={closeModal} />}
+      {modal === 'retire' && career && <RetireModal onClose={closeModal} />}
+      {modal === 'olympicIntro' && career && <OlympicIntroModal onClose={closeModal} />}
 
-      <footer className="app-footer">
-        <span>STRIDE: World Tour</span>
-        <span>Real runner names and teams come from Athletic.net performance lists. Career saves on this device.</span>
-      </footer>
-
-      {chooserOpen && (
-        <RaceChooser athlete={athlete} onClose={() => setChooserOpen(false)} onLaunch={launchRace} />
-      )}
+      <ToastHost />
     </div>
-  )
+  );
 }

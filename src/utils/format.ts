@@ -1,92 +1,58 @@
-import type { Season } from '../types'
+/** Race clock formatting. All times in seconds. */
 
-export function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value))
-}
-
-export function formatTime(seconds: number, precision: 1 | 2 = 1): string {
-  const safe = Number.isFinite(seconds) ? Math.max(0, seconds) : 0
-  const factor = precision === 1 ? 10 : 100
-  const total = Math.round(safe * factor)
-  const whole = Math.floor(total / factor)
-  const fraction = String(total % factor).padStart(precision, '0')
-  const hours = Math.floor(whole / 3600)
-  const minutes = Math.floor((whole % 3600) / 60)
-  const secs = whole % 60
-  if (hours > 0) {
-    return `${hours}:${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${fraction}`
+export function formatTime(seconds: number, decimals = 2): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return '--';
+  if (seconds >= 60) {
+    const m = Math.floor(seconds / 60);
+    const s = seconds - m * 60;
+    return `${m}:${s.toFixed(decimals).padStart(decimals > 0 ? decimals + 3 : 2, '0')}`;
   }
-  return `${minutes}:${String(secs).padStart(2, '0')}.${fraction}`
+  return seconds.toFixed(decimals);
 }
 
-export function formatGap(delta: number): string {
-  if (delta <= 0.005) return '—'
-  return `+${delta.toFixed(delta >= 10 ? 1 : 2)}`
+export function formatGap(seconds: number): string {
+  if (!Number.isFinite(seconds)) return '--';
+  return `+${seconds.toFixed(2)}`;
 }
 
-export function formatMoney(amount: number): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    maximumFractionDigits: 0,
-  }).format(Math.round(amount))
+export function formatMoney(value: number): string {
+  const sign = value < 0 ? '-' : '';
+  return `${sign}$${Math.abs(Math.round(value)).toLocaleString('en-US')}`;
 }
 
-export function formatCompactMoney(amount: number): string {
-  if (amount >= 10000) return `$${(amount / 1000).toFixed(amount % 1000 === 0 ? 0 : 1)}k`
-  return `$${Math.round(amount).toLocaleString('en-US')}`
+export function formatXp(value: number): string {
+  return `${Math.round(value).toLocaleString('en-US')} XP`;
 }
 
-export function seasonForWeek(week: number): Season {
-  if (week <= 14) return 'XC'
-  if (week <= 18) return 'BREAK'
-  if (week <= 32) return 'INDOOR'
-  if (week <= 48) return 'OUTDOOR'
-  return 'BREAK'
+export function ordinal(n: number): string {
+  const s = ['th', 'st', 'nd', 'rd'];
+  const v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
 }
 
-export function seasonName(season: Season): string {
-  switch (season) {
-    case 'XC':
-      return 'Cross Country'
-    case 'INDOOR':
-      return 'Indoor Track'
-    case 'OUTDOOR':
-      return 'Outdoor Track'
-    case 'BREAK':
-      return 'Base & Break'
-  }
+export function placementLabel(n: number): string {
+  if (n === 1) return '1st';
+  if (n === 2) return '2nd';
+  if (n === 3) return '3rd';
+  return `${n}th`;
 }
 
-export function seasonPhase(week: number): { title: string; label: string; index: number } {
-  if (week <= 14) return { title: 'Fall Cross Country', label: 'Cross Country', index: 0 }
-  if (week <= 18) return { title: 'Winter Base Block', label: 'Base block', index: 1 }
-  if (week <= 32) return { title: 'Indoor Track', label: 'Indoor track', index: 2 }
-  if (week <= 48) return { title: 'Outdoor Track', label: 'Outdoor track', index: 3 }
-  return { title: 'Year-End Break', label: 'Break', index: 4 }
+export function formatDateLabel(year: number, week: number): string {
+  return `Y${year} · W${String(week).padStart(2, '0')}`;
 }
 
-export function ordinal(place: number): string {
-  const mod100 = place % 100
-  if (mod100 >= 11 && mod100 <= 13) return `${place}th`
-  switch (place % 10) {
-    case 1:
-      return `${place}st`
-    case 2:
-      return `${place}nd`
-    case 3:
-      return `${place}rd`
-    default:
-      return `${place}th`
-  }
+export function formatHeight(cm: number): string {
+  const totalIn = Math.round(cm / 2.54);
+  const ft = Math.floor(totalIn / 12);
+  const inch = totalIn % 12;
+  return `${cm} cm (${ft}'${inch}")`;
 }
 
-export function formatLapLabel(lap: number, totalLaps: number, surface: 'track' | 'grass'): string {
-  const base = surface === 'grass' ? 'Loop' : 'Lap'
-  const shownTotal = Number.isInteger(totalLaps) ? totalLaps : totalLaps.toFixed(2)
-  return `${base} ${Math.min(lap, Math.ceil(totalLaps))} / ${shownTotal}`
+export function formatElevation(m: number): string {
+  if (m >= 1000) return `${(m / 1000).toFixed(2)} km`;
+  return `${Math.round(m)} m`;
 }
 
-export function titleCase(value: string): string {
-  return value.replace(/\b\w/g, (c) => c.toUpperCase())
+export function formatPacePerKph(kph: number): string {
+  return `${Math.round(kph)} km/h`;
 }

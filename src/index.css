@@ -1,0 +1,237 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-ink-950 text-chalk font-sans antialiased;
+    overflow-x: hidden;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a,
+  input,
+  select {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 3px solid theme('colors.gold');
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: theme('colors.gold');
+    color: theme('colors.ink.950');
+  }
+
+  input[type='range'] {
+    accent-color: theme('colors.gold');
+  }
+
+  input[type='color'] {
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+  }
+  input[type='color']::-webkit-color-swatch-wrapper {
+    padding: 0;
+  }
+  input[type='color']::-webkit-color-swatch {
+    border: 2px solid rgba(246, 239, 217, 0.35);
+    border-radius: 8px;
+  }
+}
+
+@layer components {
+  /* Chunky arcade-board panels: flat ink, thick edge, hard seated shadow. */
+  .panel {
+    @apply relative bg-ink-850 border-2 border-ink-700 rounded-2xl;
+    box-shadow: 0 5px 0 0 rgba(2, 6, 14, 0.55);
+  }
+
+  .panel-sm {
+    @apply relative bg-ink-900/95 border-2 border-ink-700 rounded-xl;
+  }
+
+  .clip-corner {
+    border-radius: 0.625rem;
+  }
+
+  .clip-btn {
+    border-radius: 0.625rem;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 font-pixel font-bold uppercase tracking-wide transition-[transform,box-shadow,background-color,border-color] duration-100 select-none rounded-xl px-5 py-3 text-sm border-2 border-ink-950/80;
+  }
+  .btn:active:not(:disabled) {
+    transform: translateY(3px);
+  }
+  .btn:disabled {
+    @apply opacity-40 cursor-not-allowed;
+    transform: none;
+  }
+
+  .btn-primary {
+    @apply btn bg-gold text-ink-950 hover:bg-[#FFD666];
+    box-shadow: 0 5px 0 0 #8a6412;
+  }
+  .btn-primary:active:not(:disabled) {
+    box-shadow: 0 2px 0 0 #8a6412;
+  }
+
+  .btn-lime {
+    @apply btn bg-lime text-ink-950 hover:bg-[#D6FA5A];
+    box-shadow: 0 5px 0 0 #6c8719;
+  }
+  .btn-lime:active:not(:disabled) {
+    box-shadow: 0 2px 0 0 #6c8719;
+  }
+
+  .btn-cyan {
+    @apply btn bg-cyan text-ink-950 hover:bg-[#6FE0FA];
+    box-shadow: 0 5px 0 0 #1a7e96;
+  }
+  .btn-cyan:active:not(:disabled) {
+    box-shadow: 0 2px 0 0 #1a7e96;
+  }
+
+  .btn-ghost {
+    @apply btn bg-ink-800 text-chalk border-ink-600 hover:bg-ink-700 hover:border-ink-500;
+    box-shadow: 0 5px 0 0 rgba(2, 6, 14, 0.5);
+  }
+  .btn-ghost:active:not(:disabled) {
+    box-shadow: 0 2px 0 0 rgba(2, 6, 14, 0.5);
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide;
+  }
+
+  .label {
+    @apply text-[11px] font-bold uppercase tracking-[0.12em] text-chalk/55;
+  }
+
+  .num {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum';
+  }
+
+  .h-display {
+    @apply font-display font-normal uppercase leading-[0.92];
+  }
+
+  .meter {
+    @apply relative h-3 w-full overflow-hidden rounded-md bg-ink-950 border-2 border-ink-700;
+  }
+  .meter > span {
+    @apply absolute inset-y-0 left-0 transition-[width] duration-200 ease-out;
+  }
+
+  .glass {
+    background: rgba(9, 20, 38, 0.94);
+  }
+}
+
+@layer utilities {
+  .text-shadow-hero {
+    text-shadow: 0 5px 0 rgba(4, 9, 18, 0.65);
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .safe-top {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+}
+
+/* Kick-mode speed lines, rendered as a CSS overlay so the 3D scene stays light. */
+.speed-lines {
+  background-image:
+    repeating-conic-gradient(
+      from 0deg at 50% 50%,
+      rgba(255, 255, 255, 0) 0deg,
+      rgba(255, 255, 255, 0) 2.2deg,
+      rgba(255, 255, 255, 0.75) 2.5deg,
+      rgba(255, 255, 255, 0) 2.8deg
+    );
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 0%, transparent 38%, black 82%);
+  mask-image: radial-gradient(circle at 50% 50%, transparent 0%, transparent 38%, black 82%);
+  animation: speed-lines 0.9s linear infinite;
+}
+
+.redline-vignette {
+  background: radial-gradient(ellipse at center, transparent 48%, rgba(232, 85, 47, 0.38) 100%);
+}
+
+/* Post-race podium confetti: pieces drift and tumble down inside the podium card. */
+.confetti-piece {
+  position: absolute;
+  top: -14px;
+  opacity: 0;
+  border-radius: 1px;
+  animation-name: confetti-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+@keyframes confetti-fall {
+  0% {
+    transform: translate3d(0, -10px, 0) rotate(0deg) rotateY(0deg);
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--drift, 0px), 320px, 0) rotate(var(--spin, 540deg)) rotateY(720deg);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  margin-right: 3px;
+  border-radius: 4px;
+  border: 1px solid rgba(246, 239, 217, 0.3);
+  background: rgba(246, 239, 217, 0.1);
+  color: rgba(246, 239, 217, 0.85);
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.3;
+}

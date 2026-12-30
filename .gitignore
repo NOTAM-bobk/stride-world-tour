@@ -1,8 +1,10 @@
 node_modules
 dist
 dist-ssr
+.wrangler
+.dev.vars
 *.local
 .DS_Store
-.prd-extract.txt
-dev-server.log
-qa-*.png
+npm-debug.log*
+.vite
+screens
