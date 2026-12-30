@@ -385,8 +385,8 @@ export function CrossCountryScene({ setup, course, chevronColor = '#C6F135', get
 
   return (
     <group>
-      <SceneLights lighting={lighting} shadowRadius={135} />
-      <Clouds tint={lighting === 'DUSK' ? '#FFD9C2' : '#FFFFFF'} />
+      <SceneLights lighting={lighting} shadowRadius={135} getWeather={getWeather} />
+      <Clouds tint={lighting === 'DUSK' ? '#FFD9C2' : '#FFFFFF'} getWeather={getWeather} />
       <fogExp2 attach="fog" args={[baseFog, baseFogDensity]} />
       <color attach="background" args={[preset.horizon]} />
       <WeatherFX

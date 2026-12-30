@@ -3,7 +3,7 @@ import type { HudSnapshot, RaceSetup } from '../types';
 import { useRaceStore } from '../store/useRaceStore';
 import { getCourse, type Course } from '../race/course';
 import { formatTime } from '../utils/format';
-import { KICK_MIN_GAUGE, toGameTime } from '../simulation/racePhysics';
+import { CLOUDINESS, KICK_MIN_GAUGE, toGameTime } from '../simulation/racePhysics';
 import { RIVAL_BANTER } from '../data/names';
 import { Icon, type IconName } from '../ui/Icon';
 import { Flag } from '../ui/Flag';
@@ -193,13 +193,19 @@ export function RaceHUD({ setup, ghostLabel }: RaceHUDProps) {
   // Live conditions: clouds build and rain can start during the race.
   const weather = hud.weather ?? setup.weather;
   const baseWeather = setup.weather;
-  const cloudingOver =
-    (weather.cloud ?? 0) - (baseWeather.cloud ?? 0) > 0.18 &&
-    baseWeather.kind !== 'OVERCAST' &&
-    baseWeather.kind !== 'STORM' &&
-    baseWeather.kind !== 'RAIN' &&
-    weather.rain < 0.15;
-  const rainStarting = weather.rain - baseWeather.rain > 0.15;
+  const baseCloud = baseWeather.cloud ?? CLOUDINESS[baseWeather.kind] ?? 0;
+  const cloudDelta = (weather.cloud ?? 0) - baseCloud;
+  const rainDelta = weather.rain - baseWeather.rain;
+  const rainyBase = baseWeather.kind === 'RAIN' || baseWeather.kind === 'STORM';
+  const cloudingOver = !rainyBase && cloudDelta > 0.18 && rainDelta < 0.06;
+  const rainStarting = rainDelta >= 0.06 && weather.rain < 0.34;
+  const rainHeavier = rainDelta >= 0.34;
+  const liveIcon: IconName =
+    rainyBase || weather.label === 'Light rain' || weather.label === 'Rain getting heavier'
+      ? 'rain'
+      : weather.label === 'Clouds building' || weather.label === 'Overcast skies'
+        ? 'cloud'
+        : weatherIcon(weather.kind);
   const kicking = hud.kicking;
   const redline = hud.redline;
   const kickReady = hud.kickGauge >= KICK_MIN_GAUGE;
@@ -238,7 +244,7 @@ export function RaceHUD({ setup, ghostLabel }: RaceHUDProps) {
         </div>
         <div className="flex items-center gap-1.5 flex-wrap">
           <span className="chip bg-white/10 text-chalk/85 backdrop-blur-sm" data-testid="hud-weather">
-            <Icon name={weatherIcon(weather.kind)} className="h-3.5 w-3.5" />
+            <Icon name={liveIcon} className="h-3.5 w-3.5" />
             {weather.tempC}°C
             <span className="hidden sm:inline">· {weather.label}</span>
           </span>
@@ -246,13 +252,18 @@ export function RaceHUD({ setup, ghostLabel }: RaceHUDProps) {
             <Icon name="wind" className="h-3.5 w-3.5" /> {weather.windKph} km/h {weather.wind !== 'CALM' ? weather.wind.toLowerCase() : ''}
           </span>
           {cloudingOver && (
-            <span className="hidden sm:inline-flex chip bg-white/15 text-chalk/80 backdrop-blur-sm">
+            <span className="inline-flex chip bg-white/15 text-chalk/80 backdrop-blur-sm" data-testid="hud-clouding">
               <Icon name="cloud" className="h-3.5 w-3.5" /> Clouding over
             </span>
           )}
           {rainStarting && (
-            <span className="hidden sm:inline-flex chip bg-cyan/20 text-cyan backdrop-blur-sm">
+            <span className="inline-flex chip bg-cyan/20 text-cyan backdrop-blur-sm" data-testid="hud-rain-starting">
               <Icon name="rain" className="h-3.5 w-3.5" /> Rain starting
+            </span>
+          )}
+          {rainHeavier && (
+            <span className="inline-flex chip bg-cyan/25 text-cyan backdrop-blur-sm" data-testid="hud-rain-heavier">
+              <Icon name="rain" className="h-3.5 w-3.5" /> Rain getting heavier
             </span>
           )}
           {multiLap && (

@@ -168,11 +168,11 @@ export function weatherAtProgress(weather: Weather, progress: number): Weather {
       rain = Math.min(1, weather.rain * (0.78 + 0.28 * p));
       break;
     case 'OVERCAST':
-      rain = Math.max(weather.rain, p > 0.45 ? ((p - 0.45) / 0.55) * 0.6 : 0);
+      rain = Math.max(weather.rain, p > 0.45 ? ((p - 0.45) / 0.55) * 0.65 : 0);
       break;
     case 'COOL':
     case 'HEADWIND':
-      rain = Math.max(weather.rain, p > 0.6 ? ((p - 0.6) / 0.4) * 0.4 : 0);
+      rain = Math.max(weather.rain, p > 0.55 ? ((p - 0.55) / 0.45) * 0.55 : 0);
       break;
     case 'CLEAR':
     case 'WARM':
@@ -180,10 +180,25 @@ export function weatherAtProgress(weather: Weather, progress: number): Weather {
     case 'HUMID':
     case 'TAILWIND':
     default:
-      rain = Math.max(weather.rain, p > 0.72 ? ((p - 0.72) / 0.28) * 0.25 : 0);
+      rain = Math.max(weather.rain, p > 0.7 ? ((p - 0.7) / 0.3) * 0.55 : 0);
       break;
   }
-  return { ...weather, cloud, rain };
+  // Live sky label and icon for the HUD: clear skies turn grey, then it rains.
+  let label = weather.label;
+  let icon = weather.icon;
+  if (weather.kind !== 'RAIN' && weather.kind !== 'STORM') {
+    if (rain >= 0.34) {
+      label = 'Rain getting heavier';
+      icon = 'rain';
+    } else if (rain >= 0.06) {
+      label = 'Light rain';
+      icon = 'rain';
+    } else if (cloud - baseCloud >= 0.18) {
+      label = cloud >= 0.55 ? 'Overcast skies' : 'Clouds building';
+      icon = 'cloud';
+    }
+  }
+  return { ...weather, cloud, rain, label, icon };
 }
 
 /**
@@ -262,6 +277,10 @@ export function weatherDrainFactor(weather: Weather, mode: string): number {
   if (weather.kind === 'OVERCAST') f *= 1.01;
   if (weather.kind === 'RAIN') f *= 1.025;
   if (weather.kind === 'STORM') f *= 1.075;
+  // Rain that builds during a clear race also makes the legs work harder.
+  if (weather.kind !== 'RAIN' && weather.kind !== 'STORM' && weather.rain > 0.05) {
+    f *= 1 + weather.rain * 0.06;
+  }
   // Wet grass and mud sap the legs more in cross country.
   if (mode === 'XC' && weather.rain > 0.35) f *= 1.03;
   return f;
@@ -275,6 +294,10 @@ export function weatherSpeedFactor(weather: Weather, mode: string): number {
   if (weather.kind === 'OVERCAST') f *= 0.998;
   if (weather.kind === 'RAIN') f *= 0.993;
   if (weather.kind === 'STORM') f *= 0.982;
+  // Rain that starts late in a clear race slows the pace as it gets heavier.
+  if (weather.kind !== 'RAIN' && weather.kind !== 'STORM' && weather.rain > 0.05) {
+    f *= 1 - weather.rain * 0.02;
+  }
   if (mode === 'XC' && weather.rain > 0.5) f *= 0.993;
   return f;
 }

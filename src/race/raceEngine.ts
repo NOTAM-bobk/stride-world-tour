@@ -389,6 +389,8 @@ export class RaceEngine {
 
   /** Weather at the current point in the race: clouds build and rain can start late. */
   currentWeather(): Weather {
+    // Indoor meets are climate controlled: no clouds or rain during the race.
+    if (this.isIndoor) return this.setup.weather;
     const span = Math.max(1, this.setup.event.baseDuration);
     const progress = this.phase === 'COUNTDOWN' ? 0 : clamp(this.elapsed / span, 0, 1);
     return weatherAtProgress(this.setup.weather, progress);

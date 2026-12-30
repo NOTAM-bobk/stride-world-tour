@@ -314,8 +314,13 @@ export function TrackScene({ setup, course, chevronColor = '#C6F135', getWeather
 
   return (
     <group>
-      <SceneLights lighting={lighting} shadowRadius={indoor ? 80 : 112} />
-      {!indoor && <Clouds tint={lighting === 'DUSK' ? '#FFD9C2' : lighting === 'TWILIGHT' ? '#D9C8F5' : '#FFFFFF'} />}
+      <SceneLights lighting={lighting} shadowRadius={indoor ? 80 : 112} getWeather={indoor ? undefined : getWeather} />
+      {!indoor && (
+        <Clouds
+          tint={lighting === 'DUSK' ? '#FFD9C2' : lighting === 'TWILIGHT' ? '#D9C8F5' : '#FFFFFF'}
+          getWeather={getWeather}
+        />
+      )}
       <fogExp2 attach="fog" args={[baseFog, baseFogDensity]} />
       <color attach="background" args={[baseBackground]} />
       {!indoor && (

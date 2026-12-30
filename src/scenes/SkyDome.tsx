@@ -1,6 +1,26 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import type { RaceSetup } from '../types';
+import { useFrame } from '@react-three/fiber';
+import type { RaceSetup, Weather } from '../types';
+import { clamp } from '../utils/hash';
+import { CLOUDINESS } from '../simulation/racePhysics';
+
+/** Live cloud cover 0..1 for an optional weather getter. */
+function liveCloud(w?: Weather): number {
+  if (!w) return 0;
+  return clamp(w.cloud ?? CLOUDINESS[w.kind] ?? 0, 0, 1);
+}
+
+const SKY_OVERCAST = {
+  top: new THREE.Color('#4B5766'),
+  horizon: new THREE.Color('#8A96A5'),
+  bottom: new THREE.Color('#6C7887'),
+};
+const SKY_RAIN = {
+  top: new THREE.Color('#343E4B'),
+  horizon: new THREE.Color('#707C8A'),
+  bottom: new THREE.Color('#56616F'),
+};
 
 export type LightingMode = RaceSetup['modeLighting'];
 
@@ -110,7 +130,7 @@ const SKY_FRAG = /* glsl */ `
   }
 `;
 
-export function SkyDome({ preset }: { preset: LightingPreset }) {
+export function SkyDome({ preset, getWeather }: { preset: LightingPreset; getWeather?: () => Weather }) {
   const material = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -127,6 +147,26 @@ export function SkyDome({ preset }: { preset: LightingPreset }) {
       }),
     [preset],
   );
+  const base = useMemo(
+    () => ({
+      top: new THREE.Color(preset.top),
+      horizon: new THREE.Color(preset.horizon),
+      bottom: new THREE.Color(preset.bottom),
+    }),
+    [preset],
+  );
+
+  useFrame(() => {
+    const w = getWeather?.();
+    const cloud = liveCloud(w);
+    const rain = w ? clamp(w.rain, 0, 1) : 0;
+    const grey = clamp(cloud * 0.9, 0, 1);
+    const wet = clamp(rain * 0.85, 0, 1);
+    const u = material.uniforms;
+    u.topColor.value.copy(base.top).lerp(SKY_OVERCAST.top, grey).lerp(SKY_RAIN.top, wet);
+    u.horizonColor.value.copy(base.horizon).lerp(SKY_OVERCAST.horizon, grey).lerp(SKY_RAIN.horizon, wet);
+    u.bottomColor.value.copy(base.bottom).lerp(SKY_OVERCAST.bottom, grey).lerp(SKY_RAIN.bottom, wet);
+  });
 
   useEffect(() => () => material.dispose(), [material]);
 
@@ -137,24 +177,39 @@ export function SkyDome({ preset }: { preset: LightingPreset }) {
   );
 }
 
-export function SunDisc({ preset }: { preset: LightingPreset }) {
+export function SunDisc({ preset, getWeather }: { preset: LightingPreset; getWeather?: () => Weather }) {
   const pos = useMemo(() => {
     const v = new THREE.Vector3(...preset.sunPos).normalize().multiplyScalar(430);
     return [v.x, v.y, v.z] as [number, number, number];
   }, [preset]);
+  const group = useRef<THREE.Group>(null);
+  const mats = useMemo(
+    () => [
+      new THREE.MeshBasicMaterial({ color: preset.sun, fog: false, toneMapped: false, transparent: true, opacity: 1 }),
+      new THREE.MeshBasicMaterial({ color: preset.sun, fog: false, toneMapped: false, transparent: true, opacity: 0.18 }),
+      new THREE.MeshBasicMaterial({ color: preset.sun, fog: false, toneMapped: false, transparent: true, opacity: 0.07 }),
+    ],
+    [preset],
+  );
+  useEffect(() => () => mats.forEach((m) => m.dispose()), [mats]);
+  useFrame(() => {
+    const w = getWeather?.();
+    const fade = w ? clamp(1 - liveCloud(w) * 1.6 - clamp(w.rain, 0, 1) * 0.5, 0, 1) : 1;
+    mats[0].opacity = fade;
+    mats[1].opacity = 0.18 * fade;
+    mats[2].opacity = 0.07 * fade;
+    if (group.current) group.current.visible = fade > 0.01;
+  });
   return (
-    <group position={pos}>
-      <mesh>
+    <group ref={group} position={pos}>
+      <mesh material={mats[0]}>
         <sphereGeometry args={[24, 24, 16]} />
-        <meshBasicMaterial color={preset.sun} fog={false} toneMapped={false} />
       </mesh>
-      <mesh>
+      <mesh material={mats[1]}>
         <sphereGeometry args={[46, 24, 16]} />
-        <meshBasicMaterial color={preset.sun} fog={false} transparent opacity={0.18} toneMapped={false} />
       </mesh>
-      <mesh>
+      <mesh material={mats[2]}>
         <sphereGeometry args={[84, 24, 16]} />
-        <meshBasicMaterial color={preset.sun} fog={false} transparent opacity={0.07} toneMapped={false} />
       </mesh>
     </group>
   );
@@ -171,13 +226,28 @@ const CLOUD_SPOTS: { pos: [number, number, number]; scale: [number, number, numb
   { pos: [-210, 108, 60], scale: [32, 8, 15] },
 ];
 
-export function Clouds({ tint = '#FFFFFF' }: { tint?: string }) {
+export function Clouds({ tint = '#FFFFFF', getWeather }: { tint?: string; getWeather?: () => Weather }) {
+  const mats = useMemo(
+    () => CLOUD_SPOTS.map(() => new THREE.MeshBasicMaterial({ color: tint, transparent: true, opacity: 0.82, fog: false })),
+    [tint],
+  );
+  const base = useMemo(() => new THREE.Color(tint), [tint]);
+  const grey = useMemo(() => new THREE.Color('#77828F'), []);
+  useEffect(() => () => mats.forEach((m) => m.dispose()), [mats]);
+  useFrame(() => {
+    const w = getWeather?.();
+    const cloud = liveCloud(w);
+    const shade = clamp((cloud - 0.12) / 0.6, 0, 1);
+    for (const m of mats) {
+      m.color.copy(base).lerp(grey, shade);
+      m.opacity = 0.82 * (1 - cloud * 0.45);
+    }
+  });
   return (
     <group>
       {CLOUD_SPOTS.map((c, i) => (
-        <mesh key={i} position={c.pos} scale={c.scale}>
+        <mesh key={i} position={c.pos} scale={c.scale} material={mats[i]}>
           <sphereGeometry args={[1, 12, 8]} />
-          <meshBasicMaterial color={tint} transparent opacity={0.82} fog={false} />
         </mesh>
       ))}
     </group>
@@ -188,17 +258,33 @@ interface SceneLightsProps {
   lighting: LightingMode;
   shadowRadius?: number;
   showSky?: boolean;
+  /** Live weather from the race engine; clouds and rain dim the sky and lights. */
+  getWeather?: () => Weather;
 }
 
-export function SceneLights({ lighting, shadowRadius = 110, showSky = true }: SceneLightsProps) {
+export function SceneLights({ lighting, shadowRadius = 110, showSky = true, getWeather }: SceneLightsProps) {
   const preset = LIGHTING_PRESETS[lighting];
+  const hemiRef = useRef<THREE.HemisphereLight>(null);
+  const ambRef = useRef<THREE.AmbientLight>(null);
+  const dirRef = useRef<THREE.DirectionalLight>(null);
+  useFrame(() => {
+    const w = getWeather?.();
+    if (!w) return;
+    const cloud = liveCloud(w);
+    const rain = clamp(w.rain, 0, 1);
+    const dim = clamp(1 - cloud * 0.22 - rain * 0.16, 0.55, 1);
+    if (hemiRef.current) hemiRef.current.intensity = preset.hemiIntensity * dim;
+    if (ambRef.current) ambRef.current.intensity = 0.22 * (0.75 + 0.25 * dim);
+    if (dirRef.current) dirRef.current.intensity = preset.dirIntensity * dim;
+  });
   return (
     <>
-      {showSky && <SkyDome preset={preset} />}
-      {preset.showSun && <SunDisc preset={preset} />}
-      <hemisphereLight args={[preset.hemiSky, preset.hemiGround, preset.hemiIntensity]} />
-      <ambientLight intensity={0.22} color="#ffffff" />
+      {showSky && <SkyDome preset={preset} getWeather={getWeather} />}
+      {preset.showSun && <SunDisc preset={preset} getWeather={getWeather} />}
+      <hemisphereLight ref={hemiRef} args={[preset.hemiSky, preset.hemiGround, preset.hemiIntensity]} />
+      <ambientLight ref={ambRef} intensity={0.22} color="#ffffff" />
       <directionalLight
+        ref={dirRef}
         position={preset.dirPos}
         intensity={preset.dirIntensity}
         color={preset.dirColor}

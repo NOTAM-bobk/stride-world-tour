@@ -5,8 +5,12 @@ import type { Weather } from '../types';
 import { clamp, mulberry32 } from '../utils/hash';
 import { CLOUDINESS } from '../simulation/racePhysics';
 
-const OVERCAST_SKY = new THREE.Color('#5E6B7B');
-const OVERCAST_FOG = new THREE.Color('#9AA6B4');
+const OVERCAST_SKY = new THREE.Color('#4E5A69');
+const RAIN_SKY = new THREE.Color('#333C49');
+const OVERCAST_FOG = new THREE.Color('#8B97A6');
+const RAIN_FOG = new THREE.Color('#677382');
+const CLOUD_LIGHT = new THREE.Color('#97A3B1');
+const CLOUD_DARK = new THREE.Color('#5C6877');
 
 const RAIN_COUNT = 900;
 const RAIN_BOX = { halfX: 15, height: 17, halfZ: 15 };
@@ -100,29 +104,33 @@ export function WeatherFX({ weather, getWeather, baseFogColor, baseFogDensity, b
 
     const fog = scene.fog as THREE.FogExp2 | null;
     if (fog && 'color' in fog) {
-      fog.color.copy(baseFog).lerp(overcastFog, clamp(cloud * 0.85, 0, 1));
-      fog.density = baseFogDensity * (1 + cloud * 0.9 + rain * 0.75);
+      fog.color.copy(baseFog).lerp(overcastFog, clamp(cloud * 0.9, 0, 1)).lerp(RAIN_FOG, clamp(rain * 0.8, 0, 1));
+      fog.density = baseFogDensity * (1 + cloud * 1.15 + rain * 1.3);
     }
     const bg = scene.background;
     if (bg instanceof THREE.Color) {
-      bg.copy(baseBg).lerp(OVERCAST_SKY, clamp(cloud * 0.8, 0, 1));
+      bg.copy(baseBg).lerp(OVERCAST_SKY, clamp(cloud * 0.92, 0, 1)).lerp(RAIN_SKY, clamp(rain * 0.9, 0, 1));
     }
 
-    // Drifting grey cloud deck that grows with cloud cover.
+    // Drifting grey cloud deck that grows and darkens with cloud cover.
     if (cloudGroup.current) {
-      const vis = clamp((cloud - 0.18) / 0.55, 0, 1);
+      const vis = clamp((cloud - 0.12) / 0.5, 0, 1);
       cloudGroup.current.visible = vis > 0.01;
       cloudGroup.current.rotation.y += dt * 0.006;
       cloudGroup.current.position.x = Math.sin(cloudGroup.current.rotation.y * 2) * 12;
-      for (const m of cloudMats) m.opacity = vis * 0.58;
+      const cloudShade = clamp((cloud - 0.18) / 0.7, 0, 1) * 0.65 + rain * 0.45;
+      for (const m of cloudMats) {
+        m.opacity = vis * 0.66;
+        m.color.copy(CLOUD_LIGHT).lerp(CLOUD_DARK, clamp(cloudShade, 0, 1));
+      }
     }
 
-    // Falling rain around the camera.
-    const rainAmount = clamp((rain - 0.12) / 0.7, 0, 1);
+    // Falling rain around the camera: starts light, then thickens as rain rises.
+    const rainAmount = clamp((rain - 0.04) / 0.45, 0, 1);
     if (rainLines.current) {
-      rainLines.current.visible = rainAmount > 0.02;
-      rainMat.opacity = rainAmount * 0.5;
-      if (rainAmount > 0.02) {
+      rainLines.current.visible = rainAmount > 0.015;
+      rainMat.opacity = rainAmount * 0.62;
+      if (rainAmount > 0.015) {
         const cx = camera.position.x;
         const cz = camera.position.z;
         const cy = Math.max(0, camera.position.y - 3);
