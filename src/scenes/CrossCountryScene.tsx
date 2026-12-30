@@ -8,6 +8,7 @@ import { ChevronTrail } from './ChevronTrail';
 import { FinishArch } from './FinishArch';
 import { mulberry32 } from '../utils/hash';
 import { makeBroadleafCanopy, makeBushClump, makeConiferFoliage } from './runnerGeometries';
+import { getBarkTextures, getLeafTextures, getMeadowTextures, getMountainTextures, getMudTextures, getNeedleTextures, getRockTextures, getTrailTextures, getVergeTextures } from './worldTextures';
 
 const MUD_PATCHES: [number, number][] = [
   [0.14, 0.22],
@@ -32,7 +33,8 @@ function ribbonBetween(
     const a = course.poseAt(s, latA);
     const b = course.poseAt(s, latB);
     positions.push(a.x, a.y + yOffset, a.z, b.x, b.y + yOffset, b.z);
-    uvs.push(0, (i / segments) * 6, 1, (i / segments) * 6);
+    // u across the ribbon (0..1), v along it at one tile per 6 m of trail.
+    uvs.push(0, s / 6, 1, s / 6);
     if (i < segments) {
       const base = i * 2;
       indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
@@ -52,26 +54,20 @@ function Terrain() {
     g.rotateX(-Math.PI / 2);
     const pos = g.attributes.position as THREE.BufferAttribute;
     const colors = new Float32Array(pos.count * 3);
-    const cA = new THREE.Color('#2C744C');
-    const cB = new THREE.Color('#59A967');
-    const cC = new THREE.Color('#88AE5F');
-    const tmp = new THREE.Color();
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i);
       const z = pos.getZ(i);
       const h = xcHeightAt(x, z);
       pos.setY(i, h - 0.05);
       const noise = 0.5 + 0.5 * Math.sin(x * 0.13 + 1.3) * Math.cos(z * 0.11 - 0.6);
-      let t = Math.min(1, Math.max(0, (h + 2.2) / 4.6)) * 0.55 + noise * 0.45;
-      tmp.copy(cA).lerp(cB, t);
-      const warm = Math.min(1, Math.max(0, (h - 1.4) / 2.6));
-      tmp.lerp(cC, warm * 0.45);
-      // Darker edges near the boundary so the horizon fades naturally.
+      const t = Math.min(1, Math.max(0, (h + 2.2) / 4.6)) * 0.55 + noise * 0.45;
+      // Brightness only: the meadow texture supplies the colour. Higher ground reads lighter,
+      // and the boundary darkens so the horizon fades naturally.
       const edge = Math.min(1, Math.min(140 - Math.abs(x), 115 - Math.abs(z)) / 30);
-      tmp.multiplyScalar(0.82 + 0.18 * edge);
-      colors[i * 3] = tmp.r;
-      colors[i * 3 + 1] = tmp.g;
-      colors[i * 3 + 2] = tmp.b;
+      const shade = Math.min(1.06, (0.8 + 0.16 * t + (t > 0.62 ? 0.05 : 0)) * (0.8 + 0.2 * edge));
+      colors[i * 3] = shade;
+      colors[i * 3 + 1] = shade;
+      colors[i * 3 + 2] = shade;
     }
     g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     g.computeVertexNormals();
@@ -79,10 +75,18 @@ function Terrain() {
   }, []);
 
   useEffect(() => () => geo.dispose(), [geo]);
+  const tex = useMemo(() => getMeadowTextures(), []);
 
   return (
     <mesh geometry={geo} receiveShadow>
-      <meshStandardMaterial vertexColors roughness={1} />
+      <meshStandardMaterial
+        vertexColors
+        map={tex.map}
+        bumpMap={tex.bump}
+        bumpScale={0.3}
+        roughnessMap={tex.rough}
+        roughness={1}
+      />
     </mesh>
   );
 }
@@ -97,6 +101,11 @@ function Forest({ course }: { course: Course }) {
   const coniferGeo = useMemo(() => makeConiferFoliage(), []);
   const broadGeo = useMemo(() => makeBroadleafCanopy(), []);
   const bushGeo = useMemo(() => makeBushClump(), []);
+  const barkTex = useMemo(() => getBarkTextures(), []);
+  const needleTex = useMemo(() => getNeedleTextures(5, 2), []);
+  const leafTex = useMemo(() => getLeafTextures(4, 3), []);
+  const bushTex = useMemo(() => getLeafTextures(3, 2.2), []);
+  const rockTex = useMemo(() => getRockTextures(), []);
   useEffect(
     () => () => {
       coniferGeo.dispose();
@@ -151,7 +160,7 @@ function Forest({ course }: { course: Course }) {
         else dummy.scale.set(scale * 0.8, scale * 1.3, scale * 0.8);
         dummy.updateMatrix();
         trunks.setMatrixAt(conifer ? placed : coniferCount + bIdx, dummy.matrix);
-        col.set(placed % 3 === 0 ? '#5B3A22' : '#6B4527');
+        col.set(placed % 3 === 0 ? '#F2EBE2' : '#E3D8CC');
         trunks.setColorAt(conifer ? placed : coniferCount + bIdx, col);
         // layered high-poly foliage
         if (conifer) {
@@ -249,33 +258,35 @@ function Forest({ course }: { course: Course }) {
     <group>
       <instancedMesh ref={trunkRef} args={[undefined, undefined, 120]} frustumCulled={false} castShadow>
         <cylinderGeometry args={[0.19, 0.34, 2.2, 16]} />
-        <meshStandardMaterial roughness={0.95} />
+        <meshStandardMaterial map={barkTex.map} bumpMap={barkTex.bump} bumpScale={0.09} roughnessMap={barkTex.rough} roughness={1} />
       </instancedMesh>
       <instancedMesh ref={leafRef} args={[undefined, undefined, 82]} frustumCulled={false} castShadow>
         <primitive object={coniferGeo} attach="geometry" />
-        <meshStandardMaterial roughness={0.92} />
+        <meshStandardMaterial map={needleTex.map} bumpMap={needleTex.bump} bumpScale={0.1} roughnessMap={needleTex.rough} roughness={1} />
       </instancedMesh>
       <instancedMesh ref={broadRef} args={[undefined, undefined, 38]} frustumCulled={false} castShadow>
         <primitive object={broadGeo} attach="geometry" />
-        <meshStandardMaterial roughness={0.92} />
+        <meshStandardMaterial map={leafTex.map} bumpMap={leafTex.bump} bumpScale={0.08} roughnessMap={leafTex.rough} roughness={1} />
       </instancedMesh>
       <instancedMesh ref={bushRef} args={[undefined, undefined, 80]} frustumCulled={false}>
         <primitive object={bushGeo} attach="geometry" />
-        <meshStandardMaterial roughness={0.95} />
+        <meshStandardMaterial map={bushTex.map} bumpMap={bushTex.bump} bumpScale={0.08} roughnessMap={bushTex.rough} roughness={1} />
       </instancedMesh>
       <instancedMesh ref={rockRef} args={[undefined, undefined, 36]} frustumCulled={false}>
         <dodecahedronGeometry args={[1, 1]} />
-        <meshStandardMaterial color="#8C97A3" roughness={0.95} flatShading />
+        <meshStandardMaterial map={rockTex.map} bumpMap={rockTex.bump} bumpScale={0.08} roughnessMap={rockTex.rough} roughness={1} flatShading />
       </instancedMesh>
     </group>
   );
 }
 
 function Mountains() {
+  const tex = useMemo(() => getMountainTextures(), []);
   const peaks = useMemo(() => {
     const rng = mulberry32(31337);
-    const out: { x: number; z: number; h: number; r: number; color: string }[] = [];
-    const colors = ['#3F6C7C', '#4B7E86', '#35606F', '#557F8C', '#2F566A'];
+    const out: { x: number; z: number; h: number; r: number; color: string; rot: number }[] = [];
+    // Near-white tints; the texture carries the rock, snow and forest colours.
+    const colors = ['#FFFFFF', '#F2F6FA', '#E9F0F5', '#F8F2EC', '#EEF4F8'];
     for (let i = 0; i < 18; i++) {
       const angle = (i / 18) * Math.PI * 2 + rng() * 0.2;
       const dist = 235 + rng() * 50;
@@ -285,6 +296,7 @@ function Mountains() {
         h: 46 + rng() * 54,
         r: 46 + rng() * 34,
         color: colors[Math.floor(rng() * colors.length)],
+        rot: rng() * Math.PI * 2,
       });
     }
     return out;
@@ -292,9 +304,17 @@ function Mountains() {
   return (
     <group>
       {peaks.map((p, i) => (
-        <mesh key={i} position={[p.x, p.h / 2 - 6, p.z]}>
-          <coneGeometry args={[p.r, p.h, 12, 3]} />
-          <meshStandardMaterial color={p.color} roughness={1} flatShading />
+        <mesh key={i} position={[p.x, p.h / 2 - 6, p.z]} rotation={[0, p.rot, 0]}>
+          {/* Cylinder with a tiny top radius: a real cone would hit a three r169 index bug that drops half of its triangles. */}
+          <cylinderGeometry args={[Math.max(0.8, p.r * 0.03), p.r, p.h, 24, 6, true]} />
+          <meshStandardMaterial
+            color={p.color}
+            map={tex.map}
+            bumpMap={tex.bump}
+            bumpScale={0.6}
+            roughnessMap={tex.rough}
+            roughness={1}
+          />
         </mesh>
       ))}
     </group>
@@ -359,6 +379,10 @@ export function CrossCountryScene({ setup, course, chevronColor = '#C6F135' }: C
   }, [ribbons]);
 
   const archPos: [number, number, number] = [ribbons.centerLine.x, ribbons.centerLine.y, ribbons.centerLine.z];
+  const world = useMemo(
+    () => ({ trail: getTrailTextures(), verge: getVergeTextures(), mud: getMudTextures() }),
+    [],
+  );
 
   return (
     <group>
@@ -373,14 +397,21 @@ export function CrossCountryScene({ setup, course, chevronColor = '#C6F135' }: C
 
       {/* Path base, border and surface */}
       <mesh geometry={ribbons.edgeA} receiveShadow>
-        <meshStandardMaterial color="#7E5E3B" roughness={1} />
+        <meshStandardMaterial map={world.verge.map} bumpMap={world.verge.bump} bumpScale={0.07} roughnessMap={world.verge.rough} roughness={1} />
       </mesh>
       <mesh geometry={ribbons.path} receiveShadow>
-        <meshStandardMaterial color="#CBA26C" roughness={0.95} />
+        <meshStandardMaterial map={world.trail.map} bumpMap={world.trail.bump} bumpScale={0.08} roughnessMap={world.trail.rough} roughness={1} />
       </mesh>
       {ribbons.mud.map((g, i) => (
         <mesh key={i} geometry={g} receiveShadow>
-          <meshStandardMaterial color="#5C3B24" roughness={0.65} metalness={0.05} />
+          <meshStandardMaterial
+            map={world.mud.map}
+            bumpMap={world.mud.bump}
+            bumpScale={0.06}
+            roughnessMap={world.mud.rough}
+            roughness={1}
+            metalness={0.05}
+          />
         </mesh>
       ))}
       <mesh geometry={ribbons.startLine}>

@@ -307,13 +307,22 @@ export function getAthleteGeometry(): ReturnType<typeof buildAthlete> {
 
 /* ----------------------------- scenery helpers ----------------------------- */
 
+/**
+ * Solid cone with extra height rows. three r169's ConeGeometry drops one triangle of every
+ * lateral quad below the tip when heightSegments > 1, so build it from a cylinder with a
+ * tiny top radius instead (radiusTop > 0 keeps both triangles of every row).
+ */
+function solidCone(radius: number, height: number, radial: number, rows: number): Geo {
+  return new THREE.CylinderGeometry(Math.max(0.012, radius * 0.035), radius, height, radial, rows, false);
+}
+
 /** Layered high-poly conifer foliage (four stacked 18-sided tiers with a rounded crown). */
 export function makeConiferFoliage(): Geo {
   return merge([
-    xf(new THREE.ConeGeometry(2.25, 2.5, 18, 2), [0, -1.65, 0]),
-    xf(new THREE.ConeGeometry(1.8, 2.35, 18, 2), [0, -0.15, 0]),
-    xf(new THREE.ConeGeometry(1.32, 2.2, 18, 2), [0, 1.15, 0]),
-    xf(new THREE.ConeGeometry(0.82, 1.7, 16, 2), [0, 2.25, 0]),
+    xf(solidCone(2.25, 2.5, 18, 2), [0, -1.65, 0]),
+    xf(solidCone(1.8, 2.35, 18, 2), [0, -0.15, 0]),
+    xf(solidCone(1.32, 2.2, 18, 2), [0, 1.15, 0]),
+    xf(solidCone(0.82, 1.7, 16, 2), [0, 2.25, 0]),
     xf(new THREE.SphereGeometry(0.34, 16, 12), [0, 3.0, 0], [0, 0, 0], [1, 1.25, 1]),
   ]);
 }

@@ -8,6 +8,7 @@ import { infieldGeometry, ovalRibbon } from './trackGeometry';
 import { ChevronTrail } from './ChevronTrail';
 import { FinishArch } from './FinishArch';
 import { makeScoreboardTexture } from './sceneTextures';
+import { getArenaTurfTextures, getConcreteTextures, getGroundTextures, getTrackTextures, getTurfTextures } from './worldTextures';
 import { mulberry32 } from '../utils/hash';
 import { makeSpectator } from './runnerGeometries';
 
@@ -230,7 +231,7 @@ export function TrackScene({ setup, course, chevronColor = '#C6F135' }: TrackSce
         top: ovalRibbon(layout, lat0, y, lat1, y, 160),
         riser: ovalRibbon(layout, lat0, y - dims.rise, lat0, y, 160),
         trim: ovalRibbon(layout, lat0 - 0.07, y + 0.012, lat0 + 0.07, y + 0.012, 160),
-        color: i % 2 === 0 ? '#1C2C47' : '#172640',
+        color: i % 2 === 0 ? '#294067' : '#22375B',
       });
     }
     const backWall = ovalRibbon(layout, dims.outerLat, 0, dims.outerLat, dims.firstY + dims.tiers * dims.rise + 1.4, 160);
@@ -273,10 +274,20 @@ export function TrackScene({ setup, course, chevronColor = '#C6F135' }: TrackSce
   const standEdgeZ = layout.centerRadius + dims.outerLat;
   const topY = dims.firstY + dims.tiers * dims.rise;
 
-  const trackColor = indoor ? '#2E63C8' : '#DE5A36';
-  const apronColor = indoor ? '#234E9E' : '#B8422A';
-  const infieldColor = indoor ? '#173352' : '#2F925C';
   const laneColor = indoor ? '#EAF3FF' : '#F8F4E8';
+
+  // Photoreal-style surface textures (colour + bump + roughness), cached per scene kind.
+  const world = useMemo(
+    () => ({
+      track: getTrackTextures(indoor),
+      infield: indoor ? getArenaTurfTextures() : getTurfTextures(),
+      ground: getGroundTextures(indoor),
+      concTier: getConcreteTextures(5.5, 0.77),
+      concKerb: getConcreteTextures(5.5, 0.1),
+      concWall: getConcreteTextures(5.5, 3),
+    }),
+    [indoor],
+  );
 
   const floodTowers: [number, number, number][] = [
     [halfX + 30, 0, halfZ + 30],
@@ -298,15 +309,28 @@ export function TrackScene({ setup, course, chevronColor = '#C6F135' }: TrackSce
       {/* Outer ground */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.06, 0]} receiveShadow>
         <planeGeometry args={[460, 460]} />
-        <meshStandardMaterial color={indoor ? '#0B1526' : '#2A6F4B'} roughness={1} />
+        <meshStandardMaterial
+          map={world.ground.map}
+          bumpMap={world.ground.bump}
+          bumpScale={indoor ? 0.04 : 0.14}
+          roughnessMap={world.ground.rough}
+          roughness={1}
+        />
       </mesh>
 
       {/* Track surface */}
       <mesh geometry={geos.track} receiveShadow>
-        <meshStandardMaterial color={trackColor} roughness={0.92} />
+        <meshStandardMaterial map={world.track.map} bumpMap={world.track.bump} bumpScale={0.02} roughnessMap={world.track.rough} roughness={1} />
       </mesh>
       <mesh geometry={geos.apron} receiveShadow>
-        <meshStandardMaterial color={apronColor} roughness={0.95} />
+        <meshStandardMaterial
+          map={world.track.map}
+          bumpMap={world.track.bump}
+          bumpScale={0.02}
+          roughnessMap={world.track.rough}
+          roughness={1}
+          color={indoor ? '#DDE3F2' : '#EBE2DA'}
+        />
       </mesh>
 
       {/* Lane lines */}
@@ -318,7 +342,13 @@ export function TrackScene({ setup, course, chevronColor = '#C6F135' }: TrackSce
 
       {/* Infield */}
       <mesh geometry={geos.infield} position={[0, 0.002, 0]} receiveShadow>
-        <meshStandardMaterial color={infieldColor} roughness={0.96} />
+        <meshStandardMaterial
+          map={world.infield.map}
+          bumpMap={world.infield.bump}
+          bumpScale={0.05}
+          roughnessMap={world.infield.rough}
+          roughness={1}
+        />
       </mesh>
 
       {/* Pitch markings */}
@@ -377,10 +407,26 @@ export function TrackScene({ setup, course, chevronColor = '#C6F135' }: TrackSce
         {geos.tiers.map((t, i) => (
           <group key={i}>
             <mesh geometry={t.top} receiveShadow>
-              <meshStandardMaterial color={t.color} roughness={0.95} side={THREE.DoubleSide} />
+              <meshStandardMaterial
+                color={t.color}
+                map={world.concTier.map}
+                bumpMap={world.concTier.bump}
+                bumpScale={0.05}
+                roughnessMap={world.concTier.rough}
+                roughness={1}
+                side={THREE.DoubleSide}
+              />
             </mesh>
             <mesh geometry={t.riser}>
-              <meshStandardMaterial color="#0F1B2F" roughness={0.95} side={THREE.DoubleSide} />
+              <meshStandardMaterial
+                color="#162744"
+                map={world.concTier.map}
+                bumpMap={world.concTier.bump}
+                bumpScale={0.05}
+                roughnessMap={world.concTier.rough}
+                roughness={1}
+                side={THREE.DoubleSide}
+              />
             </mesh>
             {/* tier front trim */}
             <mesh geometry={t.trim}>
@@ -389,10 +435,25 @@ export function TrackScene({ setup, course, chevronColor = '#C6F135' }: TrackSce
           </group>
         ))}
         <mesh geometry={geos.backWall}>
-          <meshStandardMaterial color={indoor ? '#0A1424' : '#13203A'} roughness={0.95} side={THREE.DoubleSide} />
+          <meshStandardMaterial
+            color={indoor ? '#0E1D34' : '#1B2E54'}
+            map={world.concWall.map}
+            bumpMap={world.concWall.bump}
+            bumpScale={0.09}
+            roughnessMap={world.concWall.rough}
+            roughness={1}
+            side={THREE.DoubleSide}
+          />
         </mesh>
         <mesh geometry={geos.apron2}>
-          <meshStandardMaterial color="#D9D3C7" roughness={0.9} />
+          <meshStandardMaterial
+            color="#F2EBDE"
+            map={world.concKerb.map}
+            bumpMap={world.concKerb.bump}
+            bumpScale={0.03}
+            roughnessMap={world.concKerb.rough}
+            roughness={1}
+          />
         </mesh>
         <CrowdInstances
           layout={layout}
