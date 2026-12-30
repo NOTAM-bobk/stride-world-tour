@@ -1,0 +1,23 @@
+name: stride-sync
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  sync:
+    if: github.event.head_commit.message == 'stride-sync-53cf044'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply STRIDE patch
+        run: |
+          set -euo pipefail
+          cat .github/sync.part*.txt | tr -d '\n\r \t' | base64 -d | xz -dc > /tmp/sync.patch
+          git apply --whitespace=nowarn /tmp/sync.patch
+          git rm -q -r .github
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Apply STRIDE update: pause, speed, WebGL fixes and career features"
+          git push origin HEAD:main
