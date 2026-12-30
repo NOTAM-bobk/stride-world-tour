@@ -78,7 +78,6 @@ export function TitleScreen() {
   const trophyRoom = useGameStore((s) => s.trophyRoom);
   const navigate = useUiStore((s) => s.navigate);
   const openModal = useUiStore((s) => s.openModal);
-  const toast = useUiStore((s) => s.showToast);
 
   const hasActive = !!career && !career.retired;
   const hasCareer = !!career;
@@ -121,18 +120,14 @@ export function TitleScreen() {
               Stride <span className="text-flame">/</span> World Tour
             </span>
           </div>
-          <button type="button" className="btn-ghost !px-3.5 !py-2 !text-xs" onClick={() => openModal('settings')}>
-            <Icon name="settings" className="h-4 w-4" /> Settings
+          <button type="button" className="btn-ghost !px-3 !py-2 !text-xs" aria-label="Settings" onClick={() => openModal('settings')}>
+            <Icon name="settings" className="h-4 w-4" /> <span className="hidden sm:inline">Settings</span>
           </button>
         </header>
 
         {/* hero */}
-        <main className="grid flex-1 items-center gap-6 py-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-4">
+        <main className="grid flex-1 items-center gap-2 py-4 sm:gap-6 sm:py-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-4">
           <section className="relative z-10">
-            <div className="mb-3 inline-flex items-center gap-2">
-              <span className="chip bg-lime text-ink-900">Arcade Track &amp; Field Career</span>
-              <span className="chip bg-white/10 text-chalk/70">Season 2026</span>
-            </div>
             <h1 className="h-display text-[4.6rem] leading-[0.8] sm:text-[7rem] lg:text-[7.6rem]">
               STRIDE
               <span className="text-flame">.</span>
@@ -142,10 +137,7 @@ export function TitleScreen() {
                 World Tour
               </span>
             </div>
-            <p className="mt-5 max-w-lg text-base leading-relaxed text-chalk/75 sm:text-lg">
-              From high school JV to the Olympic final. Build a runner, pick your events, outkick rivals and turn
-              a 52-week calendar into a Hall of Fame career.
-            </p>
+            <p className="mt-4 max-w-md text-base text-chalk/70 sm:text-lg">Run from high school to the Olympic final.</p>
 
             <div className="mt-7 flex max-w-md flex-col gap-3">
               {hasActive && (
@@ -183,22 +175,10 @@ export function TitleScreen() {
               </div>
             </div>
 
-            {hasActive && (
-              <button
-                type="button"
-                className="mt-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-chalk/45 hover:text-chalk/80"
-                onClick={() => {
-                  toast('Export or import a save from Settings.', 'info');
-                  openModal('settings');
-                }}
-              >
-                <Icon name="download" className="h-3.5 w-3.5" /> Export / import save
-              </button>
-            )}
           </section>
 
           {/* 3D runner */}
-          <section className="relative h-[320px] sm:h-[430px] lg:h-[560px]">
+          <section className="relative order-first h-[300px] sm:h-[430px] lg:order-none lg:h-[560px]">
             <div className="absolute inset-0">
               <Canvas
                 dpr={[1, 1.8]}
@@ -208,37 +188,18 @@ export function TitleScreen() {
                 <HeroRunner />
               </Canvas>
             </div>
-            {/* corner stat cards */}
-            <div className="pointer-events-none absolute left-0 top-2 panel-sm glass px-3 py-2 animate-float-slow">
-              <div className="label text-[9px]">Events</div>
-              <div className="font-display text-2xl font-black leading-none">9</div>
-            </div>
-            <div className="pointer-events-none absolute right-0 bottom-24 panel-sm glass px-3 py-2 animate-float-slow [animation-delay:0.8s]">
-              <div className="label text-[9px]">Global Venues</div>
-              <div className="font-display text-2xl font-black leading-none text-cyan">12</div>
-            </div>
-            <div className="pointer-events-none absolute bottom-8 left-2 panel-sm glass px-3 py-2 animate-float-slow [animation-delay:1.6s]">
-              <div className="label text-[9px]">Career Ladder</div>
-              <div className="font-display text-2xl font-black leading-none text-lime">7 ranks</div>
-            </div>
           </section>
         </main>
 
         {/* bottom strip */}
-        <footer className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4 text-xs text-chalk/45">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-bold uppercase tracking-wider">
-            <span>400m → 10,000m</span>
-            <span>Steeplechase</span>
-            <span>Cross Country</span>
-            <span>Olympic Games</span>
-          </div>
+        <footer className="relative z-10 flex flex-wrap items-center justify-end gap-3 pt-4 text-xs text-chalk/45">
           <div className="flex items-center gap-3">
             {hasActive && (
               <span className="inline-flex items-center gap-1.5">
                 <Flag code={career!.profile.countryCode} className="h-3.5 w-5" /> {career!.profile.name}
               </span>
             )}
-            <span>Autosaves to this browser</span>
+            <span>Autosaves</span>
           </div>
         </footer>
       </div>

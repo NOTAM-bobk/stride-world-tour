@@ -484,7 +484,7 @@ export function CreationWizard() {
                             </span>
                             {active && <Icon name="check" className="h-4 w-4 text-lime" />}
                           </div>
-                          <p className="mt-1.5 text-xs leading-snug text-chalk/60">{f.blurb}</p>
+                          <p className="mt-1.5 hidden text-xs leading-snug text-chalk/60 sm:block">{f.blurb}</p>
                           <p className="mt-1.5 text-[11px] font-bold text-chalk/50">{f.bonus}</p>
                         </button>
                       );
@@ -510,15 +510,14 @@ export function CreationWizard() {
                           <span className={`block font-display text-base font-extrabold uppercase leading-none ${active ? 'text-gold' : ''}`}>
                             {c.name}
                           </span>
-                          <span className="mt-1 block text-[11px] leading-snug text-chalk/50">{c.blurb}</span>
+                          <span className="mt-1 hidden text-[11px] leading-snug text-chalk/50 sm:block">{c.blurb}</span>
                         </button>
                       );
                     })}
                   </div>
-                  <p className="mt-2 text-[11px] text-chalk/40">Watch the preview — your runner shows it off every few seconds.</p>
-                </div>
+                                  </div>
 
-                <div>
+                <div className="lg:hidden">
                   <div className="label mb-2">Starting attributes · {focusDef.name}</div>
                   <StatBars stats={stats} />
                 </div>
@@ -557,20 +556,7 @@ export function CreationWizard() {
                   </div>
                 </div>
 
-                <div>
-                  <div className="label mb-2">Starting attributes</div>
-                  <StatBars stats={stats} />
-                </div>
 
-                <div>
-                  <div className="label mb-1.5">Your first season</div>
-                  <ul className="flex flex-col gap-1.5 text-sm text-chalk/75">
-                    <li className="flex items-start gap-2"><Icon name="check" className="mt-0.5 h-4 w-4 shrink-0 text-lime" /> Start at <span className="font-bold">High School JV</span> in the Fall Cross Country season.</li>
-                    <li className="flex items-start gap-2"><Icon name="check" className="mt-0.5 h-4 w-4 shrink-0 text-lime" /> Race local meets, train, study and manage energy and strain across a 52-week calendar.</li>
-                    <li className="flex items-start gap-2"><Icon name="check" className="mt-0.5 h-4 w-4 shrink-0 text-lime" /> Earn rating to climb 7 ranks, win titles and chase Olympic gold.</li>
-                    <li className="flex items-start gap-2"><Icon name="check" className="mt-0.5 h-4 w-4 shrink-0 text-lime" /> A <span className="font-bold">rival</span> is already warming up. Beat them head to head.</li>
-                  </ul>
-                </div>
               </div>
             )}
 
@@ -599,7 +585,7 @@ export function CreationWizard() {
           {/* live preview */}
           <aside className="order-1 lg:order-2 lg:sticky lg:top-6 self-start">
             <div className="panel glass overflow-hidden">
-              <div className="relative h-56 sm:h-72 lg:h-80">
+              <div className="relative h-44 sm:h-72 lg:h-80">
                 <Canvas
                   dpr={[1, 1.8]}
                   gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
@@ -608,15 +594,14 @@ export function CreationWizard() {
                   <PreviewRunner profile={profile} />
                 </Canvas>
                 <div className="pointer-events-none absolute left-3 top-3">
-                  <div className="label text-[9px]">Live Preview</div>
-                  <div className="font-display text-2xl font-black uppercase leading-none">{profile.name || 'Your Runner'}</div>
+                                    <div className="font-display text-2xl font-black uppercase leading-none">{profile.name || 'Your Runner'}</div>
                 </div>
                 <div className="pointer-events-none absolute right-3 top-3 flex items-center gap-1.5">
                   <Flag code={profile.countryCode} className="h-4 w-6" />
                   <span className="chip bg-white/10 text-chalk/80">#{profile.bibNumber}</span>
                 </div>
               </div>
-              <div className="border-t border-white/10 p-3.5">
+              <div className="hidden border-t border-white/10 p-3.5 lg:block">
                 <div className="flex items-center justify-between mb-2">
                   <span className="label text-[9px]">Attributes</span>
                   <span className="text-[11px] font-bold" style={{ color: focusDef.color }}>{focusDef.name}</span>

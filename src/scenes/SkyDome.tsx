@@ -1,6 +1,8 @@
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
+import { useThree } from '@react-three/fiber';
 import type { RaceSetup } from '../types';
+import { photoMap, skyFor } from './photoTextures';
 
 export type LightingMode = RaceSetup['modeLighting'];
 
@@ -137,6 +139,41 @@ export function SkyDome({ preset }: { preset: LightingPreset }) {
   );
 }
 
+/** Photographic sky panorama; also feeds image-based lighting to PBR materials. */
+export function PhotoSky({ lighting }: { lighting: LightingMode }) {
+  const scene = useThree((st) => st.scene);
+  const tex = useMemo(() => {
+    const t = photoMap(skyFor(lighting));
+    if (t) {
+      t.wrapS = THREE.RepeatWrapping;
+      t.wrapT = THREE.ClampToEdgeWrapping;
+      t.mapping = THREE.EquirectangularReflectionMapping;
+    }
+    return t;
+  }, [lighting]);
+  const tint = lighting === 'TWILIGHT' ? '#C9BCF2' : '#FFFFFF';
+
+  useEffect(() => {
+    if (!tex) return;
+    const prev = scene.environment;
+    const prevI = scene.environmentIntensity;
+    scene.environment = tex;
+    scene.environmentIntensity = lighting === 'NIGHT' ? 0.35 : 0.55;
+    return () => {
+      scene.environment = prev;
+      scene.environmentIntensity = prevI;
+    };
+  }, [scene, tex, lighting]);
+
+  if (!tex) return null;
+  return (
+    <mesh renderOrder={-10} frustumCulled={false} scale={[-1, 1, 1]}>
+      <sphereGeometry args={[480, 48, 24]} />
+      <meshBasicMaterial map={tex} color={tint} side={THREE.BackSide} depthWrite={false} fog={false} toneMapped={false} />
+    </mesh>
+  );
+}
+
 export function SunDisc({ preset }: { preset: LightingPreset }) {
   const pos = useMemo(() => {
     const v = new THREE.Vector3(...preset.sunPos).normalize().multiplyScalar(430);
@@ -171,7 +208,8 @@ const CLOUD_SPOTS: { pos: [number, number, number]; scale: [number, number, numb
   { pos: [-210, 108, 60], scale: [32, 8, 15] },
 ];
 
-export function Clouds({ tint = '#FFFFFF' }: { tint?: string }) {
+export function Clouds({ tint = '#FFFFFF', show = false }: { tint?: string; show?: boolean }) {
+  if (!show) return null;
   return (
     <group>
       {CLOUD_SPOTS.map((c, i) => (
@@ -194,10 +232,9 @@ export function SceneLights({ lighting, shadowRadius = 110, showSky = true }: Sc
   const preset = LIGHTING_PRESETS[lighting];
   return (
     <>
-      {showSky && <SkyDome preset={preset} />}
-      {preset.showSun && <SunDisc preset={preset} />}
-      <hemisphereLight args={[preset.hemiSky, preset.hemiGround, preset.hemiIntensity]} />
-      <ambientLight intensity={0.22} color="#ffffff" />
+      {showSky && <PhotoSky lighting={lighting} />}
+      <hemisphereLight args={[preset.hemiSky, preset.hemiGround, preset.hemiIntensity * 0.7]} />
+      <ambientLight intensity={0.12} color="#ffffff" />
       <directionalLight
         position={preset.dirPos}
         intensity={preset.dirIntensity}

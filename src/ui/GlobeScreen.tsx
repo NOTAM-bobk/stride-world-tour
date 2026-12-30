@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { preloadPhotoTextures } from '../scenes/photoTextures';
 import type { Meet, RaceSetup } from '../types';
 import { VENUES, resolveVenue, pinColorForMeet, PIN_COLORS } from '../data/venues';
 import { COUNTRIES, COUNTRY_MAP } from '../data/countries';
@@ -86,6 +87,7 @@ function MeetListCard({ meet, venueName, venueCity, venueCode, selected, entryOk
 }
 
 export function GlobeScreen() {
+  useEffect(() => preloadPhotoTextures(), []);
   const career = useGameStore((s) => s.career);
   const navigate = useUiStore((s) => s.navigate);
   const openModal = useUiStore((s) => s.openModal);
@@ -281,7 +283,7 @@ export function GlobeScreen() {
         <div className="panel glass p-4">
           <div className="label text-cyan">World Tour</div>
           <div className="h-display text-2xl mt-1">Pick a destination</div>
-          <p className="mt-1.5 text-sm text-chalk/60">Select a glowing pin or a meet to see the event, weather and entry requirements.</p>
+          <p className="mt-1.5 text-sm text-chalk/60">Tap a glowing pin.</p>
         </div>
       );
     }
@@ -358,8 +360,7 @@ export function GlobeScreen() {
             <span className="chip bg-white/5 text-chalk/60">WR {formatTime(ev.wrSeconds)}</span>
             <span className="chip bg-white/5 text-chalk/60">NR {formatTime(ev.nrSeconds)}</span>
             <span className="chip bg-white/5 text-chalk/60">{ev.surfaceLabel}</span>
-            {meet.olympic && <span className="chip bg-gold/10 text-gold">Top 6 reaches the final</span>}
-            {meet.stage === 'FINAL' && <span className="chip bg-gold/10 text-gold">Medal on the line</span>}
+                        {meet.stage === 'FINAL' && <span className="chip bg-gold/10 text-gold">Medal on the line</span>}
           </div>
         )}
 
@@ -380,13 +381,9 @@ export function GlobeScreen() {
             </div>
           )}
           {entry.ok && meet.olympic && meet.stage === 'HEAT' && (
-            <p className="mt-2 text-[11px] text-chalk/45">Finish in the top 6 to unlock the Olympic medal final in the same week.</p>
+            <p className="mt-2 text-[11px] text-chalk/45">Top 6 reaches the final.</p>
           )}
-          {entry.ok && meet.stage !== 'FINAL' && (
-            <p className="mt-2 text-[11px] text-chalk/45">
-              Travel is paid when you finish the race. One meet per week — then train or advance the week.
-            </p>
-          )}
+
         </div>
       </div>
     );

@@ -1053,10 +1053,10 @@ export class RaceEngine {
     const countdownSub =
       this.phase === 'COUNTDOWN'
         ? this.countdownT < 1.05
-          ? 'Tap SURGE the instant the gun fires for a perfect start.'
+          ? 'Press PUSH right on GO for a fast start.'
           : this.countdownT < 1.85
-            ? 'Stay relaxed. React on GO.'
-            : 'Go go go!'
+            ? 'Get ready…'
+            : ''
         : '';
 
     // Live position

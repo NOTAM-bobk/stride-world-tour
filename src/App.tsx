@@ -41,7 +41,7 @@ function ToastHost() {
   const iconColor =
     toast.tone === 'gold' ? 'text-gold' : toast.tone === 'good' ? 'text-lime' : toast.tone === 'warn' ? 'text-berry' : 'text-cyan';
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-5 z-[70] flex justify-center px-4">
+    <div className="pointer-events-none fixed inset-x-0 top-16 z-[70] flex justify-center px-4 lg:top-auto lg:bottom-5">
       <div
         key={toast.id}
         role="status"

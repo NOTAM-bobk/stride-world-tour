@@ -11,12 +11,13 @@ Built with **React + Vite + TypeScript**, **Three.js** (React Three Fiber / drei
 - **Career mode** — 4-step creation wizard (identity, kit style, athlete focus, review with live 3D runner), then a 52-week calendar of races, 10 weekly training actions, energy, strain and injuries, GPA eligibility, coaches, sponsors, rivals and a live news ticker.
 - **3D World Tour globe** — drag, pinch and zoom an interactive Earth with pins for 12 venues across 20 countries. Pick a meet to see weather, travel, purse, entry requirements and rival presence.
 - **9 events on 4 surfaces** — 400 m, 800 m, 1500 m, 3000 m steeplechase, 5000 m, 10,000 m, plus cross country 5K / 8K / 10K, on outdoor track, indoor arenas, steeplechase (barriers + water pit) and cross-country trails.
-- **Arcade racing** — stamina management, cruise/surge/kick efforts, mid-race kick timing, drafting, best-line steering, steeplechase jumps, weather and altitude effects, AI fields, personal-best ghosts, photo finishes and celebrations.
+- **Arcade racing** — stamina management, cruise/push/ease/kick efforts, mid-race kick timing, drafting, best-line steering, steeplechase jumps, weather and altitude effects, AI fields, personal-best ghosts, photo finishes and celebrations.
 - **Progression** — 7 career ranks from High School JV to Olympic champion, promotions, championships, Olympic heats and medal finals, year-end reviews, aging, retirement and a Hall of Fame with a trophy room.
 - **Presentation** — procedural 3D athletes with kit/gear visuals, dynamic cameras (chase, first person, photo finish, celebration orbit), synthesized crowd and UI audio, an announcer with live captions, callouts, a minimap, a four-zone pace band (Easy / Cruise / Push / Redline), a jump timing ring and water-pit splash at steeplechase barriers, slipstream air ribbons while drafting, and a post-race podium with confetti for medal finishes.
 - **High-poly models** — athletes are built from smooth, high-segment lathes, capsules, spheres and tori (24–36 radial segments): sculpted torso, face (eyes, brows, nose, mouth, ears), six hairstyles (including ponytails, braids, curls and locs), shaped arms with hands, rolled-hem shorts, calf-hugging socks and sculpted running shoes with laces, side stripes and spikes. Geometry is merged per material and cached once, shared by every runner. Scenes use layered high-poly conifers, rounded broadleaf canopies, bush clumps, merged spectator silhouettes, capsule steeplechase rails with taped stripes and rounded water-pit rims.
 - **Layered materials** — every kit is built from stacked material layers generated on canvas and cached by colour: a colour print (side panels with piping, back sash, shoulder yoke, sleeve caps and cuffs, chest pinstripes, shorts side stripes and hem band, sock cuff and accent rings, shoe heel counter, eyestay, toe cap, side stripe and rand) over a bump relief (knit weave, breathable mesh holes, twill, ribbed knit, shoe mesh, hair strands and raised seams). Cloth uses physical fabric sheen and shoes add a clearcoat.
 - **Accessibility & comfort** — volume sliders, announcer / captions-only modes, camera default, head-bob and screen-shake toggles, colorblind-friendly line cues, three difficulty levels, keyboard and touch controls.
+- **Photographic environments** — photo-textured track, turf, trails, mud, crowds, skies, trees and mountains (`public/textures`).
 - **Saves** — autosave in `localStorage`, plus export / import to a JSON file.
 
 ---
@@ -73,20 +74,20 @@ The Worker name in `wrangler.jsonc` is `stride-world-tour`; rename it there if y
 
 | Action | Keyboard | Touch |
 | --- | --- | --- |
-| Steer left / right | `A` / `D` or `←` / `→` | ◀ ▶ pad |
-| Surge (hold) | `W` or `↑` | **SURGE** (hold) |
-| Tuck / draft | `S` or `↓` (also `E`) | **TUCK** (hold) |
-| Kick (one-shot) | `Shift`, `K` or `F` | **KICK** (tap) |
+| Steer left / right | `A` / `D` or `←` / `→` | slide the left thumb pad |
+| Push the pace (hold) | `W` or `↑` | **PUSH** (hold) |
+| Ease off / recover (hold) | `S` or `↓` (also `E`) | **EASE** (hold) |
+| Kick (one-shot) | `Shift`, `K` or `F` | **KICK** (tap when it glows) |
 | Jump | `Space` (steeplechase) or `J` | **JUMP** (tap) |
 | Kick (alternate) | `Space` on track & cross country | — |
-| Camera | `C` | camera button |
-| Ghosts | `G` | ghost button |
+| Camera | `C` | pause menu |
+| Ghosts | `G` | pause menu |
 | Pause | `Esc` or `P` | pause button |
 
 **Race tips**
 
-- Tap **SURGE** the instant the gun fires for a perfect start.
-- Cruising is cheap; surging burns energy; a red warning means you are about to blow up.
+- Press **PUSH** the instant the gun fires for a perfect start.
+- Cruising is cheap; pushing burns energy; easing off refills it; a red warning means you are about to blow up.
 - Sit behind a rival to **draft**, and hug the inside line for a **best-line** bonus.
 - The kick gauge fills during the race. Kick when it is **READY** for a finishing burst.
 - In the steeplechase, jump when the ring on the track turns gold (the prompt flips to **JUMP NOW!**) — missed barriers cost speed and energy, and the water pit throws up a splash.

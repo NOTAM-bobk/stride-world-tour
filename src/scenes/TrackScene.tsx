@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { ovalPoint, type Course, type TrackLayout } from '../race/course';
 import type { RaceSetup } from '../types';
-import { LIGHTING_PRESETS, SceneLights, Clouds } from './SkyDome';
+import { LIGHTING_PRESETS, SceneLights } from './SkyDome';
 import { infieldGeometry, ovalRibbon } from './trackGeometry';
 import { ChevronTrail } from './ChevronTrail';
 import { FinishArch } from './FinishArch';
@@ -66,6 +66,7 @@ function CrowdInstances({ layout, baseLat, tiers, tierDepth, rise, firstY, count
     </instancedMesh>
   );
 }
+import { photoMap, photoNormal, planarUV } from './photoTextures';
 
 /* ----------------------------- Steeplechase ----------------------------- */
 
@@ -212,8 +213,9 @@ export function TrackScene({ setup, course, chevronColor = '#C6F135' }: TrackSce
 
   const geos = useMemo(() => {
     const apron = ovalRibbon(layout, layout.width, 0.004, dims.outerLat > 0 ? layout.width + (indoor ? 2.2 : 3.4) : layout.width + 3.4, 0.004, 200);
-    const track = ovalRibbon(layout, 0, 0.012, layout.width, 0.012, 220);
-    const infield = infieldGeometry(layout);
+    planarUV(apron, 3);
+    const track = planarUV(ovalRibbon(layout, 0, 0.012, layout.width, 0.012, 220), 3);
+    const infield = planarUV(infieldGeometry(layout), 5);
     const laneLines: THREE.BufferGeometry[] = [];
     for (let k = 0; k <= layout.lanes; k++) {
       const lat = k * layout.laneWidth;
@@ -272,9 +274,27 @@ export function TrackScene({ setup, course, chevronColor = '#C6F135' }: TrackSce
   const standEdgeZ = layout.centerRadius + dims.outerLat;
   const topY = dims.firstY + dims.tiers * dims.rise;
 
-  const trackColor = indoor ? '#2E63C8' : '#DE5A36';
-  const apronColor = indoor ? '#234E9E' : '#B8422A';
-  const infieldColor = indoor ? '#173352' : '#2F925C';
+  const trackColor = indoor ? '#5A86E0' : '#FFFFFF';
+  const apronColor = indoor ? '#4469B8' : '#C9A090';
+  const infieldColor = indoor ? '#2C4F7A' : '#FFFFFF';
+
+  const tex = useMemo(
+    () => ({
+      track: photoMap(indoor ? 'track_grey' : 'track'),
+      trackN: photoNormal('track'),
+      turf: photoMap('turf'),
+      turfN: photoNormal('turf'),
+      ground: photoMap('meadow', 40),
+      groundN: photoNormal('meadow', 40),
+    }),
+    [indoor],
+  );
+  useEffect(
+    () => () => {
+      Object.values(tex).forEach((t) => t?.dispose());
+    },
+    [tex],
+  );
   const laneColor = indoor ? '#EAF3FF' : '#F8F4E8';
 
   const floodTowers: [number, number, number][] = [
@@ -287,22 +307,25 @@ export function TrackScene({ setup, course, chevronColor = '#C6F135' }: TrackSce
   return (
     <group>
       <SceneLights lighting={lighting} shadowRadius={indoor ? 80 : 112} />
-      {!indoor && <Clouds tint={lighting === 'DUSK' ? '#FFD9C2' : lighting === 'TWILIGHT' ? '#D9C8F5' : '#FFFFFF'} />}
       {!indoor && <fog attach="fog" args={[preset.fogColor, 150, 430]} />}
       <color attach="background" args={[indoor ? '#060D1B' : preset.top]} />
 
       {/* Outer ground */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.06, 0]} receiveShadow>
         <planeGeometry args={[460, 460]} />
-        <meshStandardMaterial color={indoor ? '#0B1526' : '#2A6F4B'} roughness={1} />
+        {indoor ? (
+          <meshStandardMaterial color="#0B1526" roughness={1} />
+        ) : (
+          <meshStandardMaterial map={tex.ground} normalMap={tex.groundN} color="#C8D8B8" roughness={1} />
+        )}
       </mesh>
 
       {/* Track surface */}
       <mesh geometry={geos.track} receiveShadow>
-        <meshStandardMaterial color={trackColor} roughness={0.92} />
+        <meshStandardMaterial map={tex.track} normalMap={tex.trackN} normalScale={new THREE.Vector2(0.8, 0.8)} color={trackColor} roughness={0.9} />
       </mesh>
       <mesh geometry={geos.apron} receiveShadow>
-        <meshStandardMaterial color={apronColor} roughness={0.95} />
+        <meshStandardMaterial map={tex.track} normalMap={tex.trackN} color={apronColor} roughness={0.95} />
       </mesh>
 
       {/* Lane lines */}
@@ -314,7 +337,11 @@ export function TrackScene({ setup, course, chevronColor = '#C6F135' }: TrackSce
 
       {/* Infield */}
       <mesh geometry={geos.infield} position={[0, 0.002, 0]} receiveShadow>
-        <meshStandardMaterial color={infieldColor} roughness={0.96} />
+        {indoor ? (
+          <meshStandardMaterial map={tex.track} color={infieldColor} roughness={0.9} />
+        ) : (
+          <meshStandardMaterial map={tex.turf} normalMap={tex.turfN} color={infieldColor} roughness={0.96} />
+        )}
       </mesh>
 
       {/* Pitch markings */}

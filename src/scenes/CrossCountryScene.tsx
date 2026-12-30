@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { xcHeightAt, type Course } from '../race/course';
 import type { RaceSetup } from '../types';
-import { LIGHTING_PRESETS, SceneLights, Clouds } from './SkyDome';
+import { LIGHTING_PRESETS, SceneLights } from './SkyDome';
+import { photoMap, photoNormal, planarUV } from './photoTextures';
 import { ChevronTrail } from './ChevronTrail';
 import { FinishArch } from './FinishArch';
 import { mulberry32 } from '../utils/hash';
@@ -51,9 +52,9 @@ function Terrain() {
     g.rotateX(-Math.PI / 2);
     const pos = g.attributes.position as THREE.BufferAttribute;
     const colors = new Float32Array(pos.count * 3);
-    const cA = new THREE.Color('#2C744C');
-    const cB = new THREE.Color('#59A967');
-    const cC = new THREE.Color('#88AE5F');
+    const cA = new THREE.Color('#B9C9A8');
+    const cB = new THREE.Color('#E6EFD9');
+    const cC = new THREE.Color('#F2EBC8');
     const tmp = new THREE.Color();
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i);
@@ -77,11 +78,20 @@ function Terrain() {
     return g;
   }, []);
 
-  useEffect(() => () => geo.dispose(), [geo]);
+  const map = useMemo(() => photoMap('meadow', 40, 33), []);
+  const nrm = useMemo(() => photoNormal('meadow', 40, 33), []);
+  useEffect(
+    () => () => {
+      geo.dispose();
+      map?.dispose();
+      nrm?.dispose();
+    },
+    [geo, map, nrm],
+  );
 
   return (
     <mesh geometry={geo} receiveShadow>
-      <meshStandardMaterial vertexColors roughness={1} />
+      <meshStandardMaterial map={map} normalMap={nrm} vertexColors roughness={1} />
     </mesh>
   );
 }
@@ -270,33 +280,18 @@ function Forest({ course }: { course: Course }) {
   );
 }
 
-function Mountains() {
-  const peaks = useMemo(() => {
-    const rng = mulberry32(31337);
-    const out: { x: number; z: number; h: number; r: number; color: string }[] = [];
-    const colors = ['#3F6C7C', '#4B7E86', '#35606F', '#557F8C', '#2F566A'];
-    for (let i = 0; i < 18; i++) {
-      const angle = (i / 18) * Math.PI * 2 + rng() * 0.2;
-      const dist = 235 + rng() * 50;
-      out.push({
-        x: Math.cos(angle) * dist,
-        z: Math.sin(angle) * dist,
-        h: 46 + rng() * 54,
-        r: 46 + rng() * 34,
-        color: colors[Math.floor(rng() * colors.length)],
-      });
-    }
-    return out;
+function Mountains({ tint }: { tint: string }) {
+  const tex = useMemo(() => {
+    const t = photoMap('mountains', 3, 1);
+    if (t) t.wrapT = THREE.ClampToEdgeWrapping;
+    return t;
   }, []);
+  useEffect(() => () => tex?.dispose(), [tex]);
   return (
-    <group>
-      {peaks.map((p, i) => (
-        <mesh key={i} position={[p.x, p.h / 2 - 6, p.z]}>
-          <coneGeometry args={[p.r, p.h, 12, 3]} />
-          <meshStandardMaterial color={p.color} roughness={1} flatShading />
-        </mesh>
-      ))}
-    </group>
+    <mesh position={[0, 26, 0]} renderOrder={-5}>
+      <cylinderGeometry args={[262, 262, 92, 72, 1, true]} />
+      <meshBasicMaterial map={tex} color={tint} transparent alphaTest={0.08} side={THREE.BackSide} fog={false} depthWrite={false} />
+    </mesh>
   );
 }
 
@@ -341,10 +336,10 @@ export function CrossCountryScene({ setup, course, chevronColor = '#C6F135' }: C
   const ribbons = useMemo(() => {
     const centerLine = course.poseAt(0, 0);
     const startRot = Math.atan2(centerLine.tx, centerLine.tz);
-    const edgeA = ribbonBetween(course, 0, loop, -3.15, 3.15, 300, 0.045);
-    const path = ribbonBetween(course, 0, loop, -2.72, 2.72, 300, 0.085);
+    const edgeA = planarUV(ribbonBetween(course, 0, loop, -3.15, 3.15, 300, 0.045), 3);
+    const path = planarUV(ribbonBetween(course, 0, loop, -2.72, 2.72, 300, 0.085), 3);
     const startLine = ribbonBetween(course, loop - 0.35, loop + 0.35, -2.6, 2.6, 2, 0.125);
-    const mud = MUD_PATCHES.map(([a, b]) => ribbonBetween(course, a * loop, b * loop, -2.5, 2.5, 26, 0.115));
+    const mud = MUD_PATCHES.map(([a, b]) => planarUV(ribbonBetween(course, a * loop, b * loop, -2.5, 2.5, 26, 0.115), 2.5));
     return { edgeA, path, startLine, mud, centerLine, startRot };
   }, [course, loop]);
 
@@ -357,29 +352,34 @@ export function CrossCountryScene({ setup, course, chevronColor = '#C6F135' }: C
     };
   }, [ribbons]);
 
+  const pathTex = useMemo(
+    () => ({ dirt: photoMap('dirt'), dirtN: photoNormal('dirt'), mud: photoMap('mud'), mudN: photoNormal('mud') }),
+    [],
+  );
+  useEffect(() => () => Object.values(pathTex).forEach((t) => t?.dispose()), [pathTex]);
+
   const archPos: [number, number, number] = [ribbons.centerLine.x, ribbons.centerLine.y, ribbons.centerLine.z];
 
   return (
     <group>
       <SceneLights lighting={lighting} shadowRadius={135} />
-      <Clouds tint={lighting === 'DUSK' ? '#FFD9C2' : '#FFFFFF'} />
       <fog attach="fog" args={[preset.fogColor, 75, 300]} />
       <color attach="background" args={[preset.horizon]} />
 
       <Terrain />
-      <Mountains />
+      <Mountains tint={lighting === 'DUSK' ? '#E0B0A0' : lighting === 'TWILIGHT' ? '#B8A8D8' : '#E6EEF4'} />
       <Forest course={course} />
 
       {/* Path base, border and surface */}
       <mesh geometry={ribbons.edgeA} receiveShadow>
-        <meshStandardMaterial color="#7E5E3B" roughness={1} />
+        <meshStandardMaterial map={pathTex.dirt} normalMap={pathTex.dirtN} color="#8A7460" roughness={1} />
       </mesh>
       <mesh geometry={ribbons.path} receiveShadow>
-        <meshStandardMaterial color="#CBA26C" roughness={0.95} />
+        <meshStandardMaterial map={pathTex.dirt} normalMap={pathTex.dirtN} roughness={0.95} />
       </mesh>
       {ribbons.mud.map((g, i) => (
         <mesh key={i} geometry={g} receiveShadow>
-          <meshStandardMaterial color="#5C3B24" roughness={0.65} metalness={0.05} />
+          <meshStandardMaterial map={pathTex.mud} normalMap={pathTex.mudN} roughness={0.45} metalness={0.05} />
         </mesh>
       ))}
       <mesh geometry={ribbons.startLine}>

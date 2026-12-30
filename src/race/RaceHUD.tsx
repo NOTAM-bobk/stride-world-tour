@@ -151,6 +151,21 @@ function effortChip(effort: HudSnapshot['effort']): string {
   }
 }
 
+function effortLabel(effort: HudSnapshot['effort']): string {
+  switch (effort) {
+    case 'TUCK':
+      return 'Recovering';
+    case 'SURGE':
+      return 'Pushing';
+    case 'KICK':
+      return 'Kicking';
+    case 'BONK':
+      return 'Out of energy';
+    default:
+      return 'Cruising';
+  }
+}
+
 function posColor(pos: number): string {
   if (pos === 1) return 'text-gold';
   if (pos === 2) return 'text-chalk';
@@ -160,9 +175,9 @@ function posColor(pos: number): string {
 
 /** Arcade pace band zones: Easy (Recover), Cruise (Efficient), Push (Drain), Redline (Lactic Burn). */
 const PACE_BANDS: { id: HudSnapshot['paceZone']; label: string; role: string; hint: string; bar: string; text: string }[] = [
-  { id: 'EASY', label: 'Easy', role: 'Recover', hint: 'Tuck behind the pack: energy comes back.', bar: 'bg-cyan', text: 'text-cyan' },
+  { id: 'EASY', label: 'Easy', role: 'Recover', hint: 'Hold EASE: energy comes back.', bar: 'bg-cyan', text: 'text-cyan' },
   { id: 'CRUISE', label: 'Cruise', role: 'Efficient', hint: 'Steady pace: energy holds and the kick gauge charges.', bar: 'bg-lime', text: 'text-lime' },
-  { id: 'PUSH', label: 'Push', role: 'Drain', hint: 'Surge or kick: faster, but energy drains much quicker.', bar: 'bg-gold', text: 'text-gold' },
+  { id: 'PUSH', label: 'Push', role: 'Drain', hint: 'Hold PUSH or KICK: faster, but energy drains quicker.', bar: 'bg-gold', text: 'text-gold' },
   { id: 'REDLINE', label: 'Redline', role: 'Lactic Burn', hint: 'Energy is almost empty: ease off or you will bonk.', bar: 'bg-flame-400', text: 'text-flame-400' },
 ];
 
@@ -211,7 +226,7 @@ export function RaceHUD({ setup, ghostLabel, onPause, onToggleCamera, onCycleGho
       )}
 
       {/* Top-left: event info */}
-      <div className="absolute left-3 top-3 sm:left-5 sm:top-5 flex flex-col gap-2 max-w-[44vw] lg:max-w-none">
+      <div className="hidden sm:flex absolute left-5 top-5 flex-col gap-2 max-w-[44vw] lg:max-w-none">
         <div className="panel-sm glass px-3 sm:px-3.5 py-2 sm:py-2.5 flex items-center gap-2.5">
           <span className="hidden shrink-0 sm:block">
             <Flag code={setup.playerCountryCode} className="h-5 w-8" />
@@ -227,12 +242,12 @@ export function RaceHUD({ setup, ghostLabel, onPause, onToggleCamera, onCycleGho
           </div>
         </div>
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="chip bg-white/10 text-chalk/85 backdrop-blur-sm">
+          <span className="hidden lg:inline-flex chip bg-white/10 text-chalk/85 backdrop-blur-sm">
             <Icon name={weatherIcon(setup.weather.kind)} className="h-3.5 w-3.5" />
             {setup.weather.tempC}°C
             <span className="hidden sm:inline">· {setup.weather.label}</span>
           </span>
-          <span className="hidden sm:inline-flex chip bg-white/10 text-chalk/70 backdrop-blur-sm">
+          <span className="hidden lg:inline-flex chip bg-white/10 text-chalk/70 backdrop-blur-sm">
             <Icon name="wind" className="h-3.5 w-3.5" /> {setup.weather.windKph} km/h {setup.weather.wind !== 'CALM' ? setup.weather.wind.toLowerCase() : ''}
           </span>
           {multiLap && (
@@ -272,6 +287,18 @@ export function RaceHUD({ setup, ghostLabel, onPause, onToggleCamera, onCycleGho
               <div className="label text-[7px] sm:text-[9px]">TIME</div>
               <div className="font-display text-lg sm:text-4xl font-black leading-none num">{formatTime(hud.elapsed)}</div>
             </div>
+            {multiLap && (
+              <>
+                <div className="sm:hidden h-5 w-px bg-white/15" />
+                <div className="sm:hidden text-center">
+                  <div className="label text-[7px]">LAP</div>
+                  <div className="font-display text-lg font-black leading-none num text-cyan">
+                    {hud.lap}
+                    <span className="text-xs text-chalk/45">/{hud.totalLaps}</span>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -281,7 +308,7 @@ export function RaceHUD({ setup, ghostLabel, onPause, onToggleCamera, onCycleGho
         <button
           type="button"
           onClick={onPause}
-          className="h-9 w-9 sm:h-10 sm:w-10 grid place-items-center bg-ink-850/90 border border-white/15 clip-btn hover:bg-white/10"
+          className="h-11 w-11 sm:h-10 sm:w-10 grid place-items-center bg-ink-850/90 border border-white/15 clip-btn hover:bg-white/10"
           aria-label="Pause race"
           title="Pause (Esc)"
         >
@@ -290,7 +317,7 @@ export function RaceHUD({ setup, ghostLabel, onPause, onToggleCamera, onCycleGho
         <button
           type="button"
           onClick={onToggleCamera}
-          className="h-9 w-9 sm:h-10 sm:w-10 grid place-items-center bg-ink-850/90 border border-white/15 clip-btn hover:bg-white/10"
+          className="hidden lg:grid h-10 w-10 place-items-center bg-ink-850/90 border border-white/15 clip-btn hover:bg-white/10"
           aria-label="Toggle camera"
           title={`Camera: ${hud.cameraMode === 'THIRD_PERSON' ? 'Chase' : 'First person'} (C)`}
         >
@@ -304,7 +331,7 @@ export function RaceHUD({ setup, ghostLabel, onPause, onToggleCamera, onCycleGho
         <button
           type="button"
           onClick={onCycleGhosts}
-          className="h-9 w-9 sm:h-10 sm:w-10 grid place-items-center bg-ink-850/90 border border-white/15 clip-btn hover:bg-white/10"
+          className="hidden lg:grid h-10 w-10 place-items-center bg-ink-850/90 border border-white/15 clip-btn hover:bg-white/10"
           aria-label="Cycle ghosts"
           title={`Ghosts: ${ghostLabel} (G)`}
         >
@@ -318,7 +345,7 @@ export function RaceHUD({ setup, ghostLabel, onPause, onToggleCamera, onCycleGho
       </div>
 
       {/* Callouts */}
-      <div className="absolute left-1/2 top-[17%] sm:top-[19%] -translate-x-1/2 flex flex-col items-center gap-1 w-full px-4">
+      <div className="absolute left-1/2 top-[24%] sm:top-[22%] -translate-x-1/2 flex flex-col items-center gap-1 w-full px-4">
         {callouts.map((c) => (
           <div
             key={c.id}
@@ -335,7 +362,7 @@ export function RaceHUD({ setup, ghostLabel, onPause, onToggleCamera, onCycleGho
           <div className="absolute inset-0 bg-ink-950/20" />
           <div key={hud.countdownLabel} className="relative animate-pop-in">
             <div className="label text-cyan tracking-[0.3em] mb-2">
-              {setup.event.name} · {setup.event.surfaceLabel}
+              {setup.event.name}
             </div>
             <div
               className={`font-display font-black uppercase leading-[0.85] text-shadow-hero ${
@@ -350,9 +377,9 @@ export function RaceHUD({ setup, ghostLabel, onPause, onToggleCamera, onCycleGho
           </div>
           {setup.rival && (
             <div className="relative mt-6 panel-sm glass px-4 py-2.5 text-sm max-w-md">
-              <span className="text-gold font-extrabold tracking-wider">RIVAL WATCH</span>
-              <span className="text-chalk/75"> — {setup.rival.name} ({setup.rival.countryCode}) is in this field</span>
-              {rivalBanter && <div className="mt-1 text-xs italic leading-snug text-chalk/60">“{rivalBanter}”</div>}
+              <span className="text-gold font-extrabold tracking-wider">RIVAL</span>
+              <span className="text-chalk/75"> — {setup.rival.name} ({setup.rival.countryCode})</span>
+              {rivalBanter && <div className="hidden sm:block mt-1 text-xs italic leading-snug text-chalk/60">“{rivalBanter}”</div>}
             </div>
           )}
         </div>
@@ -362,7 +389,7 @@ export function RaceHUD({ setup, ghostLabel, onPause, onToggleCamera, onCycleGho
       {hud.startReactionHint && (
         <div className="absolute left-1/2 top-[54%] -translate-x-1/2 animate-pop-in">
           <div className="px-5 py-2 bg-lime text-ink-900 font-display text-2xl sm:text-3xl font-black uppercase italic tracking-wide clip-corner shadow-[0_6px_0_0_#78951a]">
-            TAP SURGE!
+            PUSH!
           </div>
         </div>
       )}
@@ -379,76 +406,52 @@ export function RaceHUD({ setup, ghostLabel, onPause, onToggleCamera, onCycleGho
               {jumpWindow ? 'JUMP NOW!' : `BARRIER IN ${Math.ceil(barrierDist)} m`}
             </div>
             <div className={`text-[10px] sm:text-[11px] font-bold uppercase tracking-wider ${jumpWindow ? 'text-ink-900/70' : 'text-chalk/60'}`}>
-              {jumpWindow ? 'Tap JUMP / SPACE' : 'Get ready to jump'}
+              {jumpWindow ? 'Tap JUMP' : 'Get ready'}
             </div>
           </div>
         </div>
       )}
 
-      {/* Gauges */}
-      <div className="absolute left-3 lg:left-5 bottom-[10.75rem] lg:bottom-5">
-        <div className="panel-sm glass px-3.5 py-3 w-[15rem] sm:w-[17rem]">
-          <div className="flex items-center justify-between mb-1">
-            <span className="label flex items-center gap-1.5">
-              <Icon name="heart" className="h-3.5 w-3.5 text-flame" /> Energy
-            </span>
-            <span className={`font-display text-lg font-extrabold leading-none num ${redline ? 'text-flame-400' : 'text-chalk'}`}>
-              {Math.round(hud.energy)}%
-            </span>
-          </div>
-          <div className="meter h-3.5">
-            <span style={{ width: `${Math.max(0, Math.min(100, hud.energy))}%` }} className={energyClass} />
-          </div>
-
-          <div className="flex items-center justify-between mt-2.5 mb-1">
-            <span className="label flex items-center gap-1.5">
-              <Icon name="bolt" className="h-3.5 w-3.5 text-gold" /> Kick
-            </span>
-            <span className={`font-display text-base font-extrabold leading-none ${kickReady ? 'text-gold' : 'text-chalk/45'}`}>
-              {kicking ? 'KICKING!' : kickReady ? 'READY' : 'CHARGING'}
-            </span>
-          </div>
-          <div className="meter h-2.5">
-            <span style={{ width: `${Math.max(0, Math.min(100, hud.kickGauge))}%` }} className={kickClass} />
-            <span className="absolute inset-y-0 w-[2px] bg-white/70" style={{ left: `${KICK_MIN_GAUGE}%` }} />
-          </div>
-
-          {/* Pace band: Easy (Recover) / Cruise (Efficient) / Push (Drain) / Redline (Lactic Burn) */}
-          <div className="mt-2.5">
-            <div className="flex items-center justify-between gap-2 mb-1">
-              <span className="label text-[9px]">Pace Band</span>
-              <span className={`text-[10px] font-black uppercase tracking-wider truncate ${pace.text}`}>
-                {pace.label} · {pace.role}
-              </span>
+      {/* Gauges — under the clock on phones, bottom-left on desktop */}
+      <div className="absolute left-1/2 -translate-x-1/2 top-[4.1rem] sm:top-[5.6rem] lg:top-auto lg:left-5 lg:translate-x-0 lg:bottom-5">
+        <div className="panel-sm glass px-3 py-2 w-[min(15rem,62vw)] lg:w-[17rem]">
+          <div className="flex items-center gap-2">
+            <Icon name="heart" className="h-3.5 w-3.5 shrink-0 text-flame" />
+            <div className="meter h-3 flex-1">
+              <span style={{ width: `${Math.max(0, Math.min(100, hud.energy))}%` }} className={energyClass} />
             </div>
-            <div className="flex items-end gap-1 h-2.5" role="img" aria-label={`Pace band: ${pace.label} (${pace.role}). ${pace.hint}`}>
+            <span className={`w-9 text-right font-display text-sm font-extrabold leading-none num ${redline ? 'text-flame-400' : 'text-chalk'}`}>
+              {Math.round(hud.energy)}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 mt-1.5">
+            <Icon name="bolt" className={`h-3.5 w-3.5 shrink-0 ${kickReady ? 'text-gold' : 'text-chalk/40'}`} />
+            <div className="meter h-2 flex-1">
+              <span style={{ width: `${Math.max(0, Math.min(100, hud.kickGauge))}%` }} className={kickClass} />
+              <span className="absolute inset-y-0 w-[2px] bg-white/70" style={{ left: `${KICK_MIN_GAUGE}%` }} />
+            </div>
+            <span className={`w-9 text-right text-[10px] font-black uppercase leading-none ${kickReady ? 'text-gold' : 'text-chalk/40'}`}>
+              {kicking ? 'GO!' : kickReady ? 'KICK' : ''}
+            </span>
+          </div>
+          {/* Pace band: one bar per zone, active zone lit */}
+          <div className="flex items-center gap-2 mt-1.5" role="img" aria-label={`Pace: ${pace.label}. ${pace.hint}`}>
+            <span className={`w-[3.4rem] shrink-0 text-[9px] font-black uppercase tracking-wider truncate ${pace.text}`}>{pace.label}</span>
+            <div className="flex flex-1 items-end gap-1 h-2">
               {PACE_BANDS.map((z) => (
                 <span
                   key={z.id}
-                  className={`flex-1 rounded-sm transition-all duration-150 ${
-                    z.id === hud.paceZone ? `${z.bar} h-2.5 shadow-[0_0_10px_rgba(255,255,255,0.4)]` : 'h-1.5 bg-white/10'
-                  }`}
+                  className={`flex-1 rounded-sm transition-all duration-150 ${z.id === hud.paceZone ? `${z.bar} h-2` : 'h-1 bg-white/10'}`}
                 />
               ))}
             </div>
-            <div className="grid grid-cols-4 gap-1 mt-0.5 text-center text-[8px] font-bold uppercase tracking-wide">
-              {PACE_BANDS.map((z) => (
-                <span key={z.id} className={z.id === hud.paceZone ? z.text : 'text-chalk/35'}>
-                  {z.label}
-                </span>
-              ))}
+          </div>
+          {(hud.effort === 'BONK' || hud.drafting) && (
+            <div className="flex items-center gap-1.5 mt-1.5">
+              {hud.effort === 'BONK' && <span className={`chip ${effortChip(hud.effort)}`}>{effortLabel(hud.effort)}</span>}
+              {hud.drafting && <span className="chip bg-cyan/20 text-cyan">DRAFTING</span>}
             </div>
-            <div className="mt-0.5 text-[9px] leading-tight text-chalk/50">{pace.hint}</div>
-          </div>
-
-          <div className="flex items-center gap-1.5 mt-2.5 flex-wrap">
-            <span className={`chip ${effortChip(hud.effort)}`}>{hud.effort}</span>
-            {hud.drafting && <span className="chip bg-cyan/20 text-cyan">DRAFTING</span>}
-            {hud.bestLine && <span className="chip bg-lime/20 text-lime">BEST LINE</span>}
-            <span className="chip bg-white/10 text-chalk/75 ml-auto num">
-              <Icon name="trend" className="h-3 w-3" /> {Math.round(hud.speedKph)} km/h
-            </span>
-          </div>
+          )}
         </div>
       </div>
 
@@ -478,10 +481,10 @@ export function RaceHUD({ setup, ghostLabel, onPause, onToggleCamera, onCycleGho
 
       {/* Announcer caption */}
       {caption && (
-        <div key={caption.id} className="absolute left-1/2 bottom-[23.25rem] lg:bottom-[4.9rem] -translate-x-1/2 w-[92vw] max-w-[26rem] xl:max-w-xl animate-rise-in">
+        <div key={caption.id} className="hidden lg:block absolute left-1/2 lg:bottom-[4.9rem] -translate-x-1/2 w-[92vw] max-w-[26rem] xl:max-w-xl animate-rise-in">
           <div className="panel-sm glass border-l-4 border-l-gold px-4 py-2 flex items-start gap-2.5">
-            <span className="chip bg-gold text-ink-900 mt-0.5 shrink-0">LIVE</span>
-            <p className="text-sm sm:text-base font-semibold leading-snug text-chalk">{caption.text}</p>
+            <span className="hidden sm:inline-flex chip bg-gold text-ink-900 mt-0.5 shrink-0">LIVE</span>
+            <p className="text-xs sm:text-base font-semibold leading-snug text-chalk">{caption.text}</p>
           </div>
         </div>
       )}
@@ -494,11 +497,11 @@ export function RaceHUD({ setup, ghostLabel, onPause, onToggleCamera, onCycleGho
         </span>
         <span>
           <kbd className="kbd">W</kbd>
-          <kbd className="kbd">↑</kbd> hold surge
+          <kbd className="kbd">↑</kbd> hold push
         </span>
         <span>
           <kbd className="kbd">S</kbd>
-          <kbd className="kbd">↓</kbd> tuck
+          <kbd className="kbd">↓</kbd> ease
         </span>
         <span>
           <kbd className="kbd">Shift</kbd>

@@ -155,49 +155,62 @@ export function CareerHub() {
             </span>
           </button>
 
-          <nav className="ml-auto flex items-center gap-1.5 sm:gap-2">
+          <div className="ml-auto flex items-center gap-1.5 lg:hidden">
+            <span className="chip bg-white/10 text-chalk/80 num">{formatMoney(career.money)}</span>
+            <button type="button" className="btn-ghost !px-2.5 !py-2 !text-xs" onClick={() => openModal('settings')} aria-label="Settings">
+              <Icon name="settings" className="h-4 w-4" />
+            </button>
+          </div>
+          <nav className="ml-auto hidden items-center gap-2 lg:flex">
             <button type="button" className="btn-lime !px-3.5 !py-2 !text-xs" onClick={() => navigate('globe')}>
               <Icon name="globe" className="h-4 w-4" /> Race
             </button>
             <button type="button" className="btn-ghost !px-3 !py-2 !text-xs" onClick={() => openModal('upgrades')}>
-              <Icon name="bolt" className="h-4 w-4" /> <span className="hidden sm:inline">Train</span>
+              <Icon name="bolt" className="h-4 w-4" /> Train
             </button>
             <button type="button" className="btn-ghost !px-3 !py-2 !text-xs" onClick={() => openModal('team')}>
-              <Icon name="users" className="h-4 w-4" /> <span className="hidden sm:inline">Team</span>
+              <Icon name="users" className="h-4 w-4" /> Team
             </button>
             <button type="button" className="btn-ghost !px-3 !py-2 !text-xs" onClick={() => navigate('hall')}>
-              <Icon name="trophy" className="h-4 w-4" /> <span className="hidden sm:inline">Hall</span>
+              <Icon name="trophy" className="h-4 w-4" /> Hall
             </button>
             <button type="button" className="btn-ghost !px-3 !py-2 !text-xs" onClick={() => openModal('settings')} aria-label="Settings">
               <Icon name="settings" className="h-4 w-4" />
             </button>
           </nav>
         </div>
-        {/* news ticker */}
-        <div className="overflow-hidden border-t border-white/10 bg-ink-900/80 py-1.5">
-          <div className="flex w-max animate-ticker gap-8 pr-8 hover:[animation-play-state:paused]">
-            {[0, 1].map((dup) => (
-              <div key={dup} className="flex shrink-0 items-center gap-8" aria-hidden={dup === 1}>
-                {career.news.slice(0, 8).map((n) => (
-                  <span key={n.id} className="flex items-center gap-2 text-xs font-semibold text-chalk/70 whitespace-nowrap">
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        n.tone === 'gold' ? 'bg-gold' : n.tone === 'good' ? 'bg-lime' : n.tone === 'warn' ? 'bg-flame' : 'bg-cyan'
-                      }`}
-                    />
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-chalk/35 num">
-                      Y{n.year} W{n.week}
-                    </span>
-                    {n.text}
-                  </span>
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
       </header>
 
-      <main className="relative mx-auto grid max-w-7xl gap-4 px-4 py-5 sm:px-6 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[318px_minmax(0,1fr)_318px] xl:gap-5">
+      {/* Mobile tab bar */}
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-ink-950/95 backdrop-blur lg:hidden safe-bottom" aria-label="Main">
+        <div className="mx-auto grid max-w-md grid-cols-5">
+          {(
+            [
+              { label: 'Home', icon: 'flag', onClick: () => window.scrollTo({ top: 0, behavior: 'smooth' }), active: true },
+              { label: 'Race', icon: 'globe', onClick: () => navigate('globe'), primary: true },
+              { label: 'Train', icon: 'bolt', onClick: () => openModal('upgrades') },
+              { label: 'Team', icon: 'users', onClick: () => openModal('team') },
+              { label: 'Hall', icon: 'trophy', onClick: () => navigate('hall') },
+            ] as { label: string; icon: IconName; onClick: () => void; active?: boolean; primary?: boolean }[]
+          ).map((t) => (
+            <button
+              key={t.label}
+              type="button"
+              onClick={t.onClick}
+              className={`flex flex-col items-center gap-1 py-2.5 text-[10px] font-bold uppercase tracking-wider ${
+                t.primary ? 'text-lime' : t.active ? 'text-chalk' : 'text-chalk/55'
+              }`}
+            >
+              <span className={`grid h-8 w-8 place-items-center rounded-full ${t.primary ? 'bg-lime text-ink-900' : ''}`}>
+                <Icon name={t.icon} className="h-5 w-5" />
+              </span>
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </nav>
+
+      <main className="relative mx-auto grid max-w-7xl gap-4 px-4 pt-5 pb-28 sm:px-6 lg:pb-5 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[318px_minmax(0,1fr)_318px] xl:gap-5">
         {/* LEFT COLUMN */}
         <div className="flex flex-col gap-4">
           {/* Athlete card */}
@@ -301,8 +314,7 @@ export function CareerHub() {
               </div>
               <span className="font-display text-2xl font-black text-chalk/30 num">{rank.index + 1}/7</span>
             </div>
-            <p className="mt-1.5 text-xs leading-relaxed text-chalk/55">{rank.blurb}</p>
-
+            
             <div className="mt-3 flex flex-col gap-1.5">
               {promo.checks.map((c) => (
                 <div
@@ -345,7 +357,7 @@ export function CareerHub() {
         </div>
 
         {/* CENTER COLUMN */}
-        <div className="flex min-w-0 flex-col gap-4">
+        <div className="order-first flex min-w-0 flex-col gap-4 lg:order-none">
           {/* Week overview */}
           <section className="panel overflow-hidden">
             <div className="relative p-4 sm:p-5" style={{ background: `linear-gradient(120deg, ${seasonMeta.color}26, transparent 60%)` }}>
@@ -389,7 +401,7 @@ export function CareerHub() {
                       {EVENTS[pendingFinal.eventId].name} · Olympic Games
                     </div>
                     <p className="mt-1 text-xs text-chalk/65">
-                      Travel is already covered. Run the final this week or the chance slips away when you advance the week.
+                      Run it this week — it expires when you advance.
                     </p>
                   </div>
                   <button type="button" className="btn-lime !py-3" onClick={handleRunFinalNow}>
@@ -401,18 +413,15 @@ export function CareerHub() {
               {/* Race CTA */}
               <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
                 <button type="button" className="btn-lime flex-1 !py-3.5 !text-base" onClick={() => navigate('globe')}>
-                  <Icon name="globe" className="h-5 w-5" /> Open World Tour Globe
+                  <Icon name="globe" className="h-5 w-5" /> Find a Race
                   <span className="ml-auto hidden text-xs font-bold normal-case tracking-normal opacity-75 sm:inline">
-                    {meets.length} meet{meets.length === 1 ? '' : 's'} this week · {enterable} open
+                    {enterable} open this week
                   </span>
                 </button>
                 <button type="button" className="btn-primary !py-3.5 sm:!px-6" onClick={handleAdvance}>
                   Advance Week <Icon name="chevronRight" className="h-4 w-4" />
                 </button>
               </div>
-              <p className="mt-2 text-[11px] text-chalk/40">
-                Advancing the week refreshes energy, recovers strain and clears weekly training. Race or train first — you cannot go back.
-              </p>
             </div>
           </section>
 
@@ -421,7 +430,6 @@ export function CareerHub() {
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="h-display text-2xl sm:text-3xl">Weekly Training</h2>
-                <p className="text-xs text-chalk/50">Each action can be done once per week. Watch energy and strain.</p>
               </div>
               <span className="chip bg-white/10 text-chalk/70">
                 {career.weekly.usedActions.length} / {WEEKLY_ACTIONS.length} done
@@ -460,7 +468,7 @@ export function CareerHub() {
                         <span className="font-display text-lg font-extrabold uppercase leading-none">{a.name}</span>
                         <span className="text-[10px] font-bold uppercase tracking-wider text-chalk/40">{a.focus}</span>
                       </span>
-                      <span className="mt-1 block text-[11px] leading-snug text-chalk/55">{a.blurb}</span>
+                      <span className="mt-1 hidden text-[11px] leading-snug text-chalk/55 sm:block">{a.blurb}</span>
                       <span className="mt-1.5 flex flex-wrap items-center gap-1">
                         <span className={`chip !px-1.5 !py-0.5 !text-[10px] ${a.energyCost > 0 ? 'bg-flame/15 text-flame-400' : 'bg-lime/15 text-lime'}`}>
                           {a.energyCost > 0 ? `−${a.energyCost}` : `+${-a.energyCost}`} energy
@@ -496,7 +504,7 @@ export function CareerHub() {
             </div>
             {career.history.length === 0 ? (
               <div className="border border-dashed border-white/15 p-5 text-center text-sm text-chalk/45">
-                No races yet. Open the globe and line up your first meet.
+                No races yet.
               </div>
             ) : (
               <div className="flex flex-col gap-1.5">
@@ -561,7 +569,7 @@ export function CareerHub() {
               </div>
             ) : (
               <div className="text-sm text-chalk/55">
-                No sponsor yet. Sign a deal to earn signing bonuses, travel discounts and completion rewards.
+                No sponsor yet.
               </div>
             )}
           </section>
@@ -591,7 +599,7 @@ export function CareerHub() {
                     <div className="text-[9px] font-bold uppercase tracking-wider text-chalk/40">You – Them</div>
                   </div>
                 </div>
-                <p className="mt-2 text-xs leading-snug text-chalk/55">{ARCHETYPE_META[rival.archetype].blurb}</p>
+                <p className="mt-2 hidden text-xs leading-snug text-chalk/55 lg:block">{ARCHETYPE_META[rival.archetype].blurb}</p>
               </div>
             ) : (
               <div className="text-sm text-chalk/55">No rival yet.</div>
@@ -599,7 +607,7 @@ export function CareerHub() {
           </section>
 
           {/* News */}
-          <section className="panel glass p-4">
+          <section className="panel glass hidden p-4 lg:block">
             <h2 className="h-display text-xl mb-2">Tour Wire</h2>
             <div className="flex flex-col gap-2.5">
               {career.news.slice(0, 6).map((n) => (
