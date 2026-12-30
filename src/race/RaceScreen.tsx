@@ -4,7 +4,7 @@ import type { CameraMode, CelebrationId, RaceOutcome, RaceRewardSummary, RaceSet
 import { RaceEngine } from './raceEngine';
 import { RaceWorld } from './RaceWorld';
 import { RaceHUD } from './RaceHUD';
-import { MobileControls } from './MobileControls';
+import { MobileControls, useTouchControls, type TouchEffort } from './MobileControls';
 import { PostRaceScreen } from './PostRaceScreen';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useRaceStore } from '../store/useRaceStore';
@@ -27,15 +27,6 @@ function ghostLabelFor(g: { pr: boolean; sb: boolean; wr: boolean }): string {
   return on.join('+');
 }
 
-function useCoarsePointer(): boolean {
-  return useMemo(() => {
-    if (typeof window === 'undefined') return false;
-    const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
-    const touch = 'ontouchstart' in window && navigator.maxTouchPoints > 0;
-    return coarse || touch;
-  }, []);
-}
-
 /** Screen wrapper: keys the session so every new race gets a fresh engine. */
 export function RaceScreen() {
   const setup = useUiStore((s) => s.raceSetup);
@@ -55,7 +46,7 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
   const camModeRef = useRef<CameraMode>(camMode);
   const summaryRef = useRef<RaceRewardSummary | null>(null);
   const settledRef = useRef(false);
-  const coarse = useCoarsePointer();
+  const coarse = useTouchControls();
 
   summaryRef.current = summary;
   pausedRef.current = paused;
@@ -263,6 +254,7 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
       engine.input.right = false;
       engine.input.surge = false;
       engine.input.tuck = false;
+      engine.input.steer = 0;
     };
 
     const onVisibility = () => {
@@ -286,10 +278,16 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
 
   /* ----------------------------- Touch input ----------------------------- */
 
-  const handleTouchInput = useCallback(
-    (key: 'left' | 'right' | 'surge' | 'tuck', down: boolean) => {
-      if (pausedRef.current || summaryRef.current) return;
-      engine.input[key] = down;
+  const handleTouchSteer = useCallback(
+    (value: number) => {
+      engine.input.steer = value;
+    },
+    [engine],
+  );
+  const handleTouchEffort = useCallback(
+    (effort: TouchEffort | null) => {
+      engine.input.surge = effort === 'surge';
+      engine.input.tuck = effort === 'tuck';
     },
     [engine],
   );
@@ -336,7 +334,8 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
       {coarse && !summary && !paused && (
         <MobileControls
           mode={setup.mode}
-          onInput={handleTouchInput}
+          onSteer={handleTouchSteer}
+          onEffort={handleTouchEffort}
           onKick={handleTouchKick}
           onJump={handleTouchJump}
         />

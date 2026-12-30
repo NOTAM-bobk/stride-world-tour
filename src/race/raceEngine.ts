@@ -35,6 +35,8 @@ export interface EngineInput {
   right: boolean;
   surge: boolean;
   tuck: boolean;
+  /** Analog steering from a touch stick: -1 (full left) .. 1 (full right). Added to left/right. */
+  steer: number;
 }
 
 export interface SimRunner {
@@ -177,7 +179,7 @@ export class RaceEngine {
   postFinishT = 0;
   playerDone = false;
   finishedOrder: SimRunner[] = [];
-  input: EngineInput = { left: false, right: false, surge: false, tuck: false };
+  input: EngineInput = { left: false, right: false, surge: false, tuck: false, steer: 0 };
 
   private pendingKick = false;
   private pendingJump = false;
@@ -553,8 +555,8 @@ export class RaceEngine {
 
     // ----- Steering -----
     const steerRate = 5.4;
-    if (this.input.left) p.lat -= steerRate * dt;
-    if (this.input.right) p.lat += steerRate * dt;
+    const steer = clamp(this.input.steer + (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0), -1, 1);
+    if (steer !== 0) p.lat += steer * steerRate * dt;
     p.lat = clamp(p.lat, course.latMin, course.latMax);
 
     // ----- Kick trigger -----

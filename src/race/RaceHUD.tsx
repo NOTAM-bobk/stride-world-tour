@@ -7,6 +7,7 @@ import { KICK_MIN_GAUGE } from '../simulation/racePhysics';
 import { RIVAL_BANTER } from '../data/names';
 import { Icon, type IconName } from '../ui/Icon';
 import { Flag } from '../ui/Flag';
+import { useTouchControls } from './MobileControls';
 
 /* ----------------------------- Minimap ----------------------------- */
 
@@ -180,6 +181,7 @@ export function RaceHUD({ setup, ghostLabel, onPause, onToggleCamera, onCycleGho
   const hud = useRaceStore((s) => s.hud);
   const callouts = useRaceStore((s) => s.callouts);
   const caption = useRaceStore((s) => s.caption);
+  const touchControls = useTouchControls();
   const course = useMemo(() => getCourse(setup.mode, setup.event), [setup]);
   const rivalBanter = useMemo(() => {
     if (!setup.rival) return null;
@@ -346,7 +348,9 @@ export function RaceHUD({ setup, ghostLabel, onPause, onToggleCamera, onCycleGho
             >
               {hud.countdownLabel}
             </div>
-            <div className="mt-4 text-sm sm:text-base text-chalk/85 font-semibold max-w-md mx-auto">{hud.countdownSub}</div>
+            <div className="mt-4 text-sm sm:text-base text-chalk/85 font-semibold max-w-md mx-auto">
+              {touchControls ? hud.countdownSub.replace('Tap SURGE', 'Push the stick up') : hud.countdownSub}
+            </div>
           </div>
           {setup.rival && (
             <div className="relative mt-6 panel-sm glass px-4 py-2.5 text-sm max-w-md">
@@ -362,7 +366,7 @@ export function RaceHUD({ setup, ghostLabel, onPause, onToggleCamera, onCycleGho
       {hud.startReactionHint && (
         <div className="absolute left-1/2 top-[54%] -translate-x-1/2 animate-pop-in">
           <div className="px-5 py-2 bg-lime text-ink-900 font-display text-2xl sm:text-3xl font-black uppercase italic tracking-wide clip-corner shadow-[0_6px_0_0_#78951a]">
-            TAP SURGE!
+            {touchControls ? 'PUSH UP!' : 'TAP SURGE!'}
           </div>
         </div>
       )}
@@ -379,7 +383,7 @@ export function RaceHUD({ setup, ghostLabel, onPause, onToggleCamera, onCycleGho
               {jumpWindow ? 'JUMP NOW!' : `BARRIER IN ${Math.ceil(barrierDist)} m`}
             </div>
             <div className={`text-[10px] sm:text-[11px] font-bold uppercase tracking-wider ${jumpWindow ? 'text-ink-900/70' : 'text-chalk/60'}`}>
-              {jumpWindow ? 'Tap JUMP / SPACE' : 'Get ready to jump'}
+              {jumpWindow ? (touchControls ? 'Tap JUMP!' : 'Tap JUMP / SPACE') : 'Get ready to jump'}
             </div>
           </div>
         </div>

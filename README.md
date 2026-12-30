@@ -75,11 +75,11 @@ The Worker name in `wrangler.jsonc` is `stride-world-tour`; rename it there if y
 
 | Action | Keyboard | Touch |
 | --- | --- | --- |
-| Steer left / right | `A` / `D` or `←` / `→` | ◀ ▶ pad |
-| Surge (hold) | `W` or `↑` | **SURGE** (hold) |
-| Tuck / draft | `S` or `↓` (also `E`) | **TUCK** (hold) |
-| Kick (one-shot) | `Shift`, `K` or `F` | **KICK** (tap) |
-| Jump | `Space` (steeplechase) or `J` | **JUMP** (tap) |
+| Steer left / right | `A` / `D` or `←` / `→` | drag the left stick ◀ ▶ (analog) |
+| Surge (hold) | `W` or `↑` | push the left stick **up** (hold) |
+| Tuck / draft | `S` or `↓` (also `E`) | pull the left stick **down** (hold) |
+| Kick (one-shot) | `Shift`, `K` or `F` | **KICK** button, right side (tap) |
+| Jump | `Space` (steeplechase) or `J` | **JUMP** button, right side (tap) |
 | Kick (alternate) | `Space` on track & cross country | — |
 | Camera | `C` | camera button |
 | Ghosts | `G` | ghost button |
@@ -87,7 +87,7 @@ The Worker name in `wrangler.jsonc` is `stride-world-tour`; rename it there if y
 
 **Race tips**
 
-- Tap **SURGE** the instant the gun fires for a perfect start.
+- Push the stick up (or hold **SURGE** on a keyboard) the instant the gun fires for a perfect start.
 - Cruising is cheap; surging burns energy; a red warning means you are about to blow up.
 - Sit behind a rival to **draft**, and hug the inside line for a **best-line** bonus.
 - The kick gauge fills during the race. Kick when it is **READY** for a finishing burst.
