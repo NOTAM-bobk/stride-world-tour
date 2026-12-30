@@ -192,7 +192,7 @@ export function CreationWizard() {
                     ? 'bg-lime text-ink-900 border-lime'
                     : i < step
                       ? 'bg-lime/15 text-lime border-lime/30'
-                      : 'bg-white/5 text-chalk/45 border-white/10'
+                      : 'bg-white/5 text-chalk/60 border-white/10'
                 }`}
               >
                 <span className="num">{i + 1}</span> {s}
@@ -242,7 +242,7 @@ export function CreationWizard() {
                           <Flag code={c.code} className="h-4 w-6 shrink-0" />
                           <span className="min-w-0">
                             <span className="block truncate text-xs font-bold">{c.code}</span>
-                            <span className="block truncate text-[10px] text-chalk/45">{c.name}</span>
+                            <span className="block truncate text-[10px] text-chalk/60">{c.name}</span>
                           </span>
                         </button>
                       );
@@ -485,7 +485,7 @@ export function CreationWizard() {
                             {active && <Icon name="check" className="h-4 w-4 text-lime" />}
                           </div>
                           <p className="mt-1.5 text-xs leading-snug text-chalk/60">{f.blurb}</p>
-                          <p className="mt-1.5 text-[11px] font-bold text-chalk/50">{f.bonus}</p>
+                          <p className="mt-1.5 text-[11px] font-bold text-chalk/65">{f.bonus}</p>
                         </button>
                       );
                     })}
@@ -510,12 +510,12 @@ export function CreationWizard() {
                           <span className={`block font-display text-base font-extrabold uppercase leading-none ${active ? 'text-gold' : ''}`}>
                             {c.name}
                           </span>
-                          <span className="mt-1 block text-[11px] leading-snug text-chalk/50">{c.blurb}</span>
+                          <span className="mt-1 block text-[11px] leading-snug text-chalk/65">{c.blurb}</span>
                         </button>
                       );
                     })}
                   </div>
-                  <p className="mt-2 text-[11px] text-chalk/40">Watch the preview — your runner shows it off every few seconds.</p>
+                  <p className="mt-2 text-[11px] text-chalk/60">Watch the preview — your runner shows it off every few seconds.</p>
                 </div>
 
                 <div>
@@ -622,7 +622,7 @@ export function CreationWizard() {
                   <span className="text-[11px] font-bold" style={{ color: focusDef.color }}>{focusDef.name}</span>
                 </div>
                 <StatBars stats={stats} />
-                <div className="mt-3 flex items-center gap-2 text-[11px] text-chalk/45">
+                <div className="mt-3 flex items-center gap-2 text-[11px] text-chalk/60">
                   <span className="inline-block h-3 w-3 rounded-full" style={{ background: profile.colorPrimary }} />
                   <span className="inline-block h-3 w-3 rounded-full" style={{ background: profile.colorSecondary }} />
                   Kit colors · {profile.hairStyle.toLowerCase()} hair · {CELEBRATIONS.find((c) => c.id === profile.celebration)?.name}

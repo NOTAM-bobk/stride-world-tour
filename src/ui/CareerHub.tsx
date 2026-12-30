@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { ActionId, WeeklyActionDef } from '../types';
-import { RANKS, RANK_ORDER } from '../data/ranks';
+import { RANKS } from '../data/ranks';
 import { EVENTS } from '../data/events';
 import { WEEKLY_ACTIONS, COACH_MAP } from '../data/coaches';
 import { SPONSOR_MAP } from '../data/sponsors';
@@ -25,6 +25,7 @@ import { buildRaceSetup } from '../simulation/raceSetup';
 import { ARCHETYPE_META } from '../simulation/aiBots';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { Flag } from './Flag';
+import { GameHeader } from './GameHeader';
 import { Icon, type IconName } from './Icon';
 import { formatMoney, formatTime, formatXp, ordinal, placementLabel } from '../utils/format';
 
@@ -39,6 +40,13 @@ const ACTION_ICONS: Record<ActionId, IconName> = {
   therapy: 'shield',
   classes: 'book',
   workShift: 'briefcase',
+};
+
+const NEWS_COLOR: Record<string, string> = {
+  gold: '#FFC53D',
+  good: '#C6F135',
+  warn: '#E8552F',
+  info: '#46D4F5',
 };
 
 function actionDisabledReason(action: WeeklyActionDef, career: NonNullable<ReturnType<typeof useGameStore.getState>['career']>): string | null {
@@ -136,512 +144,495 @@ export function CareerHub() {
 
   return (
     <div className="min-h-screen bg-ink-950">
-      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(900px_500px_at_90%_-5%,rgba(232,85,47,0.14),transparent_60%),radial-gradient(700px_500px_at_0%_100%,rgba(70,212,245,0.08),transparent_60%)]" />
+      <GameHeader active="hub" />
 
-      {/* Header */}
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-ink-950/92 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6">
-          <button
-            type="button"
-            className="flex items-center gap-2"
-            onClick={() => navigate('title')}
-            title="Back to title"
-          >
-            <span className="grid h-8 w-8 place-items-center bg-flame clip-corner">
-              <Icon name="bolt" className="h-4.5 w-4.5 text-white" />
-            </span>
-            <span className="font-display text-lg font-extrabold uppercase tracking-wide leading-none">
-              Stride <span className="text-flame">/</span> <span className="hidden sm:inline">World Tour</span>
-            </span>
-          </button>
-
-          <nav className="ml-auto flex items-center gap-1.5 sm:gap-2">
-            <button type="button" className="btn-lime !px-3.5 !py-2 !text-xs" onClick={() => navigate('globe')}>
-              <Icon name="globe" className="h-4 w-4" /> Race
-            </button>
-            <button type="button" className="btn-ghost !px-3 !py-2 !text-xs" onClick={() => openModal('upgrades')}>
-              <Icon name="bolt" className="h-4 w-4" /> <span className="hidden sm:inline">Train</span>
-            </button>
-            <button type="button" className="btn-ghost !px-3 !py-2 !text-xs" onClick={() => openModal('team')}>
-              <Icon name="users" className="h-4 w-4" /> <span className="hidden sm:inline">Team</span>
-            </button>
-            <button type="button" className="btn-ghost !px-3 !py-2 !text-xs" onClick={() => navigate('hall')}>
-              <Icon name="trophy" className="h-4 w-4" /> <span className="hidden sm:inline">Hall</span>
-            </button>
-            <button type="button" className="btn-ghost !px-3 !py-2 !text-xs" onClick={() => openModal('settings')} aria-label="Settings">
-              <Icon name="settings" className="h-4 w-4" />
-            </button>
-          </nav>
-        </div>
-        {/* news ticker */}
-        <div className="overflow-hidden border-t border-white/10 bg-ink-900/80 py-1.5">
-          <div className="flex w-max animate-ticker gap-8 pr-8 hover:[animation-play-state:paused]">
-            {[0, 1].map((dup) => (
-              <div key={dup} className="flex shrink-0 items-center gap-8" aria-hidden={dup === 1}>
-                {career.news.slice(0, 8).map((n) => (
-                  <span key={n.id} className="flex items-center gap-2 text-xs font-semibold text-chalk/70 whitespace-nowrap">
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        n.tone === 'gold' ? 'bg-gold' : n.tone === 'good' ? 'bg-lime' : n.tone === 'warn' ? 'bg-flame' : 'bg-cyan'
-                      }`}
-                    />
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-chalk/35 num">
-                      Y{n.year} W{n.week}
-                    </span>
-                    {n.text}
-                  </span>
-                ))}
-              </div>
-            ))}
+      <main className="mx-auto max-w-6xl px-3 py-4 sm:px-5 sm:py-6">
+        {/* Scoreboard: athlete, condition, wallet */}
+        <section className="overflow-hidden rounded-2xl border-2 border-ink-700 bg-ink-850 shadow-[0_5px_0_rgba(2,6,14,0.55)]">
+          <div className="flex h-2.5" aria-hidden="true">
+            <span className="flex-1" style={{ background: profile.colorPrimary }} />
+            <span className="w-1/3" style={{ background: profile.colorSecondary }} />
           </div>
-        </div>
-      </header>
-
-      <main className="relative mx-auto grid max-w-7xl gap-4 px-4 py-5 sm:px-6 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[318px_minmax(0,1fr)_318px] xl:gap-5">
-        {/* LEFT COLUMN */}
-        <div className="flex flex-col gap-4">
-          {/* Athlete card */}
-          <section className="panel glass p-4">
-            <div className="flex items-start gap-3">
-              <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full border-2 border-white/15 bg-ink-950 text-2xl">
-                <Flag code={profile.countryCode} className="h-6 w-9" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="font-display text-2xl font-extrabold uppercase leading-none truncate">{profile.name}</div>
-                <div className="mt-1 truncate text-xs text-chalk/55">{profile.school}</div>
-                <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                  <span className="chip text-ink-900" style={{ background: rank.color }}>{rank.short}</span>
-                  <span className="chip bg-white/10 text-chalk/75">Age {career.age}</span>
-                  <span className="chip bg-white/10 text-chalk/75">Bib #{profile.bibNumber}</span>
+          <div className="grid gap-4 p-4 sm:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,auto)] sm:items-center sm:gap-6 sm:p-5">
+            <div className="flex min-w-0 items-center gap-3.5">
+              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl border-2 border-ink-600 bg-ink-900">
+                <Flag code={profile.countryCode} className="h-7 w-10" />
+              </span>
+              <div className="min-w-0">
+                <div className="truncate font-display text-[2.1rem] leading-[0.9]">{profile.name}</div>
+                <div className="truncate text-sm text-chalk/60">{profile.school}</div>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="rounded-md px-2 py-0.5 font-pixel text-xs font-bold uppercase tracking-wide text-ink-950" style={{ background: rank.color }}>
+                    {rank.name}
+                  </span>
+                  <span className="text-xs font-bold text-chalk/55">Age {career.age} · Bib #{profile.bibNumber}</span>
                 </div>
               </div>
             </div>
 
-            {/* energy & strain */}
-            <div className="mt-4 flex flex-col gap-2.5">
+            <div className="flex flex-col gap-2.5">
               <div>
-                <div className="mb-1 flex items-center justify-between">
-                  <span className="label flex items-center gap-1.5"><Icon name="heart" className="h-3.5 w-3.5 text-flame" /> Energy</span>
-                  <span className="text-xs font-bold num text-chalk/70">{Math.round(career.energy)} / {maxEnergy}</span>
+                <div className="mb-1 flex items-baseline justify-between gap-2">
+                  <span className="font-pixel text-sm font-bold uppercase tracking-wide text-chalk/65">Energy</span>
+                  <span className="font-display text-2xl leading-none">
+                    {Math.round(career.energy)}
+                    <span className="text-base text-chalk/65"> / {maxEnergy}</span>
+                  </span>
                 </div>
-                <div className="meter h-2.5">
+                <div className="meter h-3.5">
                   <span
-                    className={career.energy < 25 ? 'bg-flame-400' : career.energy < 55 ? 'bg-gold' : 'bg-lime'}
+                    className={career.energy < 25 ? 'bg-flame' : career.energy < 55 ? 'bg-gold' : 'bg-lime'}
                     style={{ width: `${Math.min(100, (career.energy / maxEnergy) * 100)}%` }}
                   />
                 </div>
               </div>
               <div>
-                <div className="mb-1 flex items-center justify-between">
-                  <span className="label flex items-center gap-1.5"><Icon name="shield" className="h-3.5 w-3.5" style={{ color: strain.color }} /> Strain</span>
-                  <span className="text-xs font-bold num" style={{ color: strain.color }}>{Math.round(career.strain)} · {strain.label}</span>
+                <div className="mb-1 flex items-baseline justify-between gap-2">
+                  <span className="font-pixel text-sm font-bold uppercase tracking-wide text-chalk/65">Strain</span>
+                  <span className="font-pixel text-sm font-bold" style={{ color: strain.color }}>
+                    {Math.round(career.strain)} · {strain.label}
+                  </span>
                 </div>
-                <div className="meter h-2.5">
+                <div className="meter h-3.5">
                   <span style={{ width: `${Math.min(100, career.strain)}%`, background: strain.color }} />
                 </div>
               </div>
-            </div>
-
-            {career.activeInjury && (
-              <div className="mt-3 border border-berry/40 bg-berry/10 p-2.5 clip-corner">
-                <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-berry">
-                  <Icon name="info" className="h-4 w-4" /> {career.activeInjury.name}
-                </div>
-                <div className="mt-1 text-xs text-chalk/70">
-                  {career.activeInjury.weeksRemaining} week(s) left · −{Math.round(career.activeInjury.speedPenalty * 100)}% speed · {injuryBlurb(career.activeInjury)}
-                </div>
-              </div>
-            )}
-
-            {rank.student && (
-              <div className="mt-3 flex items-center justify-between border border-white/10 bg-white/[0.03] px-2.5 py-2 text-xs clip-corner">
-                <span className="text-chalk/60">GPA <span className="font-bold text-chalk num">{career.gpa.toFixed(2)}</span></span>
-                {career.weeksSinceClass >= 4 ? (
-                  <span className="font-bold text-berry">Academic warning — attend class!</span>
-                ) : career.weeksSinceClass === 3 ? (
-                  <span className="font-bold text-gold">Attend a class this week</span>
-                ) : (
-                  <span className="text-chalk/45">Eligible</span>
-                )}
-              </div>
-            )}
-
-            {/* stats */}
-            <div className="mt-4">
-              <div className="mb-2 flex items-center justify-between">
-                <span className="label">Attributes</span>
-                <button
-                  type="button"
-                  className="text-[11px] font-bold uppercase tracking-wider text-cyan hover:text-white"
-                  onClick={() => openModal('upgrades')}
-                >
-                  Upgrade →
-                </button>
-              </div>
-              <div className="flex flex-col gap-1.5">
-                {STAT_KEYS.map((k) => (
-                  <div key={k} className="flex items-center gap-2">
-                    <span className="w-20 shrink-0 text-[10px] font-bold uppercase tracking-wider text-chalk/50">{STAT_META[k].short}</span>
-                    <div className="meter h-1.5 flex-1">
-                      <span style={{ width: `${Math.min(100, eff[k])}%`, background: STAT_META[k].color }} />
-                    </div>
-                    <span className="w-6 text-right font-display text-sm font-extrabold leading-none num">{eff[k]}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-
-          {/* Rank progress */}
-          <section className="panel glass p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="label">Current rank</div>
-                <div className="font-display text-2xl font-extrabold uppercase leading-none" style={{ color: rank.color }}>{rank.name}</div>
-              </div>
-              <span className="font-display text-2xl font-black text-chalk/30 num">{rank.index + 1}/7</span>
-            </div>
-            <p className="mt-1.5 text-xs leading-relaxed text-chalk/55">{rank.blurb}</p>
-
-            <div className="mt-3 flex flex-col gap-1.5">
-              {promo.checks.map((c) => (
+              {rank.student && (
                 <div
-                  key={c.key}
-                  className={`flex items-center gap-2 border px-2.5 py-2 text-xs clip-corner ${
-                    c.done ? 'border-lime/40 bg-lime/10' : 'border-white/10 bg-white/[0.03]'
+                  className={`text-xs font-bold ${
+                    career.weeksSinceClass >= 4 ? 'text-berry' : career.weeksSinceClass === 3 ? 'text-gold' : 'text-chalk/55'
                   }`}
                 >
-                  <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${c.done ? 'bg-lime text-ink-900' : 'bg-ink-700 text-chalk/40'}`}>
-                    <Icon name={c.done ? 'check' : 'lock'} className="h-3 w-3" />
-                  </span>
-                  <span className="flex-1 text-chalk/75">{c.label}</span>
-                  <span className={`font-bold num ${c.done ? 'text-lime' : 'text-chalk/55'}`}>{c.value}</span>
-                </div>
-              ))}
-              {promo.isMax && (
-                <div className="border border-gold/40 bg-gold/10 px-2.5 py-2 text-xs font-semibold text-gold clip-corner">
-                  Top of the ladder. You are an Olympic legend — chase medals and records now.
+                  GPA {career.gpa.toFixed(2)} ·{' '}
+                  {career.weeksSinceClass >= 4
+                    ? 'Academic warning — attend class'
+                    : career.weeksSinceClass === 3
+                      ? 'Attend a class this week'
+                      : 'Eligible'}
                 </div>
               )}
             </div>
 
-            {!promo.isMax && promo.nextRank && (
-              <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-3 text-xs text-chalk/55">
-                <span>Next: <span className="font-bold text-chalk/80">{RANKS[promo.nextRank].name}</span></span>
-                <span>{promo.eligible ? 'Criteria met — keep racing!' : `${promo.checks.filter((c) => c.done).length}/${promo.checks.length} checks`}</span>
+            <div className="grid grid-cols-3 gap-2 sm:w-[17rem]">
+              <div className="rounded-lg border-2 border-ink-700 bg-ink-900 px-2.5 py-1.5">
+                <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/65">Cash</div>
+                <div className="font-display text-xl leading-none text-gold">{formatMoney(career.money)}</div>
               </div>
-            )}
-
-            <div className="mt-3 border-t border-white/10 pt-3">
-              <div className="mb-1 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-chalk/50">
-                <span className="flex items-center gap-1.5"><Icon name="trophy" className="h-3.5 w-3.5 text-gold" /> Hall of Fame case</span>
-                <span className="num">{hof.score}/{HOF_THRESHOLD}</span>
+              <div className="rounded-lg border-2 border-ink-700 bg-ink-900 px-2.5 py-1.5">
+                <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/65">XP</div>
+                <div className="font-display text-xl leading-none text-cyan">{formatXp(career.xp)}</div>
               </div>
-              <div className="meter h-2">
-                <span className={hof.inducted ? 'bg-gold' : 'bg-cyan'} style={{ width: `${hofPct}%` }} />
+              <div className="rounded-lg border-2 border-ink-700 bg-ink-900 px-2.5 py-1.5">
+                <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/65">HoF</div>
+                <div className="font-display text-xl leading-none">
+                  {hof.score}
+                  <span className="text-sm text-chalk/60">/{HOF_THRESHOLD}</span>
+                </div>
               </div>
             </div>
-          </section>
-        </div>
+          </div>
 
-        {/* CENTER COLUMN */}
-        <div className="flex min-w-0 flex-col gap-4">
-          {/* Week overview */}
-          <section className="panel overflow-hidden">
-            <div className="relative p-4 sm:p-5" style={{ background: `linear-gradient(120deg, ${seasonMeta.color}26, transparent 60%)` }}>
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="chip text-ink-900" style={{ background: seasonMeta.color }}>{seasonMeta.label}</span>
-                    <span className="chip bg-white/10 text-chalk/75">{seasonMeta.phase}</span>
-                    {career.weekly.raced && <span className="chip bg-lime/20 text-lime"><Icon name="check" className="h-3 w-3" /> Raced this week</span>}
+          {career.activeInjury && (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t-2 border-berry/40 bg-berry/10 px-4 py-2.5 text-xs text-chalk/75 sm:px-5">
+              <span className="flex items-center gap-1.5 font-bold uppercase tracking-wide text-berry">
+                <Icon name="info" className="h-4 w-4" /> {career.activeInjury.name}
+              </span>
+              <span>
+                {career.activeInjury.weeksRemaining} week(s) left · −{Math.round(career.activeInjury.speedPenalty * 100)}% speed ·{' '}
+                {injuryBlurb(career.activeInjury)}
+              </span>
+            </div>
+          )}
+        </section>
+
+        <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:items-start">
+          {/* LEFT COLUMN: this week, training, recent races */}
+          <div className="flex min-w-0 flex-col gap-4">
+            <section className="rounded-2xl border-2 border-ink-950 bg-chalk text-ink-950 shadow-[0_5px_0_rgba(2,6,14,0.55)]">
+              <div className="p-4 sm:p-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className="rounded-md px-2 py-0.5 font-pixel text-xs font-bold uppercase tracking-wide text-ink-950"
+                        style={{ background: seasonMeta.color }}
+                      >
+                        {seasonMeta.label}
+                      </span>
+                      {career.weekly.raced && (
+                        <span className="inline-flex items-center gap-1 rounded-md bg-turf/15 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-turf-dark">
+                          <Icon name="check" className="h-3.5 w-3.5" /> Raced this week
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-2 font-pixel text-sm font-bold uppercase tracking-wide text-ink-950/60">
+                      Year {career.year} · Week {career.week}
+                    </div>
+                    <h1 className="h-display mt-0.5 text-5xl text-ink-950 sm:text-6xl">{phaseLabel}</h1>
                   </div>
-                  <h1 className="h-display mt-2 text-4xl sm:text-5xl">
-                    Year {career.year} <span className="text-chalk/35">·</span> Week {career.week}
-                  </h1>
-                  <p className="mt-1 text-sm text-chalk/65">{phaseLabel}</p>
-                </div>
-                <div className="text-right">
-                  <div className="label">On the calendar</div>
-                  <div className="mt-1 inline-flex items-center gap-2 border border-white/10 bg-ink-950/60 px-3 py-2 clip-corner">
-                    <Icon name="flag" className="h-4 w-4 text-gold" />
-                    <div className="text-left">
-                      <div className="text-xs font-bold leading-tight">{champ.label}</div>
-                      <div className="text-[10px] uppercase tracking-wider text-chalk/45">
-                        {champ.weeksAway === 0 ? 'This week!' : `in ${champ.weeksAway} week${champ.weeksAway === 1 ? '' : 's'}`}
-                      </div>
+                  <div className="rounded-xl border-2 border-ink-950/15 bg-ink-950/[0.06] px-3 py-2">
+                    <div className="text-[10px] font-bold uppercase tracking-wide text-ink-950/55">Next championship</div>
+                    <div className="font-pixel text-base font-bold leading-tight">{champ.label}</div>
+                    <div className="text-xs font-bold text-ink-950/65">
+                      {champ.weeksAway === 0 ? 'This week' : `In ${champ.weeksAway} week${champ.weeksAway === 1 ? '' : 's'}`}
                     </div>
                   </div>
-                  {olympicWeeks <= 12 && (
-                    <div className="mt-2 text-[11px] font-bold uppercase tracking-wider text-gold">
-                      Olympics Y{nextOlympics} · {olympicWeeks} week{olympicWeeks === 1 ? '' : 's'} away
+                </div>
+
+                {olympicWeeks <= 12 && (
+                  <div className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-ink-950/70">
+                    <Icon name="medal" className="h-4 w-4" /> Olympics Y{nextOlympics} · {olympicWeeks} week{olympicWeeks === 1 ? '' : 's'} away
+                  </div>
+                )}
+
+                {pendingFinal && (
+                  <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-ink-950 bg-gold px-3.5 py-3 text-ink-950">
+                    <div className="min-w-0">
+                      <div className="font-pixel text-xs font-bold uppercase tracking-wide">Olympic medal final unlocked</div>
+                      <div className="font-display text-2xl leading-tight">{EVENTS[pendingFinal.eventId].name} · Olympic Games</div>
+                      <p className="text-xs font-semibold text-ink-950/70">Run the final this week or the chance slips away when you advance the week.</p>
+                    </div>
+                    <button type="button" className="btn-primary !py-3" onClick={handleRunFinalNow}>
+                      <Icon name="play" className="h-4 w-4" /> Run Olympic Final
+                    </button>
+                  </div>
+                )}
+
+                <div className="mt-4 grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_auto]">
+                  <button type="button" className="btn-lime !py-4 !text-lg" onClick={() => navigate('globe')}>
+                    <Icon name="flag" className="h-5 w-5" /> Open World Tour Globe
+                  </button>
+                  <button type="button" className="btn-primary !py-4" onClick={handleAdvance}>
+                    Advance Week <Icon name="chevronRight" className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-ink-950/65">
+                  <span>
+                    <span className="font-bold text-ink-950">
+                      {meets.length} meet{meets.length === 1 ? '' : 's'}
+                    </span>{' '}
+                    this week · {enterable} open
+                  </span>
+                  <span>Advancing restores energy, recovers strain and clears weekly training.</span>
+                </div>
+              </div>
+            </section>
+
+            {/* Weekly training */}
+            <section className="panel p-4 sm:p-5">
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <h2 className="h-display text-3xl sm:text-4xl">Weekly Training</h2>
+                  <p className="text-sm text-chalk/60">Pick each action once per week. Watch energy and strain.</p>
+                </div>
+                <span className="font-display text-3xl leading-none text-gold">
+                  {career.weekly.usedActions.length}
+                  <span className="text-chalk/60">/{WEEKLY_ACTIONS.length}</span>
+                </span>
+              </div>
+              <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                {WEEKLY_ACTIONS.map((a) => {
+                  const reason = actionDisabledReason(a, career);
+                  const used = career.weekly.usedActions.includes(a.id);
+                  const coachRank = RANKS[career.rank];
+                  let moneyText: string | null = null;
+                  if (a.id === 'workShift') moneyText = `+${formatMoney(coachRank.jobPay)}`;
+                  else if (a.moneyCost > 0) moneyText = `−${formatMoney(a.moneyCost)}`;
+                  return (
+                    <button
+                      key={a.id}
+                      type="button"
+                      disabled={!!reason}
+                      onClick={() => handleAction(a.id)}
+                      className={`flex items-start gap-3 rounded-xl border-2 p-3 text-left transition-[background-color,border-color,transform] duration-100 ${
+                        used
+                          ? 'border-turf/50 bg-turf/10 opacity-75'
+                          : reason
+                            ? 'border-ink-700 bg-ink-900/40 opacity-50'
+                            : 'border-ink-700 bg-ink-900 hover:border-ink-500 hover:bg-ink-800 active:translate-y-[2px]'
+                      }`}
+                    >
+                      <span
+                        className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border-2"
+                        style={{ background: `${a.color}1F`, borderColor: used ? '#3FB57C' : `${a.color}66`, color: a.color }}
+                      >
+                        <Icon name={used ? 'check' : ACTION_ICONS[a.id]} className="h-5 w-5" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-baseline justify-between gap-x-2">
+                          <span className="font-display text-2xl leading-none tracking-wide">{a.name}</span>
+                          <span className="text-[10px] font-bold uppercase tracking-wide text-chalk/60">{a.focus}</span>
+                        </span>
+                        <span className="mt-1 block text-[13px] leading-snug text-chalk/60">{a.blurb}</span>
+                        <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs font-bold">
+                          <span className={a.energyCost > 0 ? 'text-flame-400' : 'text-lime'}>
+                            {a.energyCost > 0 ? `−${a.energyCost}` : `+${-a.energyCost}`} energy
+                          </span>
+                          <span className={a.strain > 0 ? 'text-gold' : 'text-cyan'}>
+                            {a.strain > 0 ? '+' : ''}
+                            {a.strain} strain
+                          </span>
+                          <span className="text-cyan">+{a.xp} XP</span>
+                          {moneyText && <span className="text-lime">{moneyText}</span>}
+                          {reason && <span className="text-chalk/60">{reason}</span>}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-chalk/65">
+                <Icon name="users" className="h-4 w-4" />
+                <span>
+                  Coach <span className="font-bold text-chalk/80">{coach.name}</span> · +{Math.round(coach.xpBonus * 100)}% XP · −
+                  {Math.round((1 - coach.strainFactor) * 100)}% strain
+                </span>
+                <button
+                  type="button"
+                  className="ml-auto font-pixel text-sm font-bold uppercase tracking-wide text-gold hover:text-chalk"
+                  onClick={() => navigate('team')}
+                >
+                  Manage team →
+                </button>
+              </div>
+            </section>
+
+            {/* Recent races */}
+            <section className="panel p-4 sm:p-5">
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <h2 className="h-display text-3xl sm:text-4xl">Recent Races</h2>
+                <span className="text-xs font-bold uppercase tracking-wide text-chalk/60">
+                  {career.careerRaces} career races · {career.careerWins} wins
+                </span>
+              </div>
+              {career.history.length === 0 ? (
+                <div className="mt-3 rounded-xl border-2 border-dashed border-ink-600 p-5 text-center text-sm text-chalk/65">
+                  No races yet. Open the globe and line up your first meet.
+                </div>
+              ) : (
+                <div className="mt-3 flex flex-col gap-2">
+                  {career.history.slice(0, 5).map((r) => (
+                    <div key={r.id} className="flex items-center gap-3 rounded-lg border-2 border-ink-700 bg-ink-900 px-3 py-2">
+                      <span
+                        className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg font-display text-xl leading-none ${
+                          r.placement === 1 ? 'bg-gold text-ink-950' : r.placement <= 3 ? 'bg-flame text-white' : 'bg-ink-700 text-chalk/75'
+                        }`}
+                      >
+                        {r.placement}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5 text-sm font-bold">
+                          <span className="truncate">
+                            {EVENTS[r.eventId].shortName} · {r.meetName}
+                          </span>
+                          {r.pr && <span className="rounded bg-lime px-1.5 py-0.5 text-[10px] font-black uppercase leading-none text-ink-950">PR</span>}
+                          {r.worldRecord && <span className="rounded bg-gold px-1.5 py-0.5 text-[10px] font-black uppercase leading-none text-ink-950">WR</span>}
+                          {r.championship && <span className="rounded bg-flame px-1.5 py-0.5 text-[10px] font-black uppercase leading-none text-white">Champ</span>}
+                        </div>
+                        <div className="text-xs text-chalk/65">
+                          Y{r.year} W{r.week} · {placementLabel(r.placement)} of {r.fieldSize} · {r.label}
+                        </div>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <div className="num font-display text-2xl leading-none">{formatTime(r.time)}</div>
+                        <div className="text-[11px] font-bold text-cyan">+{r.xp} XP</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+
+          {/* RIGHT COLUMN: runner, team, tour wire */}
+          <div className="flex min-w-0 flex-col gap-4">
+            <section className="panel p-4 sm:p-5">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="h-display text-3xl">Runner</h2>
+                <button type="button" className="font-pixel text-sm font-bold uppercase tracking-wide text-gold hover:text-chalk" onClick={() => navigate('train')}>
+                  Train →
+                </button>
+              </div>
+              <div className="mt-3 flex flex-col gap-1.5">
+                {STAT_KEYS.map((k) => (
+                  <div key={k} className="flex items-center gap-2.5">
+                    <span className="w-9 shrink-0 font-pixel text-xs font-bold uppercase tracking-wide text-chalk/55">{STAT_META[k].short}</span>
+                    <div className="meter h-2 flex-1">
+                      <span style={{ width: `${Math.min(100, eff[k])}%`, background: STAT_META[k].color }} />
+                    </div>
+                    <span className="w-6 shrink-0 text-right font-display text-xl leading-none">{eff[k]}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-4 border-t-2 border-ink-800 pt-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="text-[11px] font-bold uppercase tracking-wide text-chalk/65">Current rank</div>
+                    <div className="font-display text-3xl leading-none" style={{ color: rank.color }}>
+                      {rank.name}
+                    </div>
+                  </div>
+                  <span className="font-display text-2xl leading-none text-chalk/35">{rank.index + 1}/7</span>
+                </div>
+                <p className="mt-1 text-xs leading-snug text-chalk/55">{rank.blurb}</p>
+                <div className="mt-2.5 flex flex-col gap-1.5">
+                  {promo.checks.map((c) => (
+                    <div
+                      key={c.key}
+                      className={`flex items-center gap-2 rounded-lg border-2 px-2.5 py-1.5 text-xs ${
+                        c.done ? 'border-turf/50 bg-turf/10' : 'border-ink-700 bg-ink-900/60'
+                      }`}
+                    >
+                      <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-md ${c.done ? 'bg-lime text-ink-950' : 'bg-ink-700 text-chalk/60'}`}>
+                        <Icon name={c.done ? 'check' : 'lock'} className="h-3 w-3" />
+                      </span>
+                      <span className="flex-1 text-chalk/75">{c.label}</span>
+                      <span className={`font-display text-lg leading-none ${c.done ? 'text-lime' : 'text-chalk/60'}`}>{c.value}</span>
+                    </div>
+                  ))}
+                  {promo.isMax && (
+                    <div className="rounded-lg border-2 border-gold/50 bg-gold/10 px-2.5 py-2 text-xs font-semibold text-gold">
+                      Top of the ladder. Chase medals and records now.
                     </div>
                   )}
                 </div>
-              </div>
-
-              {/* Pending Olympic final */}
-              {pendingFinal && (
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border border-gold/50 bg-gold/10 p-3.5 clip-corner animate-pop-in">
-                  <div>
-                    <div className="label text-gold flex items-center gap-1.5"><Icon name="medal" className="h-4 w-4" /> Olympic medal final unlocked</div>
-                    <div className="font-display text-2xl font-extrabold uppercase leading-none mt-0.5">
-                      {EVENTS[pendingFinal.eventId].name} · Olympic Games
-                    </div>
-                    <p className="mt-1 text-xs text-chalk/65">
-                      Travel is already covered. Run the final this week or the chance slips away when you advance the week.
-                    </p>
+                {!promo.isMax && promo.nextRank && (
+                  <div className="mt-2.5 flex items-center justify-between gap-2 text-xs text-chalk/55">
+                    <span>
+                      Next: <span className="font-bold text-chalk/85">{RANKS[promo.nextRank].name}</span>
+                    </span>
+                    <span>{promo.eligible ? 'Criteria met' : `${promo.checks.filter((c) => c.done).length}/${promo.checks.length} checks`}</span>
                   </div>
-                  <button type="button" className="btn-lime !py-3" onClick={handleRunFinalNow}>
-                    <Icon name="play" className="h-4 w-4" /> Run Olympic Final
-                  </button>
-                </div>
-              )}
+                )}
+              </div>
 
-              {/* Race CTA */}
-              <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
-                <button type="button" className="btn-lime flex-1 !py-3.5 !text-base" onClick={() => navigate('globe')}>
-                  <Icon name="globe" className="h-5 w-5" /> Open World Tour Globe
-                  <span className="ml-auto hidden text-xs font-bold normal-case tracking-normal opacity-75 sm:inline">
-                    {meets.length} meet{meets.length === 1 ? '' : 's'} this week · {enterable} open
+              <div className="mt-4 border-t-2 border-ink-800 pt-3">
+                <div className="flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wide text-chalk/55">
+                  <span className="flex items-center gap-1.5">
+                    <Icon name="trophy" className="h-4 w-4 text-gold" /> Hall of Fame case
                   </span>
-                </button>
-                <button type="button" className="btn-primary !py-3.5 sm:!px-6" onClick={handleAdvance}>
-                  Advance Week <Icon name="chevronRight" className="h-4 w-4" />
-                </button>
+                  <span className="num text-chalk/80">
+                    {hof.score}/{HOF_THRESHOLD}
+                  </span>
+                </div>
+                <div className="meter mt-1.5 h-2.5">
+                  <span className={hof.inducted ? 'bg-gold' : 'bg-cyan'} style={{ width: `${hofPct}%` }} />
+                </div>
+                <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-lg border-2 border-ink-700 bg-ink-900 py-1.5">
+                    <div className="font-display text-2xl leading-none">{career.seasonRaces}</div>
+                    <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/60">Races</div>
+                  </div>
+                  <div className="rounded-lg border-2 border-ink-700 bg-ink-900 py-1.5">
+                    <div className="font-display text-2xl leading-none text-gold">{career.seasonWins}</div>
+                    <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/60">Wins</div>
+                  </div>
+                  <div className="rounded-lg border-2 border-ink-700 bg-ink-900 py-1.5">
+                    <div className="font-display text-2xl leading-none">{career.seasonPodiums}</div>
+                    <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/60">Podiums</div>
+                  </div>
+                </div>
+                <div className="mt-2 text-xs text-chalk/65">
+                  Season {career.year} · {formatXp(career.xp)} career XP · {ordinal(career.bestRankIndex + 1)} rank peak
+                </div>
               </div>
-              <p className="mt-2 text-[11px] text-chalk/40">
-                Advancing the week refreshes energy, recovers strain and clears weekly training. Race or train first — you cannot go back.
-              </p>
-            </div>
-          </section>
+            </section>
 
-          {/* Weekly actions */}
-          <section className="panel glass p-4 sm:p-5">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="h-display text-2xl sm:text-3xl">Weekly Training</h2>
-                <p className="text-xs text-chalk/50">Each action can be done once per week. Watch energy and strain.</p>
+            <section className="panel p-4 sm:p-5">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="h-display text-3xl">Team</h2>
+                <button type="button" className="font-pixel text-sm font-bold uppercase tracking-wide text-gold hover:text-chalk" onClick={() => navigate('team')}>
+                  Open Team →
+                </button>
               </div>
-              <span className="chip bg-white/10 text-chalk/70">
-                {career.weekly.usedActions.length} / {WEEKLY_ACTIONS.length} done
-              </span>
-            </div>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {WEEKLY_ACTIONS.map((a) => {
-                const reason = actionDisabledReason(a, career);
-                const used = career.weekly.usedActions.includes(a.id);
-                const coachRank = RANKS[career.rank];
-                let moneyText: string | null = null;
-                if (a.id === 'workShift') moneyText = `+${formatMoney(coachRank.jobPay)}`;
-                else if (a.moneyCost > 0) moneyText = `−${formatMoney(a.moneyCost)}`;
-                return (
-                  <button
-                    key={a.id}
-                    type="button"
-                    disabled={!!reason}
-                    onClick={() => handleAction(a.id)}
-                    className={`group flex items-start gap-3 border p-3 text-left clip-corner transition-all ${
-                      used
-                        ? 'border-lime/30 bg-lime/[0.06] opacity-70'
-                        : reason
-                          ? 'border-white/10 bg-ink-950/40 opacity-45'
-                          : 'border-white/10 bg-white/[0.03] hover:border-white/25 hover:bg-white/[0.07] active:scale-[0.99]'
-                    }`}
-                  >
-                    <span
-                      className="grid h-10 w-10 shrink-0 place-items-center clip-corner"
-                      style={{ background: `${a.color}26`, color: a.color }}
-                    >
-                      <Icon name={used ? 'check' : ACTION_ICONS[a.id]} className="h-5 w-5" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center justify-between gap-2">
-                        <span className="font-display text-lg font-extrabold uppercase leading-none">{a.name}</span>
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-chalk/40">{a.focus}</span>
-                      </span>
-                      <span className="mt-1 block text-[11px] leading-snug text-chalk/55">{a.blurb}</span>
-                      <span className="mt-1.5 flex flex-wrap items-center gap-1">
-                        <span className={`chip !px-1.5 !py-0.5 !text-[10px] ${a.energyCost > 0 ? 'bg-flame/15 text-flame-400' : 'bg-lime/15 text-lime'}`}>
-                          {a.energyCost > 0 ? `−${a.energyCost}` : `+${-a.energyCost}`} energy
-                        </span>
-                        <span className={`chip !px-1.5 !py-0.5 !text-[10px] ${a.strain > 0 ? 'bg-gold/15 text-gold' : 'bg-cyan/15 text-cyan'}`}>
-                          {a.strain > 0 ? '+' : ''}{a.strain} strain
-                        </span>
-                        <span className="chip bg-cyan/15 text-cyan !px-1.5 !py-0.5 !text-[10px]">+{a.xp} XP</span>
-                        {moneyText && <span className="chip bg-lime/15 text-lime !px-1.5 !py-0.5 !text-[10px]">{moneyText}</span>}
-                        {reason && (
-                          <span className="chip bg-white/10 text-chalk/60 !px-1.5 !py-0.5 !text-[10px]">{reason}</span>
-                        )}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="mt-3 flex items-center gap-2 text-[11px] text-chalk/45">
-              <Icon name="users" className="h-3.5 w-3.5" />
-              Coach: <span className="font-bold text-chalk/70">{coach.name}</span> · +{Math.round(coach.xpBonus * 100)}% XP · −{Math.round((1 - coach.strainFactor) * 100)}% strain
-              <button type="button" className="ml-auto font-bold uppercase tracking-wider text-cyan hover:text-white" onClick={() => openModal('team')}>
-                Manage team →
-              </button>
-            </div>
-          </section>
+              <div className="mt-3 flex flex-col gap-3">
+                <div>
+                  <div className="text-[11px] font-bold uppercase tracking-wide text-chalk/60">Coach</div>
+                  <div className="font-display text-xl leading-tight">{coach.name}</div>
+                  <div className="text-xs text-chalk/55">
+                    +{Math.round(coach.xpBonus * 100)}% XP · −{Math.round((1 - coach.strainFactor) * 100)}% strain
+                  </div>
+                </div>
 
-          {/* Recent results */}
-          <section className="panel glass p-4 sm:p-5">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="h-display text-2xl">Recent Races</h2>
-              <span className="label">{career.careerRaces} career races · {career.careerWins} wins</span>
-            </div>
-            {career.history.length === 0 ? (
-              <div className="border border-dashed border-white/15 p-5 text-center text-sm text-chalk/45">
-                No races yet. Open the globe and line up your first meet.
-              </div>
-            ) : (
-              <div className="flex flex-col gap-1.5">
-                {career.history.slice(0, 5).map((r) => (
-                  <div key={r.id} className="flex items-center gap-3 border border-white/10 bg-white/[0.03] px-3 py-2 clip-corner">
-                    <span
-                      className={`grid h-8 w-8 shrink-0 place-items-center font-display text-lg font-black clip-corner ${
-                        r.placement === 1 ? 'bg-gold text-ink-900' : r.placement <= 3 ? 'bg-flame text-white' : 'bg-white/10 text-chalk/70'
-                      }`}
-                    >
-                      {r.placement}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5 text-sm font-bold">
-                        <span className="truncate">{EVENTS[r.eventId].shortName} · {r.meetName}</span>
-                        {r.pr && <span className="chip bg-lime text-ink-900 !px-1.5 !py-0 !text-[9px]">PR</span>}
-                        {r.worldRecord && <span className="chip bg-gold text-ink-900 !px-1.5 !py-0 !text-[9px]">WR</span>}
-                        {r.championship && <span className="chip bg-flame/25 text-flame-400 !px-1.5 !py-0 !text-[9px]">CHAMP</span>}
+                <div className="border-t-2 border-ink-800 pt-3">
+                  <div className="text-[11px] font-bold uppercase tracking-wide text-chalk/60">Sponsor</div>
+                  {sponsor && career.sponsor ? (
+                    <>
+                      <div className="mt-0.5 flex items-center gap-2">
+                        <span className="h-3 w-3 rounded-sm" style={{ background: sponsor.color }} />
+                        <span className="font-display text-xl leading-tight">{sponsor.name}</span>
                       </div>
-                      <div className="text-[11px] text-chalk/45">
-                        Y{r.year} W{r.week} · {placementLabel(r.placement)} of {r.fieldSize} · {r.label}
+                      <p className="text-xs text-chalk/55">{sponsor.objective.label}</p>
+                      <div className="mt-1.5 flex items-center gap-2">
+                        <div className="meter h-2.5 flex-1">
+                          <span
+                            style={{
+                              width: `${Math.min(100, (career.sponsor.progress / sponsor.objective.count) * 100)}%`,
+                              background: sponsor.color,
+                            }}
+                          />
+                        </div>
+                        <span className="font-display text-base leading-none">
+                          {Math.min(career.sponsor.progress, sponsor.objective.count)}/{sponsor.objective.count}
+                        </span>
+                      </div>
+                      <div className="mt-1 text-xs text-chalk/65">
+                        Reward {formatMoney(sponsor.reward)} · +{formatXp(sponsor.rewardXp)}
+                      </div>
+                    </>
+                  ) : (
+                    <p className="mt-0.5 text-sm text-chalk/55">No sponsor yet. Sign a deal to earn bonuses and travel discounts.</p>
+                  )}
+                </div>
+
+                <div className="border-t-2 border-ink-800 pt-3">
+                  <div className="text-[11px] font-bold uppercase tracking-wide text-chalk/60">Rival</div>
+                  {rival ? (
+                    <div className="mt-0.5 flex items-center gap-2.5">
+                      <Flag code={rival.countryCode} className="h-5 w-8 shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate font-display text-xl leading-tight">{rival.name}</div>
+                        <div className="text-xs text-chalk/65">{ARCHETYPE_META[rival.archetype].label}</div>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <div className="font-display text-2xl leading-none">
+                          <span className="text-lime">{rival.wins}</span>
+                          <span className="mx-0.5 text-chalk/35">–</span>
+                          <span className="text-berry">{rival.losses}</span>
+                        </div>
+                        <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/60">You – Them</div>
                       </div>
                     </div>
-                    <div className="text-right shrink-0">
-                      <div className="font-display text-xl font-extrabold leading-none num">{formatTime(r.time)}</div>
-                      <div className="text-[10px] font-bold text-cyan num">+{r.xp} XP</div>
+                  ) : (
+                    <p className="mt-0.5 text-sm text-chalk/55">No rival yet. Keep racing and one will emerge.</p>
+                  )}
+                </div>
+              </div>
+            </section>
+
+            <section className="panel p-4 sm:p-5">
+              <h2 className="h-display text-3xl">Tour Wire</h2>
+              <div className="mt-3 flex flex-col gap-2.5">
+                {career.news.slice(0, 5).map((n) => (
+                  <div key={n.id} className="border-l-4 pl-2.5" style={{ borderColor: NEWS_COLOR[n.tone] ?? NEWS_COLOR.info }}>
+                    <p className="text-sm leading-snug text-chalk/75">{n.text}</p>
+                    <div className="mt-0.5 text-[10px] font-bold uppercase tracking-wide text-chalk/60">
+                      Year {n.year} · Week {n.week}
                     </div>
                   </div>
                 ))}
               </div>
-            )}
-          </section>
+            </section>
+          </div>
         </div>
 
-        {/* RIGHT COLUMN */}
-        <div className="flex flex-col gap-4 lg:col-span-2 lg:grid lg:grid-cols-2 xl:col-span-1 xl:flex xl:flex-col">
-          {/* Sponsor */}
-          <section className="panel glass p-4">
-            <div className="mb-2 flex items-center justify-between">
-              <h2 className="h-display text-xl">Sponsor</h2>
-              <button type="button" className="text-[11px] font-bold uppercase tracking-wider text-violet hover:text-white" onClick={() => openModal('team')}>
-                {sponsor ? 'Contract →' : 'Offers →'}
-              </button>
-            </div>
-            {sponsor && career.sponsor ? (
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full" style={{ background: sponsor.color }} />
-                  <span className="font-display text-xl font-extrabold uppercase leading-none">{sponsor.name}</span>
-                </div>
-                <p className="mt-1 text-xs text-chalk/60">{sponsor.objective.label}</p>
-                <div className="mt-2.5 flex items-center gap-2">
-                  <div className="meter h-2.5 flex-1">
-                    <span style={{ width: `${Math.min(100, (career.sponsor.progress / sponsor.objective.count) * 100)}%`, background: sponsor.color }} />
-                  </div>
-                  <span className="text-xs font-bold num">{Math.min(career.sponsor.progress, sponsor.objective.count)}/{sponsor.objective.count}</span>
-                </div>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  <span className="chip bg-lime/15 text-lime">Reward {formatMoney(sponsor.reward)}</span>
-                  <span className="chip bg-cyan/15 text-cyan">+{formatXp(sponsor.rewardXp)}</span>
-                </div>
-              </div>
-            ) : (
-              <div className="text-sm text-chalk/55">
-                No sponsor yet. Sign a deal to earn signing bonuses, travel discounts and completion rewards.
-              </div>
-            )}
-          </section>
-
-          {/* Rival */}
-          <section className="panel glass p-4">
-            <div className="mb-2 flex items-center justify-between">
-              <h2 className="h-display text-xl">Rival Watch</h2>
-              <button type="button" className="text-[11px] font-bold uppercase tracking-wider text-gold hover:text-white" onClick={() => openModal('team')}>
-                All rivals →
-              </button>
-            </div>
-            {rival ? (
-              <div>
-                <div className="flex items-center gap-2.5">
-                  <Flag code={rival.countryCode} className="h-5 w-8" />
-                  <div className="min-w-0">
-                    <div className="font-display text-xl font-extrabold uppercase leading-none truncate">{rival.name}</div>
-                    <div className="text-[11px] text-chalk/50">{ARCHETYPE_META[rival.archetype].label}</div>
-                  </div>
-                  <div className="ml-auto text-right">
-                    <div className="font-display text-2xl font-black leading-none num">
-                      <span className="text-lime">{rival.wins}</span>
-                      <span className="text-chalk/30 mx-0.5">–</span>
-                      <span className="text-berry">{rival.losses}</span>
-                    </div>
-                    <div className="text-[9px] font-bold uppercase tracking-wider text-chalk/40">You – Them</div>
-                  </div>
-                </div>
-                <p className="mt-2 text-xs leading-snug text-chalk/55">{ARCHETYPE_META[rival.archetype].blurb}</p>
-              </div>
-            ) : (
-              <div className="text-sm text-chalk/55">No rival yet.</div>
-            )}
-          </section>
-
-          {/* News */}
-          <section className="panel glass p-4">
-            <h2 className="h-display text-xl mb-2">Tour Wire</h2>
-            <div className="flex flex-col gap-2.5">
-              {career.news.slice(0, 6).map((n) => (
-                <div key={n.id} className="flex items-start gap-2.5">
-                  <span
-                    className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
-                      n.tone === 'gold' ? 'bg-gold' : n.tone === 'good' ? 'bg-lime' : n.tone === 'warn' ? 'bg-flame' : 'bg-cyan'
-                    }`}
-                  />
-                  <div className="min-w-0">
-                    <p className="text-xs leading-snug text-chalk/75">{n.text}</p>
-                    <div className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-chalk/35 num">Y{n.year} · W{n.week}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* Season summary card */}
-          <section className="panel glass bg-gradient-to-br from-flame/15 to-transparent p-4">
-            <div className="label text-flame-400">This season</div>
-            <div className="mt-2 grid grid-cols-3 gap-2 text-center">
-              <div className="border border-white/10 bg-ink-950/50 py-2 clip-corner">
-                <div className="font-display text-2xl font-black leading-none num">{career.seasonRaces}</div>
-                <div className="text-[9px] font-bold uppercase tracking-wider text-chalk/45">Races</div>
-              </div>
-              <div className="border border-white/10 bg-ink-950/50 py-2 clip-corner">
-                <div className="font-display text-2xl font-black leading-none num text-gold">{career.seasonWins}</div>
-                <div className="text-[9px] font-bold uppercase tracking-wider text-chalk/45">Wins</div>
-              </div>
-              <div className="border border-white/10 bg-ink-950/50 py-2 clip-corner">
-                <div className="font-display text-2xl font-black leading-none num">{career.seasonPodiums}</div>
-                <div className="text-[9px] font-bold uppercase tracking-wider text-chalk/45">Podiums</div>
-              </div>
-            </div>
-            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-              <span className="chip bg-white/10 text-chalk/70">XP {formatXp(career.xp)}</span>
-              <span className="chip bg-white/10 text-chalk/70">{formatMoney(career.money)}</span>
-              <span className="chip bg-white/10 text-chalk/70">{ordinal(career.bestRankIndex + 1)} rank peak</span>
-            </div>
-          </section>
-        </div>
+        <footer className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t-2 border-ink-800 pb-4 pt-4 text-xs text-chalk/60">
+          <span>Your career saves automatically in this browser.</span>
+          <button type="button" className="font-bold uppercase tracking-wide text-chalk/60 hover:text-chalk" onClick={() => navigate('title')}>
+            Title screen
+          </button>
+        </footer>
       </main>
     </div>
   );

@@ -28,17 +28,17 @@
   }
 
   :focus-visible {
-    outline: 2px solid theme('colors.cyan');
+    outline: 3px solid theme('colors.gold');
     outline-offset: 2px;
   }
 
   ::selection {
-    background: theme('colors.lime');
-    color: theme('colors.ink.900');
+    background: theme('colors.gold');
+    color: theme('colors.ink.950');
   }
 
   input[type='range'] {
-    accent-color: theme('colors.lime');
+    accent-color: theme('colors.gold');
   }
 
   input[type='color'] {
@@ -52,44 +52,35 @@
     padding: 0;
   }
   input[type='color']::-webkit-color-swatch {
-    border: 2px solid rgba(245, 241, 230, 0.35);
+    border: 2px solid rgba(246, 239, 217, 0.35);
     border-radius: 8px;
   }
 }
 
 @layer components {
-  /* Angular broadcast panel — one clipped corner, crisp edge. */
+  /* Chunky arcade-board panels: flat ink, thick edge, hard seated shadow. */
   .panel {
-    @apply relative bg-ink-850/95 border border-white/10;
-    clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
+    @apply relative bg-ink-850 border-2 border-ink-700 rounded-2xl;
+    box-shadow: 0 5px 0 0 rgba(2, 6, 14, 0.55);
   }
 
   .panel-sm {
-    @apply relative bg-ink-850/95 border border-white/10;
-    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
-  }
-
-  .panel-flush {
-    clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%);
+    @apply relative bg-ink-900/95 border-2 border-ink-700 rounded-xl;
   }
 
   .clip-corner {
-    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+    border-radius: 0.625rem;
   }
 
   .clip-btn {
-    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
-  }
-
-  .clip-tag {
-    clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+    border-radius: 0.625rem;
   }
 
   .btn {
-    @apply inline-flex items-center justify-center gap-2 font-sans font-bold tracking-wide transition-all duration-150 select-none clip-btn px-5 py-3 text-sm uppercase;
+    @apply inline-flex items-center justify-center gap-2 font-pixel font-bold uppercase tracking-wide transition-[transform,box-shadow,background-color,border-color] duration-100 select-none rounded-xl px-5 py-3 text-sm border-2 border-ink-950/80;
   }
-  .btn:active {
-    transform: translateY(1px) scale(0.99);
+  .btn:active:not(:disabled) {
+    transform: translateY(3px);
   }
   .btn:disabled {
     @apply opacity-40 cursor-not-allowed;
@@ -97,39 +88,43 @@
   }
 
   .btn-primary {
-    @apply btn bg-flame text-white hover:bg-flame-400 shadow-[0_6px_0_0_#8f2b12];
+    @apply btn bg-gold text-ink-950 hover:bg-[#FFD666];
+    box-shadow: 0 5px 0 0 #8a6412;
   }
   .btn-primary:active:not(:disabled) {
-    box-shadow: 0 2px 0 0 #8f2b12;
-    transform: translateY(4px);
+    box-shadow: 0 2px 0 0 #8a6412;
   }
 
   .btn-lime {
-    @apply btn bg-lime text-ink-900 hover:bg-[#d7fb55] shadow-[0_6px_0_0_#78951a];
+    @apply btn bg-lime text-ink-950 hover:bg-[#D6FA5A];
+    box-shadow: 0 5px 0 0 #6c8719;
   }
   .btn-lime:active:not(:disabled) {
-    box-shadow: 0 2px 0 0 #78951a;
-    transform: translateY(4px);
-  }
-
-  .btn-ghost {
-    @apply btn bg-white/5 text-chalk border border-white/15 hover:bg-white/10 hover:border-white/25;
+    box-shadow: 0 2px 0 0 #6c8719;
   }
 
   .btn-cyan {
-    @apply btn bg-cyan text-ink-900 hover:bg-[#74e1fa] shadow-[0_6px_0_0_#187f96];
+    @apply btn bg-cyan text-ink-950 hover:bg-[#6FE0FA];
+    box-shadow: 0 5px 0 0 #1a7e96;
   }
   .btn-cyan:active:not(:disabled) {
-    box-shadow: 0 2px 0 0 #187f96;
-    transform: translateY(4px);
+    box-shadow: 0 2px 0 0 #1a7e96;
+  }
+
+  .btn-ghost {
+    @apply btn bg-ink-800 text-chalk border-ink-600 hover:bg-ink-700 hover:border-ink-500;
+    box-shadow: 0 5px 0 0 rgba(2, 6, 14, 0.5);
+  }
+  .btn-ghost:active:not(:disabled) {
+    box-shadow: 0 2px 0 0 rgba(2, 6, 14, 0.5);
   }
 
   .chip {
-    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider;
+    @apply inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide;
   }
 
   .label {
-    @apply text-[11px] font-bold uppercase tracking-[0.16em] text-chalk/50;
+    @apply text-[11px] font-bold uppercase tracking-[0.12em] text-chalk/55;
   }
 
   .num {
@@ -138,35 +133,24 @@
   }
 
   .h-display {
-    @apply font-display font-extrabold uppercase leading-[0.9] tracking-tight;
+    @apply font-display font-normal uppercase leading-[0.92];
   }
 
   .meter {
-    @apply relative h-3 w-full overflow-hidden rounded-sm bg-ink-700;
+    @apply relative h-3 w-full overflow-hidden rounded-md bg-ink-950 border-2 border-ink-700;
   }
   .meter > span {
     @apply absolute inset-y-0 left-0 transition-[width] duration-200 ease-out;
   }
 
-  .scanlines::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 4px);
-    mix-blend-mode: overlay;
-  }
-
   .glass {
-    background: rgba(10, 19, 34, 0.82);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    background: rgba(9, 20, 38, 0.94);
   }
 }
 
 @layer utilities {
   .text-shadow-hero {
-    text-shadow: 0 6px 0 rgba(6, 12, 23, 0.55);
+    text-shadow: 0 5px 0 rgba(4, 9, 18, 0.65);
   }
   .no-scrollbar::-webkit-scrollbar {
     display: none;
@@ -200,11 +184,6 @@
 
 .redline-vignette {
   background: radial-gradient(ellipse at center, transparent 48%, rgba(232, 85, 47, 0.38) 100%);
-}
-
-.paper-grain {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
-  background-size: 3px 3px;
 }
 
 /* Post-race podium confetti: pieces drift and tumble down inside the podium card. */
@@ -241,9 +220,6 @@
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
-  .animate-ticker {
-    animation: none !important;
-  }
 }
 
 .kbd {
@@ -251,9 +227,9 @@
   padding: 1px 5px;
   margin-right: 3px;
   border-radius: 4px;
-  border: 1px solid rgba(245, 241, 230, 0.25);
-  background: rgba(245, 241, 230, 0.08);
-  color: rgba(245, 241, 230, 0.8);
+  border: 1px solid rgba(246, 239, 217, 0.3);
+  background: rgba(246, 239, 217, 0.1);
+  color: rgba(246, 239, 217, 0.85);
   font-family: inherit;
   font-size: 10px;
   font-weight: 700;

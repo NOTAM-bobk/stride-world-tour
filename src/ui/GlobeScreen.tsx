@@ -17,6 +17,7 @@ import {
 import { buildRaceSetup } from '../simulation/raceSetup';
 import { GlobeScene, createGlobeControl, focusGlobeOn, resetGlobe, type GlobeControl, type GlobePin } from '../scenes/GlobeScene';
 import { Flag } from './Flag';
+import { GameHeader } from './GameHeader';
 import { Icon, type IconName } from './Icon';
 import { formatElevation, formatMoney, formatTime } from '../utils/format';
 import { clamp, mulberry32 } from '../utils/hash';
@@ -54,10 +55,10 @@ function MeetListCard({ meet, venueName, venueCity, venueCode, selected, entryOk
     <button
       type="button"
       onClick={onSelect}
-      className={`w-full border p-3 text-left clip-corner transition-all ${
+      className={`w-full rounded-xl border-2 p-3 text-left transition-colors ${
         selected
-          ? 'border-lime bg-lime/[0.12] shadow-[0_0_0_1px_rgba(198,241,53,0.3)]'
-          : 'border-white/10 bg-ink-900/85 hover:border-white/25 hover:bg-ink-850'
+          ? 'border-gold bg-ink-800'
+          : 'border-ink-700 bg-ink-900/90 hover:border-ink-500 hover:bg-ink-850'
       }`}
     >
       <div className="flex items-center justify-between gap-2">
@@ -67,7 +68,7 @@ function MeetListCard({ meet, venueName, venueCity, venueCode, selected, entryOk
         <span className="flex items-center gap-1">
           {meet.olympic && <span className="chip bg-gold text-ink-900 !px-1.5 !py-0 !text-[9px]">OLYMPIC</span>}
           {meet.championship && !meet.olympic && <span className="chip bg-flame text-white !px-1.5 !py-0 !text-[9px]">CHAMP</span>}
-          {!entryOk && <Icon name="lock" className="h-3.5 w-3.5 text-chalk/40" />}
+          {!entryOk && <Icon name="lock" className="h-3.5 w-3.5 text-chalk/60" />}
         </span>
       </div>
       <div className="mt-1 font-display text-xl font-extrabold uppercase leading-none">{meet.name}</div>
@@ -87,8 +88,6 @@ function MeetListCard({ meet, venueName, venueCity, venueCode, selected, entryOk
 
 export function GlobeScreen() {
   const career = useGameStore((s) => s.career);
-  const navigate = useUiStore((s) => s.navigate);
-  const openModal = useUiStore((s) => s.openModal);
   const toast = useUiStore((s) => s.showToast);
   const control = useRef<GlobeControl>(createGlobeControl());
   const [selectedVenueId, setSelectedVenueId] = useState<string | null>(null);
@@ -278,9 +277,9 @@ export function GlobeScreen() {
   const detailCard = (meet: Meet | null, compact: boolean) => {
     if (!meet) {
       return (
-        <div className="panel glass p-4">
-          <div className="label text-cyan">World Tour</div>
-          <div className="h-display text-2xl mt-1">Pick a destination</div>
+        <div className="panel p-4">
+          <div className="font-pixel text-xs font-bold uppercase tracking-wide text-gold">World Tour</div>
+          <div className="h-display mt-1 text-2xl">Pick a destination</div>
           <p className="mt-1.5 text-sm text-chalk/60">Select a glowing pin or a meet to see the event, weather and entry requirements.</p>
         </div>
       );
@@ -291,7 +290,7 @@ export function GlobeScreen() {
     const w = meet.weather;
     const freeTravel = meet.travelCost <= 0;
     return (
-      <div className="panel glass p-4 sm:p-5">
+      <div className="panel p-4 sm:p-5">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -305,11 +304,11 @@ export function GlobeScreen() {
           </div>
         </div>
 
-        <div className="mt-3 flex items-center gap-2.5 border-y border-white/10 py-2.5">
+        <div className="mt-3 flex items-center gap-2.5 border-y-2 border-ink-700 py-2.5">
           <Flag code={venue.countryCode} className="h-5 w-8 shrink-0" />
           <div className="min-w-0">
             <div className="truncate text-sm font-bold">{venue.name}</div>
-            <div className="truncate text-[11px] text-chalk/50">
+            <div className="truncate text-[11px] text-chalk/65">
               {venue.city}, {venue.country} · {venue.capacity} · Elev. {formatElevation(venue.elevation)}
             </div>
           </div>
@@ -337,24 +336,24 @@ export function GlobeScreen() {
         )}
 
         <div className="mt-3 grid grid-cols-3 gap-2">
-          <div className="border border-white/10 bg-ink-950/50 p-2.5 clip-corner">
-            <div className="label text-[9px]">Travel</div>
-            <div className={`font-display text-lg font-extrabold leading-none ${freeTravel ? 'text-lime' : 'text-chalk'}`}>
+          <div className="rounded-lg border-2 border-ink-700 bg-ink-900 p-2.5">
+            <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/65">Travel</div>
+            <div className={`font-display text-2xl leading-none ${freeTravel ? 'text-lime' : 'text-chalk'}`}>
               {freeTravel ? 'Free' : formatMoney(meet.travelCost)}
             </div>
           </div>
-          <div className="border border-white/10 bg-ink-950/50 p-2.5 clip-corner">
-            <div className="label text-[9px]">Purse</div>
-            <div className="font-display text-lg font-extrabold leading-none text-lime">{formatMoney(meet.purse)}</div>
+          <div className="rounded-lg border-2 border-ink-700 bg-ink-900 p-2.5">
+            <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/65">Purse</div>
+            <div className="font-display text-2xl leading-none text-lime">{formatMoney(meet.purse)}</div>
           </div>
-          <div className="border border-white/10 bg-ink-950/50 p-2.5 clip-corner">
-            <div className="label text-[9px]">XP</div>
-            <div className="font-display text-lg font-extrabold leading-none text-cyan">×{meet.xpMultiplier.toFixed(2)}</div>
+          <div className="rounded-lg border-2 border-ink-700 bg-ink-900 p-2.5">
+            <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/65">XP</div>
+            <div className="font-display text-2xl leading-none text-cyan">×{meet.xpMultiplier.toFixed(2)}</div>
           </div>
         </div>
 
         {!compact && (
-          <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px] text-chalk/50">
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px] text-chalk/65">
             <span className="chip bg-white/5 text-chalk/60">WR {formatTime(ev.wrSeconds)}</span>
             <span className="chip bg-white/5 text-chalk/60">NR {formatTime(ev.nrSeconds)}</span>
             <span className="chip bg-white/5 text-chalk/60">{ev.surfaceLabel}</span>
@@ -380,10 +379,10 @@ export function GlobeScreen() {
             </div>
           )}
           {entry.ok && meet.olympic && meet.stage === 'HEAT' && (
-            <p className="mt-2 text-[11px] text-chalk/45">Finish in the top 6 to unlock the Olympic medal final in the same week.</p>
+            <p className="mt-2 text-[11px] text-chalk/60">Finish in the top 6 to unlock the Olympic medal final in the same week.</p>
           )}
           {entry.ok && meet.stage !== 'FINAL' && (
-            <p className="mt-2 text-[11px] text-chalk/45">
+            <p className="mt-2 text-[11px] text-chalk/60">
               Travel is paid when you finish the race. One meet per week — then train or advance the week.
             </p>
           )}
@@ -423,63 +422,36 @@ export function GlobeScreen() {
       </div>
 
       {/* Top bar */}
-      <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-2 p-3 sm:p-5">
-        <button type="button" className="btn-ghost pointer-events-auto !px-3.5 !py-2 !text-xs" onClick={() => navigate('hub')}>
-          <Icon name="chevronLeft" className="h-4 w-4" /> Hub
-        </button>
-        <div className="pointer-events-none hidden text-center md:block">
-          <div className="label text-cyan">STRIDE World Tour</div>
-          <div className="font-display text-2xl font-black uppercase leading-none tracking-wide">
-            Choose Your Next Race
-          </div>
-        </div>
-        <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-1.5">
-          <span className="chip bg-ink-900/85 text-chalk/80 border border-white/10" style={{ color: seasonMeta.color }}>
-            {seasonMeta.label} · Y{career.year} W{career.week}
-          </span>
-          <span className="hidden sm:inline-flex chip bg-ink-900/85 text-lime border border-white/10 num">
-            <Icon name="briefcase" className="h-3.5 w-3.5" /> {formatMoney(career.money)}
-          </span>
-          <span className="hidden sm:inline-flex chip bg-ink-900/85 text-flame-400 border border-white/10 num">
-            <Icon name="heart" className="h-3.5 w-3.5" /> {Math.round(career.energy)}%
-          </span>
-          <button
-            type="button"
-            className="grid h-9 w-9 place-items-center border border-white/15 bg-ink-900/85 clip-btn hover:bg-white/10"
-            onClick={() => {
-              resetGlobe(control.current);
-              audioEngine.playUI('click');
-            }}
-            title="Reset globe view"
-            aria-label="Reset globe view"
-          >
-            <Icon name="refresh" className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            className="grid h-9 w-9 place-items-center border border-white/15 bg-ink-900/85 clip-btn hover:bg-white/10"
-            onClick={() => openModal('settings')}
-            title="Settings"
-            aria-label="Settings"
-          >
-            <Icon name="settings" className="h-4 w-4" />
-          </button>
-        </div>
-      </header>
+      <GameHeader active="globe" overlay />
 
       {/* Desktop: left meet list */}
-      <aside className="pointer-events-auto absolute left-5 top-[4.8rem] z-20 hidden max-h-[calc(100vh-6.5rem)] w-[320px] flex-col gap-2 overflow-y-auto no-scrollbar pr-1 lg:flex">
-        <div className="panel-sm glass px-3 py-2.5">
-          <div className="flex items-center justify-between">
-            <span className="label text-[10px]">This week's meets</span>
-            <span className="chip bg-lime/15 text-lime">{meets.length}</span>
+      <aside className="pointer-events-auto absolute left-5 top-[5.5rem] z-20 hidden max-h-[calc(100vh-7rem)] w-[330px] flex-col gap-2 overflow-y-auto no-scrollbar pr-1 lg:flex">
+        <div className="panel-sm px-3 py-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-pixel text-xs font-bold uppercase tracking-wide text-chalk/70">This week's meets</span>
+            <span className="rounded-md bg-lime/15 px-2 py-0.5 text-xs font-bold text-lime">{meets.length}</span>
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] font-bold uppercase tracking-wider text-chalk/50">
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 text-xs font-bold">
+            <span style={{ color: seasonMeta.color }}>{seasonMeta.label} · Y{career.year} W{career.week}</span>
+            <span className="text-gold">{formatMoney(career.money)}</span>
+            <span className="text-flame-400">{Math.round(career.energy)}% energy</span>
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] font-bold uppercase tracking-wide text-chalk/65">
             <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: PIN_COLORS.local }} /> Local</span>
             <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: PIN_COLORS.national }} /> National</span>
             <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: PIN_COLORS.world }} /> World</span>
             <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: PIN_COLORS.xc }} /> Cross Country</span>
           </div>
+          <button
+            type="button"
+            className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-chalk/55 hover:text-chalk"
+            onClick={() => {
+              resetGlobe(control.current);
+              audioEngine.playUI('click');
+            }}
+          >
+            <Icon name="refresh" className="h-3.5 w-3.5" /> Reset globe view
+          </button>
         </div>
         {meets.map((m) => {
           const venue = resolveVenue(VENUES.find((v) => v.id === m.venueId) ?? VENUES[0], homeCode);
@@ -497,7 +469,7 @@ export function GlobeScreen() {
             />
           );
         })}
-        <div className="panel-sm glass px-3 py-2 text-[11px] text-chalk/45">
+        <div className="panel-sm px-3 py-2 text-[11px] text-chalk/55">
           Drag the globe to spin · scroll or pinch to zoom · click a pin to inspect a venue.
         </div>
       </aside>
@@ -508,7 +480,24 @@ export function GlobeScreen() {
       </aside>
 
       {/* Mobile / tablet dock */}
-      <div className="pointer-events-auto absolute inset-x-0 bottom-0 z-20 flex flex-col gap-2 bg-gradient-to-t from-ink-950 via-ink-950/90 to-transparent p-3 pt-8 lg:hidden">
+      <div className="pointer-events-auto absolute inset-x-0 bottom-0 z-20 flex flex-col gap-2 border-t-2 border-ink-700 bg-ink-950 p-3 lg:hidden">
+        <div className="flex items-center gap-2 text-xs font-bold">
+          <span style={{ color: seasonMeta.color }}>{seasonMeta.label} · Y{career.year} W{career.week}</span>
+          <span className="text-gold">{formatMoney(career.money)}</span>
+          <span className="text-flame-400">{Math.round(career.energy)}% energy</span>
+          <button
+            type="button"
+            className="ml-auto grid h-8 w-8 shrink-0 place-items-center rounded-lg border-2 border-ink-600 bg-ink-800"
+            onClick={() => {
+              resetGlobe(control.current);
+              audioEngine.playUI('click');
+            }}
+            title="Reset globe view"
+            aria-label="Reset globe view"
+          >
+            <Icon name="refresh" className="h-4 w-4" />
+          </button>
+        </div>
         <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
           {meets.map((m) => {
             const venue = resolveVenue(VENUES.find((v) => v.id === m.venueId) ?? VENUES[0], homeCode);
@@ -518,8 +507,8 @@ export function GlobeScreen() {
                 key={m.id}
                 type="button"
                 onClick={() => selectMeet(m)}
-                className={`flex shrink-0 items-center gap-2 border px-3 py-2 clip-corner ${
-                  active ? 'border-lime bg-lime/15 text-lime' : 'border-white/15 bg-ink-900/90 text-chalk/80'
+                className={`flex shrink-0 items-center gap-2 rounded-lg border-2 px-3 py-2 ${
+                  active ? 'border-gold bg-ink-800 text-gold' : 'border-ink-700 bg-ink-900 text-chalk/80'
                 }`}
               >
                 <Flag code={venue.countryCode} className="h-3.5 w-5" />

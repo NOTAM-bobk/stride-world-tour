@@ -8,7 +8,7 @@ Built with **React + Vite + TypeScript**, **Three.js** (React Three Fiber / drei
 
 ## Features
 
-- **Career mode** — 4-step creation wizard (identity, kit style, athlete focus, review with live 3D runner), then a 52-week calendar of races, 10 weekly training actions, energy, strain and injuries, GPA eligibility, coaches, sponsors, rivals and a live news ticker.
+- **Career mode** — 4-step creation wizard (identity, kit style, athlete focus, review with live 3D runner), then a 52-week calendar of races, 10 weekly training actions, energy, strain and injuries, GPA eligibility, coaches, sponsors, rivals and tour news. The home hub has big centred Race, Train, Team and Hall buttons that open full-screen menus.
 - **3D World Tour globe** — drag, pinch and zoom an interactive Earth with pins for 12 venues across 20 countries. Pick a meet to see weather, travel, purse, entry requirements and rival presence.
 - **9 events on 4 surfaces** — 400 m, 800 m, 1500 m, 3000 m steeplechase, 5000 m, 10,000 m, plus cross country 5K / 8K / 10K, on outdoor track, indoor arenas, steeplechase (barriers + water pit) and cross-country trails.
 - **Arcade racing** — stamina management, cruise/surge/kick efforts, mid-race kick timing, drafting, best-line steering, steeplechase jumps, weather and altitude effects, AI fields, personal-best ghosts, photo finishes and celebrations.
@@ -104,7 +104,7 @@ src/
   simulation/              calendar/meet engine, race physics, AI bots, progress, injuries, ghosts, race setup
   race/                    RaceScreen, R3F RaceWorld (director + camera), RaceHUD, MobileControls, PostRaceScreen
   scenes/                  GlobeScene, TrackScene, CrossCountryScene, RunnerModel, runnerGeometries, athleteTextures, worldTextures, heightFog, GhostRunner, sky/textures/geometry
-  ui/                      TitleScreen, CreationWizard, CareerHub, GlobeScreen, HallOfFameView and modals
+  ui/                      TitleScreen, CreationWizard, CareerHub, GameHeader, GlobeScreen, TrainScreen, TeamScreen, HallOfFameView, SettingsModal
   store/                   Zustand stores (game, UI, race HUD, settings)
   audio/                   Web Audio engine (crowd, footsteps, UI, pistol) and announcer
   utils/                   formatting, hashing, save helpers

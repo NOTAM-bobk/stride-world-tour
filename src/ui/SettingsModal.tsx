@@ -83,7 +83,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
         className="mt-2 w-full"
         aria-label={label}
       />
-      <div className="mt-0.5 text-xs text-chalk/45">{hint}</div>
+      <div className="mt-0.5 text-xs text-chalk/60">{hint}</div>
     </div>
   );
 
@@ -124,7 +124,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             <div className="flex items-center justify-between gap-3 border border-white/10 bg-white/[0.03] px-3 py-2.5 clip-corner">
               <span>
                 <span className="block text-sm font-semibold">Default camera</span>
-                <span className="block text-xs text-chalk/50">Toggle any time in a race with C.</span>
+                <span className="block text-xs text-chalk/65">Toggle any time in a race with C.</span>
               </span>
               <div className="flex gap-1.5">
                 {(['THIRD_PERSON', 'FIRST_PERSON'] as const).map((m) => (
@@ -205,7 +205,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                 <div className={`font-display text-base font-extrabold uppercase leading-none ${settings.ghosts[g.key] ? 'text-cyan' : 'text-chalk/70'}`}>
                   {g.label}
                 </div>
-                <div className="mt-0.5 text-[11px] text-chalk/45">{g.hint}</div>
+                <div className="mt-0.5 text-[11px] text-chalk/60">{g.hint}</div>
               </button>
             ))}
           </div>
@@ -244,7 +244,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             <Icon name="refresh" className="h-4 w-4" /> Reset settings
           </button>
         </div>
-        <p className="mt-2.5 text-xs leading-relaxed text-chalk/45">
+        <p className="mt-2.5 text-xs leading-relaxed text-chalk/60">
           Your career and trophy room save automatically in this browser. Export a JSON backup to move your career to another device or browser.
         </p>
       </section>

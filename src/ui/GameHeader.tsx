@@ -1,0 +1,92 @@
+import { useGameStore } from '../store/useGameStore';
+import { useUiStore, type Screen } from '../store/useUiStore';
+import { Icon, type IconName } from './Icon';
+
+type HubSection = 'hub' | 'globe' | 'train' | 'team' | 'hall';
+
+const NAV: { screen: Exclude<HubSection, 'hub'>; label: string; icon: IconName }[] = [
+  { screen: 'globe', label: 'Race', icon: 'flag' },
+  { screen: 'train', label: 'Train', icon: 'bolt' },
+  { screen: 'team', label: 'Team', icon: 'users' },
+  { screen: 'hall', label: 'Hall', icon: 'trophy' },
+];
+
+interface GameHeaderProps {
+  active: HubSection;
+  /** Float over a full-screen scene (the globe) instead of sticking to the page. */
+  overlay?: boolean;
+}
+
+/**
+ * Shared top bar for the career home and its full-screen menus: big centred
+ * Race / Train / Team / Hall buttons, a back button on sub-screens and the
+ * settings button on the right. Nothing sits in the top-left on the home
+ * screen itself.
+ */
+export function GameHeader({ active, overlay = false }: GameHeaderProps) {
+  const career = useGameStore((s) => s.career);
+  const navigate = useUiStore((s) => s.navigate);
+  const openModal = useUiStore((s) => s.openModal);
+  const backTarget: Screen = career && !career.retired ? 'hub' : 'title';
+  const isHub = active === 'hub';
+
+  return (
+    <header
+      className={`${overlay ? 'absolute' : 'sticky'} inset-x-0 top-0 z-40 border-b-2 border-ink-700 bg-ink-950 safe-top`}
+    >
+      <div className="mx-auto grid max-w-6xl grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-1.5 px-3 py-2.5 sm:gap-4 sm:px-5 sm:py-3">
+        <div className="flex justify-start">
+          {!isHub && (
+            <button
+              type="button"
+              onClick={() => navigate(backTarget)}
+              aria-label="Back to home"
+              title="Back to home"
+              className="grid h-11 w-11 place-items-center rounded-xl border-2 border-ink-600 bg-ink-800 text-chalk shadow-[0_3px_0_rgba(2,6,14,0.5)] transition-colors hover:bg-ink-700 active:translate-y-[2px] active:shadow-none"
+            >
+              <Icon name="chevronLeft" className="h-5 w-5" />
+            </button>
+          )}
+        </div>
+
+        <nav aria-label="Main menu" className="flex min-w-0 justify-center">
+          <div className="grid w-full max-w-[36rem] grid-cols-4 gap-1 sm:gap-2.5">
+            {NAV.map((item) => {
+              const isActive = active === item.screen;
+              const isRace = item.screen === 'globe';
+              const tone = isActive
+                ? 'border-ink-950 bg-gold text-ink-950 shadow-[0_4px_0_#8a6412]'
+                : isRace
+                  ? 'border-flame-600 bg-flame text-white shadow-[0_4px_0_#8f2b12] hover:bg-flame-400'
+                  : 'border-ink-600 bg-ink-800 text-chalk shadow-[0_4px_0_rgba(2,6,14,0.55)] hover:bg-ink-700';
+              return (
+                <button
+                  key={item.screen}
+                  type="button"
+                  onClick={() => navigate(item.screen)}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`flex min-h-[48px] min-w-0 items-center justify-center gap-1.5 rounded-xl border-2 px-1 font-pixel text-[13px] font-bold uppercase tracking-wide transition-[transform,background-color,box-shadow] duration-100 active:translate-y-[3px] active:shadow-none sm:min-h-[56px] sm:gap-2 sm:px-2 sm:text-lg lg:px-4 lg:text-2xl ${tone}`}
+                >
+                  <Icon name={item.icon} className="hidden h-4 w-4 shrink-0 sm:block lg:h-5 lg:w-5" />
+                  <span className="whitespace-nowrap">{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => openModal('settings')}
+            aria-label="Settings"
+            title="Settings"
+            className="grid h-11 w-11 place-items-center rounded-xl border-2 border-ink-600 bg-ink-800 text-chalk shadow-[0_3px_0_rgba(2,6,14,0.5)] transition-colors hover:bg-ink-700 active:translate-y-[2px] active:shadow-none"
+          >
+            <Icon name="settings" className="h-5 w-5" />
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}

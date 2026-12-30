@@ -26,24 +26,24 @@ export function YearEndModal({ onClose }: { onClose: () => void }) {
         <div className="border border-white/10 bg-white/[0.03] p-3 clip-corner">
           <div className="label">Hall of Fame case</div>
           <div className="font-display text-4xl font-black leading-none num text-gold">{hof.score}</div>
-          <div className="text-xs text-chalk/50">of {HOF_THRESHOLD} points needed</div>
+          <div className="text-xs text-chalk/65">of {HOF_THRESHOLD} points needed</div>
         </div>
         <div className="border border-white/10 bg-white/[0.03] p-3 clip-corner">
           <div className="label">Age</div>
           <div className="font-display text-4xl font-black leading-none num">{info.age}</div>
-          <div className="text-xs text-chalk/50">{info.age >= 26 ? 'Retirement available' : 'Prime years ahead'}</div>
+          <div className="text-xs text-chalk/65">{info.age >= 26 ? 'Retirement available' : 'Prime years ahead'}</div>
         </div>
         <div className="border border-white/10 bg-white/[0.03] p-3 clip-corner">
           <div className="label">Medals</div>
           <div className="font-display text-3xl font-black leading-none num">
             <span className="text-gold">{hof.olympicMedals.gold + hof.worldMedals.gold}</span>
-            <span className="text-chalk/40 text-xl"> gold</span>
+            <span className="text-chalk/60 text-xl"> gold</span>
           </div>
-          <div className="text-xs text-chalk/50">Olympic + World titles</div>
+          <div className="text-xs text-chalk/65">Olympic + World titles</div>
         </div>
       </div>
 
-      <div className="mb-2 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-chalk/50">
+      <div className="mb-2 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-chalk/65">
         <span>Progress to Hall of Fame ({HOF_THRESHOLD})</span>
         <span className="num">{hof.score}/{HOF_THRESHOLD}</span>
       </div>
@@ -81,7 +81,7 @@ export function YearEndModal({ onClose }: { onClose: () => void }) {
         )}
       </div>
       {!info.canRetire && (
-        <p className="mt-3 text-xs text-chalk/45">
+        <p className="mt-3 text-xs text-chalk/60">
           Retirement opens at age 26 at the year-end review. Keep building your case — every title, record and medal adds points.
         </p>
       )}
@@ -133,14 +133,14 @@ export function RetireModal({ onClose }: { onClose: () => void }) {
               <span className="label">Hall of Fame score</span>
               <span className="font-display text-3xl font-black leading-none num text-gold">
                 {hof.score}
-                <span className="text-base text-chalk/40">/{HOF_THRESHOLD}</span>
+                <span className="text-base text-chalk/60">/{HOF_THRESHOLD}</span>
               </span>
             </div>
             <div className="meter h-3">
               <span className={hof.inducted ? 'bg-gold' : 'bg-cyan'} style={{ width: `${pct}%` }} />
             </div>
             <div className="mt-2.5 flex flex-col gap-1">
-              {hof.breakdown.length === 0 && <div className="text-xs text-chalk/45">No Hall of Fame points yet.</div>}
+              {hof.breakdown.length === 0 && <div className="text-xs text-chalk/60">No Hall of Fame points yet.</div>}
               {hof.breakdown.map((b) => (
                 <div key={b.label} className="flex items-center justify-between text-xs">
                   <span className="text-chalk/60">{b.label}</span>
@@ -172,7 +172,7 @@ export function RetireModal({ onClose }: { onClose: () => void }) {
               </button>
             </>
           )}
-          <p className="mt-3 text-[11px] text-chalk/40">
+          <p className="mt-3 text-[11px] text-chalk/60">
             Your career autosaves in this browser. Export a save from Settings to keep a backup.
           </p>
         </>

@@ -1,0 +1,274 @@
+import { useState } from 'react';
+import { GameHeader } from './GameHeader';
+import { Icon } from './Icon';
+import { Flag } from './Flag';
+import { useGameStore } from '../store/useGameStore';
+import { useUiStore } from '../store/useUiStore';
+import { audioEngine } from '../audio/AudioEngine';
+import { COACHES, COACH_MAP } from '../data/coaches';
+import { SPONSORS, SPONSOR_MAP } from '../data/sponsors';
+import { RANKS, RANK_ORDER } from '../data/ranks';
+import { ARCHETYPE_META } from '../simulation/aiBots';
+import { formatMoney, formatXp } from '../utils/format';
+
+type TeamTab = 'coaches' | 'sponsors' | 'rivals';
+
+/** Full-screen team menu: coaches, sponsors and rivals. */
+export function TeamScreen() {
+  const career = useGameStore((s) => s.career);
+  const hireCoach = useGameStore((s) => s.hireCoach);
+  const acceptSponsor = useGameStore((s) => s.acceptSponsor);
+  const dropSponsor = useGameStore((s) => s.dropSponsor);
+  const toast = useUiStore((s) => s.showToast);
+  const [tab, setTab] = useState<TeamTab>('coaches');
+
+  if (!career) return null;
+  const rank = RANKS[career.rank];
+  const currentCoach = COACH_MAP[career.coachId] ?? COACH_MAP.volunteer;
+  const activeSponsor = career.sponsor ? SPONSOR_MAP[career.sponsor.id] : null;
+
+  const handleHire = (coachId: string) => {
+    const res = hireCoach(coachId);
+    if (res.error) {
+      toast(res.error, 'warn');
+      audioEngine.playUI('warning');
+    } else {
+      audioEngine.playUI('confirm');
+      toast(res.message ?? 'Coach hired', 'good');
+    }
+  };
+
+  const handleAccept = (sponsorId: string) => {
+    const res = acceptSponsor(sponsorId);
+    if (res.error) {
+      toast(res.error, 'warn');
+      audioEngine.playUI('warning');
+    } else {
+      audioEngine.playUI('fanfare');
+      toast(res.message ?? 'Sponsor signed', 'gold');
+    }
+  };
+
+  const handleDrop = () => {
+    const res = dropSponsor();
+    if (res.error) toast(res.error, 'warn');
+    else {
+      audioEngine.playUI('click');
+      toast('Contract released.', 'info');
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-ink-950">
+      <GameHeader active="team" />
+      <main className="mx-auto max-w-5xl px-3 py-5 sm:px-5 sm:py-7">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div className="font-pixel text-sm font-bold uppercase tracking-wide text-gold">Team</div>
+            <h1 className="h-display text-4xl sm:text-5xl">Your Team</h1>
+            <p className="mt-1 text-sm text-chalk/60">Coaches, sponsors and rivals.</p>
+          </div>
+          <div className="rounded-xl border-2 border-ink-700 bg-ink-850 px-3.5 py-2 shadow-[0_4px_0_rgba(2,6,14,0.45)]">
+            <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/65">Cash</div>
+            <div className="font-display text-2xl leading-none text-gold">{formatMoney(career.money)}</div>
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-2">
+          {(
+            [
+              { id: 'coaches', label: 'Coaches', icon: 'users' },
+              { id: 'sponsors', label: 'Sponsors', icon: 'briefcase' },
+              { id: 'rivals', label: 'Rivals', icon: 'target' },
+            ] as const
+          ).map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              aria-pressed={tab === t.id}
+              className={`inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 font-pixel text-base font-bold uppercase tracking-wide transition-[background-color,box-shadow,transform] duration-100 sm:text-lg ${
+                tab === t.id
+                  ? 'border-ink-950 bg-gold text-ink-950 shadow-[0_4px_0_#8a6412]'
+                  : 'border-ink-600 bg-ink-800 text-chalk shadow-[0_4px_0_rgba(2,6,14,0.5)] hover:bg-ink-700'
+              }`}
+            >
+              <Icon name={t.icon} className="h-4 w-4" /> {t.label}
+            </button>
+          ))}
+        </div>
+
+        {tab === 'coaches' && (
+          <div className="mt-4 flex flex-col gap-3">
+            {COACHES.map((coach) => {
+              const current = coach.id === career.coachId;
+              const locked = rank.index < coach.rankMin;
+              const poor = career.money < coach.cost;
+              return (
+                <div
+                  key={coach.id}
+                  className={`rounded-xl border-2 p-4 shadow-[0_4px_0_rgba(2,6,14,0.45)] ${
+                    current ? 'border-lime/60 bg-lime/[0.07]' : locked ? 'border-ink-700 bg-ink-900/50 opacity-70' : 'border-ink-700 bg-ink-850'
+                  }`}
+                >
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="h-3 w-3 shrink-0 rounded-sm" style={{ background: coach.color }} />
+                        <span className="font-display text-2xl leading-none tracking-wide">{coach.name}</span>
+                        <span className="rounded-md bg-ink-800 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-chalk/70">{coach.role}</span>
+                        {current && (
+                          <span className="rounded-md bg-lime px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-ink-950">Current coach</span>
+                        )}
+                      </div>
+                      <p className="mt-1.5 text-sm text-chalk/65">{coach.blurb}</p>
+                      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-bold">
+                        <span className="text-cyan">+{Math.round(coach.xpBonus * 100)}% XP</span>
+                        <span className="text-lime">−{Math.round((1 - coach.strainFactor) * 100)}% strain</span>
+                        {coach.kickBonus > 0 && <span className="text-gold">+{Math.round(coach.kickBonus * 100)}% kick</span>}
+                        {coach.recoveryBonus > 0 && <span className="text-chalk/70">+{coach.recoveryBonus} energy on hire</span>}
+                        {coach.pacingAid && <span className="text-cyan">Pacing aid</span>}
+                      </div>
+                    </div>
+                    <div className="shrink-0 sm:text-right">
+                      {!current && (
+                        <button
+                          type="button"
+                          className="btn-primary !px-4 !py-2.5 !text-xs"
+                          disabled={locked || poor}
+                          onClick={() => handleHire(coach.id)}
+                        >
+                          {locked ? `Requires ${RANKS[RANK_ORDER[coach.rankMin]].name}` : poor ? 'Not enough cash' : `Hire · ${formatMoney(coach.cost)}`}
+                        </button>
+                      )}
+                      {current && coach.cost > 0 && <div className="text-xs font-bold uppercase tracking-wide text-chalk/65">Paid {formatMoney(coach.cost)}</div>}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+            <p className="text-xs text-chalk/65">
+              Coaches are paid once and stay in your corner. Current coach: <span className="font-bold text-chalk/75">{currentCoach.name}</span>.
+            </p>
+          </div>
+        )}
+
+        {tab === 'sponsors' && (
+          <div className="mt-4 flex flex-col gap-3">
+            {activeSponsor && career.sponsor && (
+              <div className="rounded-xl border-2 border-cyan/50 bg-cyan/[0.07] p-4 shadow-[0_4px_0_rgba(2,6,14,0.45)]">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div>
+                    <div className="text-[11px] font-bold uppercase tracking-wide text-cyan">Active contract</div>
+                    <div className="mt-0.5 font-display text-3xl leading-none tracking-wide">
+                      {activeSponsor.name} <span className="text-lg text-chalk/60">· {activeSponsor.tier}</span>
+                    </div>
+                    <p className="mt-1.5 text-sm text-chalk/70">{activeSponsor.objective.label}</p>
+                  </div>
+                  <button type="button" className="btn-ghost !px-3.5 !py-2 !text-xs" onClick={handleDrop}>
+                    Drop contract
+                  </button>
+                </div>
+                <div className="mt-3 flex items-center gap-3">
+                  <div className="meter h-3 flex-1">
+                    <span className="bg-cyan" style={{ width: `${Math.min(100, (career.sponsor.progress / activeSponsor.objective.count) * 100)}%` }} />
+                  </div>
+                  <span className="font-display text-2xl leading-none">
+                    {Math.min(career.sponsor.progress, activeSponsor.objective.count)}/{activeSponsor.objective.count}
+                  </span>
+                </div>
+                <div className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 text-xs font-bold">
+                  <span className="text-lime">Completion bonus {formatMoney(activeSponsor.reward)}</span>
+                  <span className="text-cyan">+{formatXp(activeSponsor.rewardXp)}</span>
+                  <span className="text-chalk/70">Travel −{Math.round((1 - activeSponsor.discount) * 100)}%</span>
+                  {activeSponsor.gearReward && <span className="text-gold">Gear reward</span>}
+                </div>
+              </div>
+            )}
+            {SPONSORS.map((s) => {
+              const isActive = career.sponsor?.id === s.id;
+              const locked = rank.index < s.rankMin;
+              const blocked = !!career.sponsor;
+              return (
+                <div
+                  key={s.id}
+                  className={`rounded-xl border-2 p-4 shadow-[0_4px_0_rgba(2,6,14,0.45)] ${
+                    isActive ? 'border-cyan/50 bg-cyan/[0.07]' : locked ? 'border-ink-700 bg-ink-900/50 opacity-70' : 'border-ink-700 bg-ink-850'
+                  }`}
+                >
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="h-3 w-3 shrink-0 rounded-sm" style={{ background: s.color }} />
+                        <span className="font-display text-2xl leading-none tracking-wide">{s.name}</span>
+                        <span className="rounded-md bg-ink-800 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-chalk/70">{s.tier}</span>
+                      </div>
+                      <p className="mt-1.5 text-sm text-chalk/65">{s.blurb}</p>
+                      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-bold">
+                        <span className="text-lime">Signing {formatMoney(s.signingBonus)}</span>
+                        <span className="text-gold">Reward {formatMoney(s.reward)}</span>
+                        <span className="text-cyan">+{formatXp(s.rewardXp)}</span>
+                        <span className="text-chalk/70">Travel −{Math.round((1 - s.discount) * 100)}%</span>
+                        {s.gearReward && <span className="text-gold">Gear reward</span>}
+                      </div>
+                      <div className="mt-1.5 text-xs text-chalk/65">Goal: {s.objective.label}</div>
+                    </div>
+                    <div className="shrink-0 sm:text-right">
+                      {isActive ? (
+                        <span className="rounded-md bg-cyan px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-ink-950">Signed</span>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn-primary !px-4 !py-2.5 !text-xs"
+                          disabled={locked || blocked}
+                          onClick={() => handleAccept(s.id)}
+                        >
+                          {locked ? `Requires ${RANKS[RANK_ORDER[s.rankMin]].name}` : blocked ? 'Finish current deal' : 'Accept offer'}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {tab === 'rivals' && (
+          <div className="mt-4 flex flex-col gap-3">
+            {career.rivals.length === 0 && <p className="text-sm text-chalk/55">No rivals yet. Keep racing and one will emerge.</p>}
+            {career.rivals.map((r) => {
+              const meta = ARCHETYPE_META[r.archetype];
+              const lead = r.wins > r.losses ? 'You lead the series' : r.wins < r.losses ? 'Rival leads the series' : 'Series level';
+              return (
+                <div key={r.id} className="rounded-xl border-2 border-ink-700 bg-ink-850 p-4 shadow-[0_4px_0_rgba(2,6,14,0.45)]">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <Flag code={r.countryCode} className="h-6 w-9" />
+                      <div>
+                        <div className="font-display text-3xl leading-none tracking-wide">{r.name}</div>
+                        <div className="mt-0.5 text-xs text-chalk/55">
+                          {meta.label} · Rival since {RANKS[r.sinceRank].name}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-[11px] font-bold uppercase tracking-wide text-chalk/65">Head to head</div>
+                      <div className="font-display text-3xl leading-none">
+                        <span className="text-lime">{r.wins}</span>
+                        <span className="mx-1 text-chalk/35">–</span>
+                        <span className="text-berry">{r.losses}</span>
+                      </div>
+                      <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/60">{lead}</div>
+                    </div>
+                  </div>
+                  <p className="mt-2.5 text-sm text-chalk/65">{meta.blurb}</p>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}

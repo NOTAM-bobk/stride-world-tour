@@ -224,7 +224,7 @@ export function RaceHUD({ setup, ghostLabel, onPause, onToggleCamera, onCycleGho
             </div>
             <div className="font-display text-base sm:text-lg font-extrabold uppercase leading-none tracking-wide truncate">
               {setup.event.shortName}
-              <span className="hidden sm:inline text-chalk/40"> · {setup.event.surfaceLabel}</span>
+              <span className="hidden sm:inline text-chalk/60"> · {setup.event.surfaceLabel}</span>
             </div>
           </div>
         </div>
@@ -266,7 +266,7 @@ export function RaceHUD({ setup, ghostLabel, onPause, onToggleCamera, onCycleGho
               <div className="label text-[7px] sm:text-[9px]">POSITION</div>
               <div className={`font-display text-lg sm:text-4xl font-black leading-none num ${posColor(hud.position)}`}>
                 {hud.position}
-                <span className="text-xs sm:text-lg text-chalk/45">/{hud.fieldSize}</span>
+                <span className="text-xs sm:text-lg text-chalk/60">/{hud.fieldSize}</span>
               </div>
             </div>
             <div className="h-5 sm:h-9 w-px bg-white/15" />
@@ -408,7 +408,7 @@ export function RaceHUD({ setup, ghostLabel, onPause, onToggleCamera, onCycleGho
             <span className="label flex items-center gap-1.5">
               <Icon name="bolt" className="h-3.5 w-3.5 text-gold" /> Kick
             </span>
-            <span className={`font-display text-base font-extrabold leading-none ${kickReady ? 'text-gold' : 'text-chalk/45'}`}>
+            <span className={`font-display text-base font-extrabold leading-none ${kickReady ? 'text-gold' : 'text-chalk/60'}`}>
               {kicking ? 'KICKING!' : kickReady ? 'READY' : 'CHARGING'}
             </span>
           </div>
@@ -442,7 +442,7 @@ export function RaceHUD({ setup, ghostLabel, onPause, onToggleCamera, onCycleGho
                 </span>
               ))}
             </div>
-            <div className="mt-0.5 text-[9px] leading-tight text-chalk/50">{pace.hint}</div>
+            <div className="mt-0.5 text-[9px] leading-tight text-chalk/65">{pace.hint}</div>
           </div>
 
           <div className="flex items-center gap-1.5 mt-2.5 flex-wrap">
@@ -461,7 +461,7 @@ export function RaceHUD({ setup, ghostLabel, onPause, onToggleCamera, onCycleGho
         <div className="panel-sm glass p-2.5">
           <div className="flex items-center justify-between px-1 pb-1.5">
             <span className="label text-[9px]">Course Map</span>
-            <span className="label text-[9px] text-chalk/40">
+            <span className="label text-[9px] text-chalk/60">
               {setup.mode === 'XC' ? 'Cross Country' : setup.mode === 'INDOOR' ? 'Indoor Track' : 'Track'}
             </span>
           </div>
@@ -491,7 +491,7 @@ export function RaceHUD({ setup, ghostLabel, onPause, onToggleCamera, onCycleGho
       )}
 
       {/* Keyboard hints (desktop) */}
-      <div className="hidden lg:flex absolute bottom-1.5 left-1/2 -translate-x-1/2 items-center gap-3 text-[10px] font-bold uppercase tracking-wider text-chalk/40 whitespace-nowrap">
+      <div className="hidden lg:flex absolute bottom-1.5 left-1/2 -translate-x-1/2 items-center gap-3 text-[10px] font-bold uppercase tracking-wider text-chalk/60 whitespace-nowrap">
         <span>
           <kbd className="kbd">A</kbd>
           <kbd className="kbd">D</kbd> steer

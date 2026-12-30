@@ -46,7 +46,19 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
   const camModeRef = useRef<CameraMode>(camMode);
   const summaryRef = useRef<RaceRewardSummary | null>(null);
   const settledRef = useRef(false);
-  const coarse = useTouchControls();
+  const touchControls = useTouchControls();
+  const racePhase = useRaceStore((s) => s.hud?.phase ?? null);
+  const [controlsResetToken, setControlsResetToken] = useState(0);
+  const prevRacePhase = useRef<string | null>(null);
+
+  // The engine clears a pre-held effort when the gun fires. Tell the touch
+  // stick so its knob, the HUD chip and the engine stay in step.
+  useEffect(() => {
+    if (prevRacePhase.current === 'COUNTDOWN' && racePhase === 'RACING') {
+      setControlsResetToken((n) => n + 1);
+    }
+    prevRacePhase.current = racePhase;
+  }, [racePhase]);
 
   summaryRef.current = summary;
   pausedRef.current = paused;
@@ -331,9 +343,10 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
         <RaceHUD setup={setup} ghostLabel={ghostLabel} onPause={togglePause} onToggleCamera={toggleCamera} onCycleGhosts={cycleGhosts} />
       )}
 
-      {coarse && !summary && !paused && (
+      {touchControls && !summary && !paused && (
         <MobileControls
           mode={setup.mode}
+          resetToken={controlsResetToken}
           onSteer={handleTouchSteer}
           onEffort={handleTouchEffort}
           onKick={handleTouchKick}
@@ -364,7 +377,7 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
                 <Icon name="exit" className="h-4 w-4" /> Quit to Hub
               </button>
             </div>
-            <p className="mt-3 text-[11px] text-chalk/45">Quitting ends this race with no XP, money or results.</p>
+            <p className="mt-3 text-[11px] text-chalk/60">Quitting ends this race with no XP, money or results.</p>
           </div>
         </div>
       )}

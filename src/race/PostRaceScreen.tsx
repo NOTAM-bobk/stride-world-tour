@@ -198,13 +198,13 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
             <div className="text-center">
               <div className="label">Placing</div>
               <div className={`font-display text-5xl font-black leading-none ${placeColor}`}>{ordinal(summary.placement)}</div>
-              <div className="text-[11px] text-chalk/50 font-bold">of {summary.fieldSize}</div>
+              <div className="text-[11px] text-chalk/65 font-bold">of {summary.fieldSize}</div>
             </div>
             <div className="h-14 w-px bg-white/15" />
             <div className="text-center">
               <div className="label">Time</div>
               <div className="font-display text-5xl font-black leading-none num">{formatTime(summary.time)}</div>
-              <div className="text-[11px] text-chalk/50 font-bold">
+              <div className="text-[11px] text-chalk/65 font-bold">
                 {setup.event.name} · {setup.event.distance}m
               </div>
             </div>
@@ -243,7 +243,7 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
                       {r.isRival && <span className="chip bg-gold text-ink-900 !px-1.5 !py-0.5 !text-[9px]">RIVAL</span>}
                     </span>
                     <span className="font-display text-lg sm:text-xl font-extrabold num">{formatTime(r.time)}</span>
-                    <span className="w-14 sm:w-16 text-right text-xs text-chalk/50 font-bold num">
+                    <span className="w-14 sm:w-16 text-right text-xs text-chalk/65 font-bold num">
                       {r.placement === 1 ? '—' : formatGap(r.time - winnerTime)}
                     </span>
                   </div>
@@ -344,7 +344,7 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
                   ))}
               </ul>
               {summary.travelCost > 0 && (
-                <div className="mt-2 text-xs text-chalk/45">Includes {formatMoney(summary.travelCost)} travel.</div>
+                <div className="mt-2 text-xs text-chalk/60">Includes {formatMoney(summary.travelCost)} travel.</div>
               )}
             </div>
 

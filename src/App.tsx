@@ -9,10 +9,10 @@ import { TitleScreen } from './ui/TitleScreen';
 import { CreationWizard } from './ui/CreationWizard';
 import { CareerHub } from './ui/CareerHub';
 import { GlobeScreen } from './ui/GlobeScreen';
+import { TrainScreen } from './ui/TrainScreen';
+import { TeamScreen } from './ui/TeamScreen';
 import { HallOfFameView } from './ui/HallOfFameView';
 import { SettingsModal } from './ui/SettingsModal';
-import { UpgradesModal } from './ui/UpgradesModal';
-import { TeamModal } from './ui/TeamModal';
 import { YearEndModal, RetireModal } from './ui/YearEndModal';
 import { OlympicIntroModal } from './ui/OlympicIntroModal';
 import { RaceScreen } from './race/RaceScreen';
@@ -45,7 +45,7 @@ function ToastHost() {
       <div
         key={toast.id}
         role="status"
-        className={`panel-sm glass flex max-w-xl animate-pop-in items-start gap-2.5 border-l-4 px-4 py-3 text-sm font-semibold text-chalk shadow-2xl ${tone}`}
+        className={`panel-sm flex max-w-xl animate-pop-in items-start gap-2.5 border-l-4 px-4 py-3 text-sm font-semibold text-chalk ${tone}`}
       >
         <Icon name={toast.tone === 'warn' ? 'info' : toast.tone === 'gold' ? 'trophy' : 'check'} className={`mt-0.5 h-4 w-4 shrink-0 ${iconColor}`} />
         <span className="leading-snug">{toast.text}</span>
@@ -58,7 +58,6 @@ export default function App() {
   const screen = useUiStore((s) => s.screen);
   const modal = useUiStore((s) => s.modal);
   const closeModal = useUiStore((s) => s.closeModal);
-  const openModal = useUiStore((s) => s.openModal);
   const career = useGameStore((s) => s.career);
 
   const masterVolume = useSettingsStore((s) => s.masterVolume);
@@ -101,19 +100,14 @@ export default function App() {
     };
   }, []);
 
-  // Keep the year-end sheet readable if the career disappears.
-  useEffect(() => {
-    if (!career && (modal === 'upgrades' || modal === 'team' || modal === 'yearEnd' || modal === 'retire' || modal === 'olympicIntro')) {
-      closeModal();
-    }
-  }, [career, modal, closeModal]);
-
-  // Safety: if someone opens the upgrades/team modals without a career, close them.
-  void openModal;
-
+  // A career screen without a career falls back to the title screen.
   let view = screen;
-  if ((screen === 'hub' || screen === 'globe' || screen === 'race') && !career) view = 'title';
-  if ((screen === 'hub' || screen === 'globe') && career?.retired) view = 'hall';
+  if ((screen === 'hub' || screen === 'globe' || screen === 'train' || screen === 'team' || screen === 'race') && !career) {
+    view = 'title';
+  }
+  if ((screen === 'hub' || screen === 'globe' || screen === 'train' || screen === 'team') && career?.retired) {
+    view = 'hall';
+  }
 
   return (
     <div className="relative min-h-screen bg-ink-950 text-chalk">
@@ -121,12 +115,12 @@ export default function App() {
       {view === 'create' && <CreationWizard />}
       {view === 'hub' && <CareerHub />}
       {view === 'globe' && <GlobeScreen />}
+      {view === 'train' && <TrainScreen />}
+      {view === 'team' && <TeamScreen />}
       {view === 'race' && <RaceScreen />}
       {view === 'hall' && <HallOfFameView />}
 
       {modal === 'settings' && <SettingsModal onClose={closeModal} />}
-      {modal === 'upgrades' && career && <UpgradesModal onClose={closeModal} />}
-      {modal === 'team' && career && <TeamModal onClose={closeModal} />}
       {modal === 'yearEnd' && <YearEndModal onClose={closeModal} />}
       {modal === 'retire' && career && <RetireModal onClose={closeModal} />}
       {modal === 'olympicIntro' && career && <OlympicIntroModal onClose={closeModal} />}
