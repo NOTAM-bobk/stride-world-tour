@@ -14,6 +14,7 @@ import type {
 } from '../types';
 import { hashInt, mulberry32 } from '../utils/hash';
 import { formatTime } from '../utils/format';
+import { initialRivalTalk } from '../data/rivalry';
 
 export const ARCHETYPE_META: Record<BotArchetype, { label: string; blurb: string }> = {
   FRONTRUNNER: { label: 'Frontrunner', blurb: 'Goes hard from the gun and dares the field to follow.' },
@@ -48,8 +49,9 @@ export function createRival(existingNames: string[], seed: number, sinceRank: Ra
   const archetypes: BotArchetype[] = ['FRONTRUNNER', 'SIT_KICK', 'GRINDER'];
   const archetype = archetypes[Math.floor(rng() * archetypes.length)];
   const kit = BOT_KIT_COLORS[Math.floor(rng() * BOT_KIT_COLORS.length)];
+  const id = `rival-${Math.floor(rng() * 1e9).toString(36)}-${sinceRank.toLowerCase()}`;
   return {
-    id: `rival-${Math.floor(rng() * 1e9).toString(36)}-${sinceRank.toLowerCase()}`,
+    id,
     name: person.name,
     countryCode: person.countryCode,
     archetype,
@@ -58,7 +60,13 @@ export function createRival(existingNames: string[], seed: number, sinceRank: Ra
     wins: 0,
     losses: 0,
     sinceRank,
-    seed: Math.floor(rng() * 1e9),
+    seed,
+    heat: 0,
+    talk: initialRivalTalk({ id, seed }),
+    talkTone: 'callout',
+    lastMeet: null,
+    payoffClaimed: false,
+    rematches: 0,
   };
 }
 

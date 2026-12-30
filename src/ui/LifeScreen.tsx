@@ -72,7 +72,8 @@ export function LifeScreen() {
       return;
     }
     audioEngine.playUI(def.vacation || def.id === 'spaDay' ? 'confirm' : 'xp');
-    toast(res.messages.join(' · ') || `${def.name} done`, 'good');
+    if (res.report) useUiStore.getState().showSessionReport(res.report);
+    else toast(res.messages.join(' · ') || `${def.name} done`, 'good');
   };
 
   const handleBuy = (def: LifestyleDef) => {

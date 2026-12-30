@@ -2,10 +2,23 @@ import type { SponsorDef } from '../types';
 
 export const SPONSORS: SponsorDef[] = [
   {
+    id: 'riverside',
+    name: 'Riverside Running Co.',
+    tier: 'Local',
+    rankMin: 0,
+    signingBonus: 40,
+    reward: 120,
+    rewardXp: 25,
+    discount: 0.95,
+    objective: { type: 'RACES', count: 2, label: 'Finish 2 races in the local club vest' },
+    blurb: 'The neighborhood running shop. Small money, real support and a first taste of life as a sponsored athlete.',
+    color: '#C6F135',
+  },
+  {
     id: 'stridefuel',
     name: 'StrideFuel',
     tier: 'Nutrition',
-    rankMin: 3,
+    rankMin: 2,
     signingBonus: 150,
     reward: 450,
     rewardXp: 80,

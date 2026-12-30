@@ -172,12 +172,9 @@ const PACE_BANDS: { id: HudSnapshot['paceZone']; label: string; role: string; hi
 interface RaceHUDProps {
   setup: RaceSetup;
   ghostLabel: string;
-  onPause: () => void;
-  onToggleCamera: () => void;
-  onCycleGhosts: () => void;
 }
 
-export function RaceHUD({ setup, ghostLabel, onPause, onToggleCamera, onCycleGhosts }: RaceHUDProps) {
+export function RaceHUD({ setup, ghostLabel }: RaceHUDProps) {
   const hud = useRaceStore((s) => s.hud);
   const callouts = useRaceStore((s) => s.callouts);
   const caption = useRaceStore((s) => s.caption);
@@ -185,6 +182,7 @@ export function RaceHUD({ setup, ghostLabel, onPause, onToggleCamera, onCycleGho
   const course = useMemo(() => getCourse(setup.mode, setup.event), [setup]);
   const rivalBanter = useMemo(() => {
     if (!setup.rival) return null;
+    if (setup.rival.talk) return setup.rival.talk;
     let h = 0;
     for (let i = 0; i < setup.rival.name.length; i++) h = (h * 31 + setup.rival.name.charCodeAt(i)) % 9973;
     return RIVAL_BANTER[h % RIVAL_BANTER.length];
@@ -278,46 +276,8 @@ export function RaceHUD({ setup, ghostLabel, onPause, onToggleCamera, onCycleGho
         </div>
       )}
 
-      {/* Top-right: controls */}
-      <div className="pointer-events-auto absolute right-3 top-3 sm:right-5 sm:top-5 flex items-center gap-1.5 sm:gap-2">
-        <button
-          type="button"
-          onClick={onPause}
-          className="h-9 w-9 sm:h-10 sm:w-10 grid place-items-center bg-ink-850/90 border border-white/15 clip-btn hover:bg-white/10"
-          aria-label="Pause race"
-          title="Pause (Esc)"
-        >
-          <Icon name="pause" className="h-4 w-4" />
-        </button>
-        <button
-          type="button"
-          onClick={onToggleCamera}
-          className="h-9 w-9 sm:h-10 sm:w-10 grid place-items-center bg-ink-850/90 border border-white/15 clip-btn hover:bg-white/10"
-          aria-label="Toggle camera"
-          title={`Camera: ${hud.cameraMode === 'THIRD_PERSON' ? 'Chase' : 'First person'} (C)`}
-        >
-          <span className="relative grid place-items-center">
-            <Icon name="camera" className="h-4 w-4" />
-            <span className="absolute -bottom-2 text-[7px] font-black tracking-wider">
-              {hud.cameraMode === 'THIRD_PERSON' ? '3P' : '1P'}
-            </span>
-          </span>
-        </button>
-        <button
-          type="button"
-          onClick={onCycleGhosts}
-          className="h-9 w-9 sm:h-10 sm:w-10 grid place-items-center bg-ink-850/90 border border-white/15 clip-btn hover:bg-white/10"
-          aria-label="Cycle ghosts"
-          title={`Ghosts: ${ghostLabel} (G)`}
-        >
-          <span className="relative grid place-items-center">
-            <Icon name="ghost" className="h-4 w-4" />
-            <span className="absolute -bottom-2 text-[7px] font-black tracking-wider">
-              {ghostLabel === 'OFF' ? 'OFF' : ghostLabel === 'ALL' ? 'ALL' : ghostLabel.toUpperCase()}
-            </span>
-          </span>
-        </button>
-      </div>
+      {/* Top-right controls live in RaceScreen on their own top layer, so no
+          HUD overlay can ever sit on top of the Pause button. */}
 
       {/* Callouts */}
       <div className="absolute left-1/2 top-[17%] sm:top-[19%] -translate-x-1/2 flex flex-col items-center gap-1 w-full px-4">
@@ -351,6 +311,27 @@ export function RaceHUD({ setup, ghostLabel, onPause, onToggleCamera, onCycleGho
             <div className="mt-4 text-sm sm:text-base text-chalk/85 font-semibold max-w-md mx-auto">
               {touchControls ? hud.countdownSub.replace('Tap SURGE', 'Push the stick up') : hud.countdownSub}
             </div>
+            {setup.firstRace && (
+              <div className="mt-4 inline-flex max-w-md flex-col items-center gap-1 rounded-xl border-2 border-white/15 bg-ink-950/75 px-4 py-2.5 text-[11px] font-bold uppercase tracking-wide text-chalk/80 sm:text-xs">
+                {touchControls ? (
+                  <>
+                    <span>Drag stick left / right to steer</span>
+                    <span>Push up = Surge · Pull down = Tuck</span>
+                    <span>Tap Kick to finish · Jump at barriers · Pause top right</span>
+                  </>
+                ) : (
+                  <>
+                    <span>
+                      <kbd className="kbd">A</kbd>
+                      <kbd className="kbd">D</kbd> steer · <kbd className="kbd">W</kbd> hold surge · <kbd className="kbd">S</kbd> tuck
+                    </span>
+                    <span>
+                      <kbd className="kbd">Shift</kbd> kick{setup.mode === 'STEEPLE' ? ' · Space jump' : ''} · <kbd className="kbd">Esc</kbd> pause
+                    </span>
+                  </>
+                )}
+              </div>
+            )}
           </div>
           {setup.rival && (
             <div className="relative mt-6 panel-sm glass px-4 py-2.5 text-sm max-w-md">
@@ -359,6 +340,17 @@ export function RaceHUD({ setup, ghostLabel, onPause, onToggleCamera, onCycleGho
               {rivalBanter && <div className="mt-1 text-xs italic leading-snug text-chalk/60">“{rivalBanter}”</div>}
             </div>
           )}
+        </div>
+      )}
+
+      {/* First-race controls coach: stays up for the first few seconds of the run */}
+      {setup.firstRace && hud.phase === 'RACING' && hud.elapsed < 8 && (
+        <div className="absolute left-1/2 top-[5.9rem] sm:top-[7rem] -translate-x-1/2 w-[94vw] max-w-md">
+          <div className="panel-sm glass px-3 py-2 text-center text-[11px] font-bold uppercase tracking-wide text-chalk/85 sm:text-xs">
+            {touchControls
+              ? 'Stick: left/right steer · up Surge · down Tuck · tap KICK to sprint home'
+              : 'A / D steer · hold W surge · S tuck · Shift kick · C camera · Esc pause'}
+          </div>
         </div>
       )}
 

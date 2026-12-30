@@ -22,6 +22,7 @@ import {
 } from '../scenes/RunnerModel';
 import { Flag } from './Flag';
 import { Icon } from './Icon';
+import { GLBoundary, GLFallback, useGLGuard } from './webgl';
 import { audioEngine } from '../audio/AudioEngine';
 
 const KIT_PRESETS: [string, string][] = [
@@ -116,6 +117,7 @@ export function CreationWizard() {
   const toast = useUiStore((s) => s.showToast);
   const startCareer = useGameStore((s) => s.startCareer);
   const difficulty = useSettingsStore((s) => s.difficulty);
+  const previewGl = useGLGuard();
   const [step, setStep] = useState(0);
   const [profile, setProfile] = useState<RunnerProfile>(() => ({
     ...defaultProfile(),
@@ -600,13 +602,26 @@ export function CreationWizard() {
           <aside className="order-1 lg:order-2 lg:sticky lg:top-6 self-start">
             <div className="panel glass overflow-hidden">
               <div className="relative h-56 sm:h-72 lg:h-80">
-                <Canvas
-                  dpr={[1, 1.8]}
-                  gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
-                  camera={{ fov: 30, position: [0.6, 1.35, 5.7], near: 0.1, far: 60 }}
-                >
-                  <PreviewRunner profile={profile} />
-                </Canvas>
+                <GLBoundary resetKey={previewGl.key} onError={previewGl.onError}>
+                  <Canvas
+                    key={previewGl.key}
+                    dpr={[1, 1.8]}
+                    gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+                    camera={{ fov: 30, position: [0.6, 1.35, 5.7], near: 0.1, far: 60 }}
+                    onCreated={previewGl.onCreated}
+                  >
+                    <PreviewRunner profile={profile} />
+                  </Canvas>
+                </GLBoundary>
+                {previewGl.lost && (
+                  <GLFallback
+                    compact
+                    zClass="z-20"
+                    title="Preview interrupted"
+                    message="The browser lost the graphics connection (WebGL context lost). Restore the preview to see your runner again."
+                    onRestore={previewGl.restore}
+                  />
+                )}
                 <div className="pointer-events-none absolute left-3 top-3">
                   <div className="label text-[9px]">Live Preview</div>
                   <div className="font-display text-2xl font-black uppercase leading-none">{profile.name || 'Your Runner'}</div>

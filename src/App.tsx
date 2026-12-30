@@ -14,7 +14,10 @@ import { TeamScreen } from './ui/TeamScreen';
 import { HallOfFameView } from './ui/HallOfFameView';
 import { RanksScreen } from './ui/RanksScreen';
 import { LifeScreen } from './ui/LifeScreen';
+import { StatsScreen } from './ui/StatsScreen';
 import { SettingsModal } from './ui/SettingsModal';
+import { TutorialModal } from './ui/TutorialModal';
+import { SessionReportModal } from './ui/SessionReportModal';
 import { YearEndModal, RetireModal } from './ui/YearEndModal';
 import { OlympicIntroModal } from './ui/OlympicIntroModal';
 import { RaceScreen } from './race/RaceScreen';
@@ -60,6 +63,7 @@ export default function App() {
   const screen = useUiStore((s) => s.screen);
   const modal = useUiStore((s) => s.modal);
   const closeModal = useUiStore((s) => s.closeModal);
+  const sessionReport = useUiStore((s) => s.sessionReport);
   const career = useGameStore((s) => s.career);
 
   const masterVolume = useSettingsStore((s) => s.masterVolume);
@@ -104,11 +108,14 @@ export default function App() {
 
   // A career screen without a career falls back to the title screen.
   let view = screen;
-  const careerScreens = ['hub', 'globe', 'train', 'team', 'race', 'ranks', 'life'];
+  const careerScreens = ['hub', 'globe', 'train', 'team', 'race', 'ranks', 'life', 'stats'];
   if (careerScreens.includes(screen) && !career) {
     view = 'title';
   }
-  if ((screen === 'hub' || screen === 'globe' || screen === 'train' || screen === 'team' || screen === 'ranks' || screen === 'life') && career?.retired) {
+  if (
+    (screen === 'hub' || screen === 'globe' || screen === 'train' || screen === 'team' || screen === 'ranks' || screen === 'life') &&
+    career?.retired
+  ) {
     view = 'hall';
   }
 
@@ -124,8 +131,11 @@ export default function App() {
       {view === 'hall' && <HallOfFameView />}
       {view === 'ranks' && <RanksScreen />}
       {view === 'life' && <LifeScreen />}
+      {view === 'stats' && <StatsScreen />}
 
       {modal === 'settings' && <SettingsModal onClose={closeModal} />}
+      {modal === 'tutorial' && <TutorialModal />}
+      {sessionReport && <SessionReportModal />}
       {modal === 'yearEnd' && <YearEndModal onClose={closeModal} />}
       {modal === 'retire' && career && <RetireModal onClose={closeModal} />}
       {modal === 'olympicIntro' && career && <OlympicIntroModal onClose={closeModal} />}

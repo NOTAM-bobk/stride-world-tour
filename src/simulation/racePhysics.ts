@@ -1,4 +1,4 @@
-import type { Difficulty, EventDef, RunnerStats, StatKey, Weather } from '../types';
+import type { Difficulty, EventDef, EventId, RunnerStats, StatKey, Weather } from '../types';
 import { clamp } from '../utils/hash';
 
 /**
@@ -108,6 +108,38 @@ export function speedFactor(power: number): number {
 
 export function eventBaseSpeed(event: EventDef): number {
   return event.courseMeters / event.baseDuration;
+}
+
+/**
+ * Realistic cruise speed (km/h) for each event. The 3D race compresses long
+ * races into short, watchable game-clock runs, so raw game metres per second
+ * are not real running speeds. The HUD multiplies the current pace relative
+ * to event par by these values, so a cross-country run reads ~17 km/h instead
+ * of ~70 km/h.
+ */
+export const REAL_BASE_KPH: Record<EventId, number> = {
+  '200m': 34,
+  '400m': 31.5,
+  '600m': 28.5,
+  '800m': 26.5,
+  '1000m': 25,
+  '1500m': 24,
+  '2000m_SC': 23,
+  '3000m_SC': 22,
+  '5000m': 21.5,
+  '10000m': 20.5,
+  XC_5K: 17.5,
+  XC_6K: 17,
+  XC_8K: 16.5,
+  XC_10K: 16,
+};
+
+/** Convert a game-world speed (m/s) to a realistic running speed in km/h. */
+export function displaySpeedKph(gameSpeed: number, event: EventDef): number {
+  const par = eventBaseSpeed(event);
+  if (!Number.isFinite(par) || par <= 0) return 0;
+  const kph = (gameSpeed / par) * (REAL_BASE_KPH[event.id] ?? 18);
+  return Math.max(0, kph);
 }
 
 export function cruiseSpeedFor(event: EventDef, power: number): number {

@@ -182,6 +182,10 @@ export interface WeeklyFlags {
   usedActions: ActionId[];
   restCount: number;
   classAttended: boolean;
+  /** Team-room tasks done this week (squad session, pep talk). */
+  teamDone: string[];
+  /** Rival rematches run this week (max one). */
+  rematches: number;
 }
 
 export interface SponsorState {
@@ -263,6 +267,15 @@ export interface LifestyleDef {
   happiness?: number;
 }
 
+export type RivalTone = 'callout' | 'gloat' | 'salt';
+
+export interface RivalLastMeet {
+  venueId: string;
+  eventId: EventId;
+  year: number;
+  week: number;
+}
+
 export interface RivalState {
   id: string;
   name: string;
@@ -274,6 +287,64 @@ export interface RivalState {
   losses: number;
   sinceRank: RankId;
   seed: number;
+  /** Rivalry heat 0..100. Rises with every head-to-head. */
+  heat: number;
+  /** Latest trash-talk line from the rival. */
+  talk: string | null;
+  talkTone: RivalTone | null;
+  /** Where the last head-to-head took place (for a rematch). */
+  lastMeet: RivalLastMeet | null;
+  /** True once the rivalry payoff has been paid. */
+  payoffClaimed: boolean;
+  /** Rematches run against this rival. */
+  rematches: number;
+}
+
+/* ----------------------------- Daily goals ----------------------------- */
+
+export type DailyGoalKind = 'SESSION' | 'TRAIN' | 'RECOVER' | 'LIFE' | 'TEAM';
+
+export interface FrozenDailyGoal {
+  kind: DailyGoalKind;
+  target: number;
+  xp: number;
+  money: number;
+}
+
+export interface DailyState {
+  /** Local calendar day the goals belong to (`YYYY-MM-DD`). */
+  dayKey: string;
+  goals: FrozenDailyGoal[];
+  claimed: string[];
+  /** Counters collected today, keyed by goal kind. */
+  progress: Record<string, number>;
+  streak: number;
+  bestStreak: number;
+  /** Day key of the last day whose goals were all claimed. */
+  lastCompletedDay: string | null;
+}
+
+/* ----------------------------- Achievements ----------------------------- */
+
+export interface AchievementUnlock {
+  id: string;
+  name: string;
+  blurb: string;
+  icon: string;
+  color: string;
+  xp: number;
+  money: number;
+}
+
+export interface AchievementState {
+  unlocked: Record<string, { year: number; week: number }>;
+}
+
+/* ----------------------------- Tutorial ----------------------------- */
+
+export interface TutorialState {
+  /** True after the player finishes or skips the first-week tutorial. */
+  done: boolean;
 }
 
 export interface RaceRecord {
@@ -321,6 +392,9 @@ export interface CareerState {
   promotedLog?: Partial<Record<RankId, { year: number; week: number }>>;
   missions?: WeeklyMissionsState;
   momentum?: MomentumState;
+  daily?: DailyState;
+  achievements?: AchievementState;
+  tutorial?: TutorialState;
   createdAt: number;
   profile: RunnerProfile;
   year: number;
@@ -509,6 +583,8 @@ export interface Meet {
   championship: boolean;
   olympic: boolean;
   stage: 'MAIN' | 'HEAT' | 'FINAL';
+  /** Rival rematch: open even if you already raced this week (one per week). */
+  rematch?: boolean;
   travelCost: number;
   purse: number;
   xpMultiplier: number;
@@ -643,13 +719,15 @@ export interface RaceSetup {
   playerInjury: MinorInjury | null;
   playerAge: number;
   coachKickBonus: number;
-  rival: { id: string; name: string; archetype: BotArchetype; countryCode: string } | null;
+  rival: { id: string; name: string; archetype: BotArchetype; countryCode: string; talk?: string | null } | null;
   bots: BotSpec[];
   ghosts: GhostSpec[];
   difficulty: Difficulty;
   seed: number;
   modeLighting: 'DAY' | 'DUSK' | 'TWILIGHT' | 'NIGHT';
   olympicFinal: boolean;
+  /** First race of a career: show the in-race controls coach. */
+  firstRace?: boolean;
 }
 
 export interface RaceResultRow {
@@ -682,6 +760,43 @@ export interface RaceOutcome {
   topSpeed: number;
 }
 
+export interface RaceChanges {
+  xp: number;
+  money: number;
+  energyBefore: number;
+  energyAfter: number;
+  strainBefore: number;
+  strainAfter: number;
+  ratingBefore: number;
+  ratingAfter: number;
+  ratingEarned: number;
+  promoted: boolean;
+}
+
+export interface RivalStoryUpdate {
+  rivalId: string;
+  rivalName: string;
+  talk: string;
+  tone: RivalTone;
+  heat: number;
+  heatBefore: number;
+  chapter: string;
+  chapterBlurb: string;
+  wins: number;
+  losses: number;
+  rematch: boolean;
+  payoffPaid: boolean;
+}
+
+export interface RivalPayoff {
+  rivalId: string;
+  rivalName: string;
+  title: string;
+  text: string;
+  money: number;
+  xp: number;
+}
+
 export interface RaceRewardSummary {
   placement: number;
   fieldSize: number;
@@ -709,6 +824,39 @@ export interface RaceRewardSummary {
   olympicFinalQualified: boolean;
   olympicFinalPending: boolean;
   fightLine: string;
+  /** Before/after values for the post-race "What changed" panel. */
+  changes?: RaceChanges;
+  /** Achievements unlocked by this race. */
+  achievements?: AchievementUnlock[];
+  /** Rival story update for this race, when a rival was in the field. */
+  rivalStory?: RivalStoryUpdate | null;
+  /** Rivalry payoff paid in this race, if the feud was settled. */
+  rivalPayoff?: RivalPayoff | null;
+}
+
+export type TeamTaskId = 'teamPractice' | 'pepTalk';
+
+/* ----------------------------- Training report ----------------------------- */
+
+export interface ChangeRow {
+  label: string;
+  icon: string;
+  kind: 'xp' | 'money' | 'energy' | 'strain' | 'rating' | 'stat' | 'gpa';
+  before: number;
+  after: number;
+  delta: number;
+  /** Optional note shown under the value (for example a new rank). */
+  note?: string;
+}
+
+export interface SessionReport {
+  id: number;
+  kind: 'TRAINING' | 'LIFE' | 'TEAM';
+  title: string;
+  subtitle: string;
+  rows: ChangeRow[];
+  notes: string[];
+  unlocked: AchievementUnlock[];
 }
 
 export interface SettingsState {

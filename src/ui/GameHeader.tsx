@@ -4,7 +4,7 @@ import { defaultMeetFor } from '../simulation/calendarEngine';
 import { startMeet } from './startMeet';
 import { Icon, type IconName } from './Icon';
 
-export type HubSection = 'hub' | 'globe' | 'train' | 'team' | 'hall' | 'ranks' | 'life';
+export type HubSection = 'hub' | 'globe' | 'train' | 'team' | 'hall' | 'ranks' | 'life' | 'stats';
 
 const NAV: { screen: Exclude<HubSection, 'hub'>; label: string; icon: IconName }[] = [
   { screen: 'globe', label: 'Race', icon: 'flag' },

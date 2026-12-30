@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type {
   ActionId,
+  AchievementUnlock,
   CareerState,
   GearSlot,
   HofPlaque,
@@ -9,7 +10,9 @@ import type {
   RaceRewardSummary,
   RaceSetup,
   RunnerProfile,
+  SessionReport,
   StatKey,
+  TeamTaskId,
   WeeklyDigest,
 } from '../types';
 import {
@@ -22,7 +25,9 @@ import {
   applyHireCoach,
   applyLifeActivity,
   applyRaceToCareer,
+  applyRefreshDaily,
   applyRetire,
+  applyTeamTask,
   applyUpgradeStat,
   applyWeeklyAction,
   createNewCareer,
@@ -30,7 +35,12 @@ import {
   type AdvanceWeekResult,
   type RetirementResult,
 } from '../simulation/progress';
+import { claimDailyGoal } from '../data/daily';
+import { ACTION_MAP } from '../data/coaches';
+import { LIFE_ACTIVITY_MAP } from '../data/life';
+import { TEAM_TASK_MAP } from '../data/team';
 import { normalizeCareer, parseSaveFile, type ParsedSave } from '../utils/storage';
+import { buildSessionReport } from '../utils/report';
 
 export interface RetireOutcome {
   error: string | null;
@@ -39,13 +49,22 @@ export interface RetireOutcome {
   message: string | null;
 }
 
+interface ActionResponse {
+  error: string | null;
+  messages: string[];
+  report: SessionReport | null;
+}
+
 interface GameStore {
   career: CareerState | null;
   trophyRoom: HofPlaque[];
   startCareer: (profile: RunnerProfile) => void;
-  doAction: (actionId: ActionId) => { error: string | null; messages: string[] };
-  doLifeActivity: (activityId: string) => { error: string | null; messages: string[] };
+  doAction: (actionId: ActionId) => ActionResponse;
+  doLifeActivity: (activityId: string) => ActionResponse;
+  teamTask: (taskId: TeamTaskId) => ActionResponse;
   claimMission: (missionId: string) => { error: string | null; messages: string[] };
+  claimDaily: (goalId: string) => { error: string | null; messages: string[] };
+  refreshDaily: () => { unlocked: AchievementUnlock[]; messages: string[] };
   buyLifestyle: (itemId: string) => { error: string | null; message: string | null };
   advanceWeek: () => AdvanceWeekResult | null;
   finishRace: (setup: RaceSetup, outcome: RaceOutcome) => RaceRewardSummary | null;
@@ -55,11 +74,14 @@ interface GameStore {
   acceptSponsor: (sponsorId: string) => { error: string | null; message: string | null };
   dropSponsor: () => { error: string | null; message: string | null };
   retire: () => RetireOutcome;
+  finishTutorial: () => void;
   replaceCareer: (career: CareerState, digest?: WeeklyDigest) => void;
   importSave: (text: string) => { error: string | null };
   deleteCareer: () => void;
   clearTrophyRoom: () => void;
 }
+
+const NO_REPORT = (error: string): ActionResponse => ({ error, messages: [], report: null });
 
 export const useGameStore = create<GameStore>()(
   persist(
@@ -74,20 +96,59 @@ export const useGameStore = create<GameStore>()(
 
       doAction: (actionId) => {
         const career = get().career;
-        if (!career) return { error: 'No active career', messages: [] };
+        if (!career) return NO_REPORT('No active career');
         const res = applyWeeklyAction(career, actionId);
-        if (res.error) return { error: res.error, messages: [] };
+        if (res.error) return NO_REPORT(res.error);
         set({ career: res.career });
-        return { error: null, messages: res.messages };
+        const def = ACTION_MAP[actionId];
+        const report = buildSessionReport(
+          career,
+          res.career,
+          'TRAINING',
+          def?.name ?? 'Training Session',
+          `${def?.focus ?? 'Training'} · Year ${res.career.year}, Week ${res.career.week}`,
+          res.messages,
+          res.unlocked ?? [],
+        );
+        return { error: null, messages: res.messages, report };
       },
 
       doLifeActivity: (activityId) => {
         const career = get().career;
-        if (!career) return { error: 'No active career', messages: [] };
+        if (!career) return NO_REPORT('No active career');
         const res = applyLifeActivity(career, activityId);
-        if (res.error) return { error: res.error, messages: [] };
+        if (res.error) return NO_REPORT(res.error);
         set({ career: res.career });
-        return { error: null, messages: res.messages };
+        const def = LIFE_ACTIVITY_MAP[activityId];
+        const report = buildSessionReport(
+          career,
+          res.career,
+          'LIFE',
+          def?.name ?? 'Life Activity',
+          `Life off the track · Year ${res.career.year}, Week ${res.career.week}`,
+          res.messages,
+          res.unlocked ?? [],
+        );
+        return { error: null, messages: res.messages, report };
+      },
+
+      teamTask: (taskId) => {
+        const career = get().career;
+        if (!career) return NO_REPORT('No active career');
+        const res = applyTeamTask(career, taskId);
+        if (res.error) return NO_REPORT(res.error);
+        set({ career: res.career });
+        const def = TEAM_TASK_MAP[taskId];
+        const report = buildSessionReport(
+          career,
+          res.career,
+          'TEAM',
+          def?.name ?? 'Team Room',
+          `Team room · Year ${res.career.year}, Week ${res.career.week}`,
+          res.messages,
+          res.unlocked ?? [],
+        );
+        return { error: null, messages: res.messages, report };
       },
 
       claimMission: (missionId) => {
@@ -97,6 +158,23 @@ export const useGameStore = create<GameStore>()(
         if (res.error) return { error: res.error, messages: [] };
         set({ career: res.career });
         return { error: null, messages: res.messages };
+      },
+
+      claimDaily: (goalId) => {
+        const career = get().career;
+        if (!career) return { error: 'No active career', messages: [] };
+        const res = claimDailyGoal(career, goalId);
+        if (res.error) return { error: res.error, messages: [] };
+        set({ career: res.career });
+        return { error: null, messages: res.messages };
+      },
+
+      refreshDaily: () => {
+        const career = get().career;
+        if (!career) return { unlocked: [], messages: [] };
+        const res = applyRefreshDaily(career);
+        if (res.career !== career) set({ career: res.career });
+        return { unlocked: res.unlocked ?? [], messages: res.messages };
       },
 
       buyLifestyle: (itemId) => {
@@ -182,6 +260,12 @@ export const useGameStore = create<GameStore>()(
         return { error: null, summary: res.summary, plaque: res.plaque, message: res.message };
       },
 
+      finishTutorial: () => {
+        const career = get().career;
+        if (!career || career.tutorial?.done) return;
+        set({ career: { ...career, tutorial: { done: true } } });
+      },
+
       replaceCareer: (career) => set({ career }),
 
       importSave: (text) => {
@@ -201,7 +285,7 @@ export const useGameStore = create<GameStore>()(
       name: 'stride-career-v1',
       version: 1,
       partialize: (state) => ({ career: state.career, trophyRoom: state.trophyRoom }),
-      // Backfill new fields (life, promotedLog, ...) when an older save loads.
+      // Backfill new fields (life, promotedLog, daily goals, ...) when an older save loads.
       merge: (persisted, current) => {
         const saved = persisted as Partial<GameStore> | undefined;
         return {

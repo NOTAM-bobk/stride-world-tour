@@ -72,7 +72,7 @@ export function buildRaceSetup(career: CareerState, meet: Meet, settings: Settin
     playerAge: career.age,
     coachKickBonus: coach.kickBonus,
     rival: rivalState
-      ? { id: rivalState.id, name: rivalState.name, archetype: rivalState.archetype, countryCode: rivalState.countryCode }
+      ? { id: rivalState.id, name: rivalState.name, archetype: rivalState.archetype, countryCode: rivalState.countryCode, talk: rivalState.talk ?? null }
       : null,
     bots,
     ghosts,
@@ -80,6 +80,7 @@ export function buildRaceSetup(career: CareerState, meet: Meet, settings: Settin
     seed,
     modeLighting: lightingFor(meet.venueId, mode),
     olympicFinal: meet.stage === 'FINAL' && meet.olympic,
+    firstRace: (career.careerRaces ?? 0) === 0,
   };
 }
 

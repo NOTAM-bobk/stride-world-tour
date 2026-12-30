@@ -243,6 +243,17 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           >
             <Icon name="refresh" className="h-4 w-4" /> Reset settings
           </button>
+          <button
+            type="button"
+            className="btn-cyan !py-2.5 !text-xs"
+            data-testid="replay-tutorial"
+            onClick={() => {
+              onClose();
+              useUiStore.getState().openModal('tutorial');
+            }}
+          >
+            <Icon name="book" className="h-4 w-4" /> Replay tutorial
+          </button>
         </div>
         <p className="mt-2.5 text-xs leading-relaxed text-chalk/60">
           Your career and trophy room save automatically in this browser. Export a JSON backup to move your career to another device or browser.

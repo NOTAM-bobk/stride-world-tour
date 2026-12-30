@@ -1,6 +1,8 @@
-import type { CareerState, HofPlaque, SettingsState } from '../types';
+import type { AchievementState, CareerState, DailyState, HofPlaque, RivalState, SettingsState, TutorialState } from '../types';
 import { RANKS, RANK_ORDER } from '../data/ranks';
 import { normalizeLife } from '../data/life';
+import { dayKeyOf, ensureDailyState, validDaily } from '../data/daily';
+import { initialRivalTalk } from '../data/rivalry';
 
 export const SAVE_VERSION = 1;
 
@@ -51,6 +53,36 @@ function normalizeMissions(missions: CareerState['missions']): NonNullable<Caree
   };
 }
 
+function normalizeAchievements(achievements: AchievementState | undefined | null): AchievementState {
+  const unlocked: AchievementState['unlocked'] = {};
+  if (achievements && typeof achievements === 'object' && achievements.unlocked && typeof achievements.unlocked === 'object') {
+    for (const [id, at] of Object.entries(achievements.unlocked)) {
+      if (at && typeof at === 'object' && typeof at.year === 'number' && typeof at.week === 'number') {
+        unlocked[id] = { year: at.year, week: at.week };
+      }
+    }
+  }
+  return { unlocked };
+}
+
+function normalizeTutorial(tutorial: TutorialState | undefined | null): TutorialState {
+  // Older saves never see the first-week tutorial: it is for brand new careers.
+  if (!tutorial || typeof tutorial !== 'object') return { done: true };
+  return { done: tutorial.done !== false };
+}
+
+function normalizeRival(r: RivalState): RivalState {
+  return {
+    ...r,
+    heat: typeof r.heat === 'number' ? Math.max(0, Math.min(100, r.heat)) : 0,
+    talk: typeof r.talk === 'string' ? r.talk : initialRivalTalk(r),
+    talkTone: r.talkTone === 'gloat' || r.talkTone === 'salt' || r.talkTone === 'callout' ? r.talkTone : null,
+    lastMeet: r.lastMeet && typeof r.lastMeet === 'object' && typeof r.lastMeet.venueId === 'string' ? r.lastMeet : null,
+    payoffClaimed: r.payoffClaimed === true,
+    rematches: typeof r.rematches === 'number' ? Math.max(0, Math.floor(r.rematches)) : 0,
+  };
+}
+
 /** Fill defaults for fields added after launch so old saves keep working. */
 export function normalizeCareer(career: CareerState): CareerState {
   const savedMomentum = career.momentum;
@@ -65,13 +97,16 @@ export function normalizeCareer(career: CareerState): CareerState {
   const momentumBest = savedMomentum
     ? Math.max(momentumWeeks, typeof savedMomentum.best === 'number' && savedMomentum.best > 0 ? Math.floor(savedMomentum.best) : 0)
     : momentumWeeks;
-  return {
+  const out: CareerState = {
     ...career,
     version: SAVE_VERSION,
     life: normalizeLife(career.life),
     promotedLog: career.promotedLog ?? { HS_JV: { year: 1, week: 1 } },
     missions: normalizeMissions(career.missions),
     momentum: { weeks: momentumWeeks, best: momentumBest },
+    daily: validDaily(career.daily) ? career.daily : undefined,
+    achievements: normalizeAchievements(career.achievements),
+    tutorial: normalizeTutorial(career.tutorial),
     weeksSinceClass: career.weeksSinceClass ?? 0,
     gpa: career.gpa ?? 2.8,
     seasonBests: career.seasonBests ?? {},
@@ -96,11 +131,16 @@ export function normalizeCareer(career: CareerState): CareerState {
       usedActions: career.weekly?.usedActions ?? [],
       restCount: career.weekly?.restCount ?? 0,
       classAttended: career.weekly?.classAttended ?? false,
+      teamDone: Array.isArray(career.weekly?.teamDone) ? career.weekly!.teamDone.filter((id) => typeof id === 'string') : [],
+      rematches: typeof career.weekly?.rematches === 'number' ? Math.max(0, Math.floor(career.weekly.rematches)) : 0,
     },
-    rivals: career.rivals ?? [],
+    rivals: (career.rivals ?? []).map(normalizeRival),
     history: career.history ?? [],
     news: career.news ?? [],
   };
+  // Roll daily goals over to today and keep the streak maths in one place.
+  ensureDailyState(out, dayKeyOf());
+  return out;
 }
 
 export function parseSaveFile(text: string): ParsedSave {

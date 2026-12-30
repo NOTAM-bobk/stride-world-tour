@@ -1,8 +1,8 @@
 import { create } from 'zustand';
-import type { RaceRewardSummary, RaceSetup } from '../types';
+import type { RaceRewardSummary, RaceSetup, SessionReport } from '../types';
 
-export type Screen = 'title' | 'create' | 'hub' | 'globe' | 'train' | 'team' | 'race' | 'hall' | 'ranks' | 'life';
-export type ModalId = 'settings' | 'yearEnd' | 'retire' | 'olympicIntro' | null;
+export type Screen = 'title' | 'create' | 'hub' | 'globe' | 'train' | 'team' | 'race' | 'hall' | 'ranks' | 'life' | 'stats';
+export type ModalId = 'settings' | 'yearEnd' | 'retire' | 'olympicIntro' | 'tutorial' | null;
 
 export interface YearEndInfo {
   year: number;
@@ -18,6 +18,8 @@ interface UiStore {
   raceSetup: RaceSetup | null;
   lastSetup: RaceSetup | null;
   lastSummary: RaceRewardSummary | null;
+  /** Training / life / team popup with before-and-after values. */
+  sessionReport: SessionReport | null;
   /** Race setup waiting behind the Olympic Opening Ceremony card. */
   pendingStart: RaceSetup | null;
   yearEndInfo: YearEndInfo | null;
@@ -32,6 +34,7 @@ interface UiStore {
   setRaceSummary: (setup: RaceSetup, summary: RaceRewardSummary) => void;
   clearRace: () => void;
   setYearEndInfo: (info: YearEndInfo | null) => void;
+  showSessionReport: (report: SessionReport | null) => void;
   showToast: (text: string, tone?: 'info' | 'good' | 'warn' | 'gold') => void;
   clearToast: () => void;
 }
@@ -44,6 +47,7 @@ export const useUiStore = create<UiStore>((set) => ({
   raceSetup: null,
   lastSetup: null,
   lastSummary: null,
+  sessionReport: null,
   pendingStart: null,
   yearEndInfo: null,
   toast: null,
@@ -69,6 +73,7 @@ export const useUiStore = create<UiStore>((set) => ({
   setRaceSummary: (setup, summary) => set({ lastSetup: setup, lastSummary: summary }),
   clearRace: () => set({ raceSetup: null, lastSetup: null, lastSummary: null }),
   setYearEndInfo: (info) => set({ yearEndInfo: info }),
+  showSessionReport: (report) => set({ sessionReport: report }),
   showToast: (text, tone = 'info') => set({ toast: { id: ++toastSeq, text, tone } }),
   clearToast: () => set({ toast: null }),
 }));

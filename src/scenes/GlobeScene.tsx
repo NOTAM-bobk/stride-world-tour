@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import type { VenueDef } from '../types';
 import { clamp, mulberry32 } from '../utils/hash';
+import { GLBoundary, GLFallback, useGLGuard } from '../ui/webgl';
 
 /* ----------------------------- Projection math ----------------------------- */
 
@@ -834,29 +835,45 @@ interface GlobeSceneProps {
 
 export function GlobeScene({ pins, selectedVenueId, home, onSelect, onHover, control }: GlobeSceneProps) {
   const [hovered, setHovered] = useState<string | null>(null);
+  const guard = useGLGuard();
   return (
-    <Canvas
-      dpr={[1, 2]}
-      gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
-      camera={{ fov: 36, near: 0.1, far: 60, position: [0, 0, 4.8] }}
-      style={{ background: 'transparent', touchAction: 'none' }}
-      onPointerMissed={() => {
-        setHovered(null);
-        onHover?.(null);
-      }}
-    >
-      <GlobeContent
-        pins={pins}
-        selectedVenueId={selectedVenueId}
-        home={home}
-        hoveredVenueId={hovered}
-        onSelect={onSelect}
-        onHover={(id) => {
-          setHovered(id);
-          onHover?.(id);
-        }}
-        control={control}
-      />
-    </Canvas>
+    <>
+      <GLBoundary resetKey={guard.key} onError={guard.onError}>
+        <Canvas
+          key={guard.key}
+          dpr={[1, 2]}
+          gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+          camera={{ fov: 36, near: 0.1, far: 60, position: [0, 0, 4.8] }}
+          style={{ background: 'transparent', touchAction: 'none' }}
+          onCreated={guard.onCreated}
+          onPointerMissed={() => {
+            setHovered(null);
+            onHover?.(null);
+          }}
+        >
+          <GlobeContent
+            pins={pins}
+            selectedVenueId={selectedVenueId}
+            home={home}
+            hoveredVenueId={hovered}
+            onSelect={onSelect}
+            onHover={(id) => {
+              setHovered(id);
+              onHover?.(id);
+            }}
+            control={control}
+          />
+        </Canvas>
+      </GLBoundary>
+      {guard.lost && (
+        <GLFallback
+          compact
+          zClass="z-30"
+          title="Globe view interrupted"
+          message="The browser lost the graphics connection (WebGL context lost). Restore the globe to pick a venue again."
+          onRestore={guard.restore}
+        />
+      )}
+    </>
   );
 }

@@ -13,7 +13,18 @@ import {
   momentumPercent,
   weeklyMissionsFor,
 } from '../data/missions';
+import { grantNewAchievements, toUnlock } from '../data/achievements';
+import { bumpDaily, dayKeyOf, ensureDailyState } from '../data/daily';
+import {
+  rivalChapter,
+  rivalPayoffLine,
+  rivalPayoffMoney,
+  rivalPayoffXp,
+  rivalTalkFor,
+} from '../data/rivalry';
+import { TEAM_TASK_MAP } from '../data/team';
 import type {
+  AchievementUnlock,
   ActionId,
   CareerState,
   EventId,
@@ -24,13 +35,17 @@ import type {
   Meet,
   MinorInjury,
   NewsItem,
+  RaceChanges,
   RaceOutcome,
   RaceRewardSummary,
   RaceSetup,
   RankId,
+  RivalPayoff,
+  RivalStoryUpdate,
   RunnerProfile,
   RunnerStats,
   StatKey,
+  TeamTaskId,
   WeeklyDigest,
 } from '../types';
 import { clamp, roundTo } from '../utils/hash';
@@ -227,7 +242,9 @@ export function createNewCareer(profile: RunnerProfile, now: number = Date.now()
     coachId: 'volunteer',
     sponsor: null,
     rivals: [mainRival],
-    weekly: { raced: false, usedActions: [], restCount: 0, classAttended: false },
+    weekly: { raced: false, usedActions: [], restCount: 0, classAttended: false, teamDone: [], rematches: 0 },
+    achievements: { unlocked: {} },
+    tutorial: { done: false },
     weeksSinceClass: 0,
     gpa: 2.8,
     news: [
@@ -244,8 +261,59 @@ export function createNewCareer(profile: RunnerProfile, now: number = Date.now()
   };
   base.energy = maxEnergyFor(base);
   base.missions = freshWeeklyMissions(base);
+  ensureDailyState(base, dayKeyOf());
   base.hallOfFameScore = hofSummary(base).score;
   return base;
+}
+
+/** Make sure save-compatible blocks exist on a cloned career. */
+function ensureCareerBlocks(c: CareerState): void {
+  c.life = ensureLife(c);
+  c.promotedLog = c.promotedLog ?? { HS_JV: { year: 1, week: 1 } };
+  c.achievements = c.achievements ?? { unlocked: {} };
+  if (!c.achievements.unlocked || typeof c.achievements.unlocked !== 'object') c.achievements.unlocked = {};
+  c.tutorial = c.tutorial ?? { done: true };
+  c.weekly.teamDone = Array.isArray(c.weekly.teamDone) ? c.weekly.teamDone : [];
+  c.weekly.rematches = typeof c.weekly.rematches === 'number' ? c.weekly.rematches : 0;
+  c.rivals = c.rivals ?? [];
+  ensureDailyState(c, dayKeyOf());
+}
+
+/** Mark and pay out any achievements the career has just earned. */
+function applyAchievements(c: CareerState, messages: string[]): AchievementUnlock[] {
+  const fresh = grantNewAchievements(c);
+  if (fresh.length === 0) return [];
+  for (const a of fresh) {
+    c.xp += a.xp;
+    c.totalXp += a.xp;
+    c.money += a.money;
+    c.totalEarned += a.money;
+    messages.push(`Achievement unlocked: ${a.def.name} · +${a.xp} XP${a.money > 0 ? ` · +$${a.money}` : ''}`);
+    c.news.unshift(news(c.year, c.week, `Achievement unlocked: ${a.def.name} — ${a.def.blurb}`, 'gold'));
+  }
+  c.news = c.news.slice(0, 30);
+  return fresh.map((a) => toUnlock(a.def));
+}
+
+/** Grant achievements after a purchase or deal and append them to its message. */
+function grantAndNote(c: CareerState, message: string | null): string | null {
+  const notes: string[] = [];
+  for (let pass = 0; pass < 3; pass++) {
+    const fresh = grantNewAchievements(c);
+    if (fresh.length === 0) break;
+    for (const a of fresh) {
+      c.xp += a.xp;
+      c.totalXp += a.xp;
+      c.money += a.money;
+      c.totalEarned += a.money;
+      notes.push(`Achievement: ${a.def.name} · +${a.xp} XP${a.money > 0 ? ` · +$${a.money}` : ''}`);
+      c.news.unshift(news(c.year, c.week, `Achievement unlocked: ${a.def.name} — ${a.def.blurb}`, 'gold'));
+    }
+    refreshHof(c);
+  }
+  if (notes.length === 0) return message;
+  c.news = c.news.slice(0, 30);
+  return [message, ...notes].filter(Boolean).join(' · ');
 }
 
 /* ----------------------------- Progression ----------------------------- */
@@ -381,8 +449,12 @@ export function applyRaceToCareer(
   rng: () => number = Math.random,
 ): AppliedRace {
   const c = clone(career);
-  c.life = ensureLife(c);
-  c.promotedLog = c.promotedLog ?? { HS_JV: { year: 1, week: 1 } };
+  const prevTotalXp = career.totalXp;
+  const prevMoney = career.money;
+  const prevEnergy = career.energy;
+  const prevStrain = career.strain;
+  const prevRating = career.rankProgress?.rating ?? 0;
+  ensureCareerBlocks(c);
   c.missions = ensureWeeklyMissions(c);
   c.momentum = c.momentum ?? { weeks: 0, best: 0 };
   const { meet, event, venue } = setup;
@@ -396,9 +468,12 @@ export function applyRaceToCareer(
   const isHeat = meet.stage === 'HEAT';
   const isFinal = meet.stage === 'FINAL';
   const isChampionshipFinal = meet.championship && !isHeat;
+  const isRematch = meet.rematch === true;
 
   // --- Momentum streak: consecutive weeks with at least one race ---
-  const firstRaceThisWeek = !c.weekly.raced;
+  // A rival rematch is a bonus race: it never consumes the weekly race and
+  // never starts or breaks the momentum streak.
+  const firstRaceThisWeek = !c.weekly.raced && !isRematch;
   if (firstRaceThisWeek) {
     c.momentum.weeks += 1;
     c.momentum.best = Math.max(c.momentum.best, c.momentum.weeks);
@@ -555,14 +630,66 @@ export function applyRaceToCareer(
     }
   }
 
-  // --- Rival ---
+  // --- Rival story: trash talk, heat, rematch payoff ---
   let rivalBeaten: boolean | null = null;
+  let rivalStory: RivalStoryUpdate | null = null;
+  let rivalPayoff: RivalPayoff | null = null;
   if (meet.rivalId && outcome.beatRival !== null) {
     const rival = c.rivals.find((r) => r.id === meet.rivalId);
     if (rival) {
-      if (outcome.beatRival) rival.wins += 1;
+      const beat = outcome.beatRival;
+      const wasRematch = meet.rematch === true;
+      const heatBefore = rival.heat ?? 0;
+      if (beat) rival.wins += 1;
       else rival.losses += 1;
-      rivalBeaten = outcome.beatRival;
+      if (wasRematch) rival.rematches = (rival.rematches ?? 0) + 1;
+      rival.heat = Math.min(100, heatBefore + (beat ? 25 : 15) + (wasRematch ? 10 : 0));
+      rival.lastMeet = { venueId: venue.id, eventId, year: c.year, week: c.week };
+      const talk = rivalTalkFor(rival, beat ? 'W' : 'L', wasRematch);
+      rival.talk = talk.talk;
+      rival.talkTone = talk.tone;
+      rivalBeaten = beat;
+
+      // Payoff: settle the feud by winning a rematch, or by beating a rival
+      // whose heat has already reached boiling point.
+      const payoffDue = !rival.payoffClaimed && beat && (wasRematch || rival.heat >= 80);
+      if (payoffDue) {
+        rival.payoffClaimed = true;
+        rival.heat = 100;
+        const payMoney = rivalPayoffMoney(rank.index);
+        const payXp = rivalPayoffXp(rank.index);
+        xpBreakdown.push({ label: `Rivalry payoff — settled with ${rival.name}`, value: payXp });
+        moneyBreakdown.push({ label: `Rivalry payoff — settled with ${rival.name}`, value: payMoney });
+        rivalPayoff = {
+          rivalId: rival.id,
+          rivalName: rival.name,
+          title: `${rival.name} settled`,
+          text: rivalPayoffLine(rival),
+          money: payMoney,
+          xp: payXp,
+        };
+        c.news.unshift(
+          news(c.year, c.week, `RIVALRY SETTLED! You beat ${rival.name} when it mattered. Payoff: $${payMoney} and +${payXp} XP.`, 'gold'),
+        );
+      }
+      const chapter = rivalChapter(rival.heat, rival.payoffClaimed);
+      rivalStory = {
+        rivalId: rival.id,
+        rivalName: rival.name,
+        talk: talk.talk,
+        tone: talk.tone,
+        heat: rival.heat,
+        heatBefore,
+        chapter: chapter.title,
+        chapterBlurb: chapter.blurb,
+        wins: rival.wins,
+        losses: rival.losses,
+        rematch: wasRematch,
+        payoffPaid: !!rivalPayoff,
+      };
+      if (!rivalPayoff) {
+        c.news.unshift(news(c.year, c.week, `${rival.name} after the race: “${talk.talk}”`, beat ? 'info' : 'warn'));
+      }
     }
   }
 
@@ -636,19 +763,22 @@ export function applyRaceToCareer(
   const promoBonus = promotedTo ? PROMOTION_BONUS[promotedTo] ?? 0 : 0;
   if (promoBonus > 0) moneyBreakdown.push({ label: `Promotion bonus (${RANKS[promotedTo as RankId].short})`, value: promoBonus });
 
-  // --- Travel, money & XP totals ---
+  // --- Travel, money & XP totals (base race values; achievements below) ---
   if (meet.travelCost > 0) moneyBreakdown.push({ label: `Travel — ${venue.name}`, value: -meet.travelCost });
-  const netMoney = moneyBreakdown.reduce((s, i) => s + i.value, 0);
-  c.money += netMoney;
-  c.totalEarned += prize + sponsorBonusMoney + promoBonus + streakMilestone;
   const sponsorXp = sponsorBonusXp;
   if (sponsorXp > 0) xpBreakdown.push({ label: `${sponsorCompleted} contract XP`, value: sponsorXp });
-  const finalXp = xpBreakdown.reduce((s, i) => s + i.value, 0);
+  let netMoney = moneyBreakdown.reduce((s, i) => s + i.value, 0);
+  let finalXp = xpBreakdown.reduce((s, i) => s + i.value, 0);
+  c.money += netMoney;
+  c.totalEarned += prize + sponsorBonusMoney + promoBonus + streakMilestone;
   c.xp += finalXp;
   c.totalXp += finalXp;
 
-  // --- Weekly flags ---
-  c.weekly.raced = true;
+  // --- Weekly flags, daily progress, tutorial ---
+  if (!isRematch) c.weekly.raced = true;
+  if (isRematch) c.weekly.rematches += 1;
+  bumpDaily(c, 'SESSION', 1);
+  c.tutorial = { done: true };
 
   // --- News & history ---
   const tag = `${meet.name}`;
@@ -719,7 +849,45 @@ export function applyRaceToCareer(
   c.history = c.history.slice(0, 100);
   refreshHof(c);
 
+  // --- Achievements: evaluated after totals, history and Hall of Fame so
+  // prize money, championship wins and Hall score all count this race.
+  const achUnlocked: AchievementUnlock[] = [];
+  for (let pass = 0; pass < 3; pass++) {
+    const fresh = grantNewAchievements(c);
+    if (fresh.length === 0) break;
+    for (const a of fresh) {
+      achUnlocked.push(toUnlock(a.def));
+      xpBreakdown.push({ label: `Achievement — ${a.def.name}`, value: a.xp });
+      c.xp += a.xp;
+      c.totalXp += a.xp;
+      finalXp += a.xp;
+      if (a.money > 0) {
+        moneyBreakdown.push({ label: `Achievement — ${a.def.name}`, value: a.money });
+        c.money += a.money;
+        c.totalEarned += a.money;
+        netMoney += a.money;
+      }
+      c.news.unshift(news(c.year, c.week, `Achievement unlocked: ${a.def.name} — ${a.def.blurb}`, 'gold'));
+    }
+    refreshHof(c);
+  }
+  c.news = c.news.slice(0, 30);
+  record.xp = finalXp;
+  record.money = netMoney;
+
   const fightLine = buildFightLine(placement, fieldSize, pr, worldRecord, promotedTo, meet.olympic && isFinal, medal);
+  const changes: RaceChanges = {
+    xp: c.totalXp - prevTotalXp,
+    money: c.money - prevMoney,
+    energyBefore: prevEnergy,
+    energyAfter: c.energy,
+    strainBefore: prevStrain,
+    strainAfter: c.strain,
+    ratingBefore: prevRating,
+    ratingAfter: c.rankProgress.rating,
+    ratingEarned,
+    promoted: !!promotedTo,
+  };
 
   const summary: RaceRewardSummary = {
     placement,
@@ -748,6 +916,10 @@ export function applyRaceToCareer(
     olympicFinalQualified,
     olympicFinalPending,
     fightLine,
+    changes,
+    achievements: achUnlocked,
+    rivalStory,
+    rivalPayoff,
   };
   return { career: c, summary };
 }
@@ -778,6 +950,7 @@ export interface ActionOutcome {
   career: CareerState;
   error: string | null;
   messages: string[];
+  unlocked?: AchievementUnlock[];
 }
 
 export function applyWeeklyAction(career: CareerState, actionId: ActionId, rng: () => number = Math.random): ActionOutcome {
@@ -808,8 +981,7 @@ export function applyWeeklyAction(career: CareerState, actionId: ActionId, rng: 
     return { career, error: `Not enough energy (need ${def.energyCost})`, messages: [] };
   }
   const c = clone(career);
-  c.life = ensureLife(c);
-  c.promotedLog = c.promotedLog ?? { HS_JV: { year: 1, week: 1 } };
+  ensureCareerBlocks(c);
   const messages: string[] = [];
   const maxEnergy = maxEnergyFor(c);
   const lifestyle = lifestyleBonuses(c);
@@ -888,8 +1060,69 @@ export function applyWeeklyAction(career: CareerState, actionId: ActionId, rng: 
 
   c.weekly.usedActions.push(actionId);
   if (actionId === 'rest') c.weekly.restCount += 1;
+  bumpDaily(c, 'SESSION', 1);
+  if (def.group === 'TRAIN') bumpDaily(c, 'TRAIN', 1);
+  if (def.group === 'RECOVER') bumpDaily(c, 'RECOVER', 1);
+  const unlocked = applyAchievements(c, messages);
   refreshHof(c);
-  return { career: c, error: null, messages };
+  return { career: c, error: null, messages, unlocked };
+}
+
+/** One of the free weekly team-room tasks (squad session or pep talk). */
+export function applyTeamTask(career: CareerState, taskId: TeamTaskId, rng: () => number = Math.random): ActionOutcome {
+  const def = TEAM_TASK_MAP[taskId];
+  if (!def) return { career, error: 'Unknown team task', messages: [] };
+  if (career.retired) return { career, error: 'This career is complete', messages: [] };
+  const c = clone(career);
+  ensureCareerBlocks(c);
+  if (c.weekly.teamDone.includes(taskId)) return { career, error: `You already did ${def.name} this week`, messages: [] };
+  const maxEnergy = maxEnergyFor(c);
+  if (def.energy < 0 && c.energy < -def.energy) return { career, error: `Not enough energy (need ${-def.energy})`, messages: [] };
+  const coach = COACH_MAP[c.coachId] ?? COACH_MAP.volunteer;
+  const messages: string[] = [];
+  c.energy = clamp(c.energy + def.energy, 0, maxEnergy);
+  if (def.energy > 0) messages.push(`+${def.energy} energy`);
+
+  const strainBefore = c.strain;
+  let strainDelta = def.strain;
+  if (strainDelta > 0) strainDelta = strainGainFor(c, strainDelta);
+  const strainAfter = Math.max(0, c.strain + strainDelta);
+  const result = checkStrainInjury(c, strainAfter, rng);
+  if (result.triggered) {
+    c.activeInjury = result.injury;
+    c.strain = result.newStrain;
+    messages.push(`Overtraining! ${result.injury.name} — ${result.injury.weeksRemaining} week(s) rehab`);
+    c.news.unshift(news(c.year, c.week, `Injury alert: ${result.injury.name} (${result.injury.weeksRemaining} week rehab). Rest or physical therapy.`, 'warn'));
+  } else {
+    c.strain = clamp(strainAfter, 0, 99);
+    if (def.strain < 0 && c.strain < strainBefore) messages.push(`strain −${Math.round(strainBefore - c.strain)}`);
+  }
+
+  const xpGain = Math.round(def.xp * (1 + coach.xpBonus * 0.5 + lifestyleBonuses(c).xpBonus + happinessXpBonus(c)));
+  c.xp += xpGain;
+  c.totalXp += xpGain;
+  messages.unshift(`+${xpGain} XP`);
+  c.weekly.teamDone.push(taskId);
+  bumpDaily(c, 'SESSION', 1);
+  bumpDaily(c, 'TEAM', 1);
+  if (def.countsAs === 'TRAIN') bumpDaily(c, 'TRAIN', 1);
+  else bumpDaily(c, 'RECOVER', 1);
+  c.news.unshift(news(c.year, c.week, `${def.name} with the team. ${def.blurb}`, 'info'));
+  c.news = c.news.slice(0, 30);
+  const unlocked = applyAchievements(c, messages);
+  refreshHof(c);
+  return { career: c, error: null, messages, unlocked };
+}
+
+/** Roll daily goals over to today and grant any achievements already earned. */
+export function applyRefreshDaily(career: CareerState): ActionOutcome {
+  if (career.retired) return { career, error: null, messages: [], unlocked: [] };
+  const c = clone(career);
+  ensureCareerBlocks(c);
+  const messages: string[] = [];
+  const unlocked = applyAchievements(c, messages);
+  const changed = JSON.stringify(c) !== JSON.stringify(career);
+  return { career: changed ? c : career, error: null, messages, unlocked };
 }
 
 /* ----------------------------- Week advance ----------------------------- */
@@ -904,8 +1137,8 @@ export interface AdvanceWeekResult {
 
 export function advanceWeek(career: CareerState, rng: () => number = Math.random): AdvanceWeekResult {
   const c = clone(career);
-  c.life = ensureLife(c);
-  c.promotedLog = c.promotedLog ?? { HS_JV: { year: 1, week: 1 } };
+  ensureCareerBlocks(c);
+  const life = c.life!;
   const lines: string[] = [];
   const oldWeek = c.week;
   let yearEndReview = false;
@@ -950,11 +1183,11 @@ export function advanceWeek(career: CareerState, rng: () => number = Math.random
   }
 
   // Life check: mood fades without attention, and fame needs keeping.
-  const hadLifeTime = c.life.usedThisWeek.length > 0;
-  const happyBefore = c.life.happiness;
-  c.life.happiness = clamp(c.life.happiness - (hadLifeTime ? 1 : 4), 10, 100);
-  if (c.life.fame > 0) c.life.fame = clamp(c.life.fame - 1, 0, 100);
-  if (!hadLifeTime && happyBefore - c.life.happiness >= 1) {
+  const hadLifeTime = life.usedThisWeek.length > 0;
+  const happyBefore = life.happiness;
+  life.happiness = clamp(life.happiness - (hadLifeTime ? 1 : 4), 10, 100);
+  if (life.fame > 0) life.fame = clamp(life.fame - 1, 0, 100);
+  if (!hadLifeTime && happyBefore - life.happiness >= 1) {
     lines.push('Life: no time off this week — happiness −4. Visit the Life tab for a break.');
   }
 
@@ -968,8 +1201,8 @@ export function advanceWeek(career: CareerState, rng: () => number = Math.random
   }
 
   // Reset weekly flags for the new week
-  c.weekly = { raced: false, usedActions: [], restCount: 0, classAttended: false };
-  c.life = { ...c.life, usedThisWeek: [] };
+  c.weekly = { raced: false, usedActions: [], restCount: 0, classAttended: false, teamDone: [], rematches: 0 };
+  c.life = { ...life, usedThisWeek: [] };
 
   let newWeek = oldWeek + 1;
   if (newWeek > 52) {
@@ -1068,6 +1301,7 @@ export function advanceWeek(career: CareerState, rng: () => number = Math.random
 export function applyClaimMission(career: CareerState, missionId: string): ActionOutcome {
   if (career.retired) return { career, error: 'This career is complete', messages: [] };
   const c = clone(career);
+  ensureCareerBlocks(c);
   const state = ensureWeeklyMissions(c);
   const mission = weeklyMissionsFor(c).find((m) => m.id === missionId);
   if (!mission) return { career, error: 'That goal is no longer active', messages: [] };
@@ -1078,11 +1312,14 @@ export function applyClaimMission(career: CareerState, missionId: string): Actio
   c.totalXp += mission.xp;
   c.money += mission.money;
   c.totalEarned += mission.money;
+  const claimMessages = [`Goal complete: ${mission.name} · +${mission.xp} XP · +$${mission.money}`];
+  const unlocked = applyAchievements(c, claimMessages);
   refreshHof(c);
   return {
     career: c,
     error: null,
-    messages: [`Goal complete: ${mission.name} · +${mission.xp} XP · +$${mission.money}`],
+    messages: claimMessages,
+    unlocked,
   };
 }
 
@@ -1093,9 +1330,9 @@ export function applyLifeActivity(career: CareerState, activityId: string, rng: 
   if (!def) return { career, error: 'Unknown activity', messages: [] };
   if (career.retired) return { career, error: 'This career is complete', messages: [] };
   const c = clone(career);
-  c.life = ensureLife(c);
-  c.promotedLog = c.promotedLog ?? { HS_JV: { year: 1, week: 1 } };
-  if (c.life.usedThisWeek.includes(activityId)) {
+  ensureCareerBlocks(c);
+  const life = c.life!;
+  if (life.usedThisWeek.includes(activityId)) {
     return { career, error: `You already did ${def.name} this week`, messages: [] };
   }
   const rank = RANKS[c.rank];
@@ -1136,11 +1373,11 @@ export function applyLifeActivity(career: CareerState, activityId: string, rng: 
   }
   if (c.strain < strainBefore) messages.push(`strain −${Math.round(strainBefore - c.strain)}`);
   if (def.happiness) {
-    c.life.happiness = clamp(c.life.happiness + def.happiness, 0, 100);
+    life.happiness = clamp(life.happiness + def.happiness, 0, 100);
     messages.push(`+${def.happiness} happiness`);
   }
   if (def.fame) {
-    c.life.fame = clamp(c.life.fame + def.fame, 0, 100);
+    life.fame = clamp(life.fame + def.fame, 0, 100);
     messages.push(`+${def.fame} fame`);
   }
   if (def.xp > 0) {
@@ -1153,14 +1390,16 @@ export function applyLifeActivity(career: CareerState, activityId: string, rng: 
     c.strain = 0;
     messages.push('Legs fully reset');
   }
-  c.life.usedThisWeek.push(activityId);
+  life.usedThisWeek.push(activityId);
+  bumpDaily(c, 'LIFE', 1);
   if (activityId === 'party') c.news.unshift(news(c.year, c.week, 'You threw a party that the whole town is still talking about.', 'info'));
   else if (activityId === 'charity') c.news.unshift(news(c.year, c.week, 'You ran a charity 5K for a local cause. Fans loved it.', 'good'));
   else if (activityId === 'getaway') c.news.unshift(news(c.year, c.week, 'A weekend away from the track. Fresh legs, clear head.', 'info'));
   else if (activityId === 'socialPost') c.news.unshift(news(c.year, c.week, 'Your training vlog is making the rounds online.', 'info'));
   c.news = c.news.slice(0, 30);
+  const unlocked = applyAchievements(c, messages);
   refreshHof(c);
-  return { career: c, error: null, messages };
+  return { career: c, error: null, messages, unlocked };
 }
 
 export function applyBuyLifestyle(career: CareerState, itemId: string): SimpleResult {
@@ -1198,7 +1437,8 @@ export function applyBuyLifestyle(career: CareerState, itemId: string): SimpleRe
   c.news.unshift(news(c.year, c.week, `Lifestyle upgrade: ${def.name}. ${def.blurb}`, 'good'));
   c.news = c.news.slice(0, 30);
   refreshHof(c);
-  return { career: c, error: null, message: `${def.name} purchased${gains.length ? ' · ' + gains.join(' · ') : ''}` };
+  const msg = grantAndNote(c, `${def.name} purchased${gains.length ? ' · ' + gains.join(' · ') : ''}`);
+  return { career: c, error: null, message: msg };
 }
 
 /* ----------------------------- Upgrades & deals ----------------------------- */
@@ -1218,7 +1458,8 @@ export function applyUpgradeStat(career: CareerState, key: StatKey): SimpleResul
   c.xp -= cost;
   c.stats[key] += 1;
   refreshHof(c);
-  return { career: c, error: null, message: `${key} upgraded to ${c.stats[key]}` };
+  const msg = grantAndNote(c, `${key} upgraded to ${c.stats[key]}`);
+  return { career: c, error: null, message: msg };
 }
 
 export function applyBuyGearTier(career: CareerState, slot: GearSlot): SimpleResult {
@@ -1234,7 +1475,8 @@ export function applyBuyGearTier(career: CareerState, slot: GearSlot): SimpleRes
   c.news.unshift(news(c.year, c.week, `New gear: ${next.name} (${GEAR_SLOT_MAP[slot].label}) — ${next.blurb}`, 'good'));
   c.news = c.news.slice(0, 30);
   refreshHof(c);
-  return { career: c, error: null, message: `Equipped ${next.name}` };
+  const msg = grantAndNote(c, `Equipped ${next.name}`);
+  return { career: c, error: null, message: msg };
 }
 
 export function applyHireCoach(career: CareerState, coachId: string): SimpleResult {
@@ -1253,7 +1495,8 @@ export function applyHireCoach(career: CareerState, coachId: string): SimpleResu
   c.news = c.news.slice(0, 30);
   c.energy = Math.min(maxEnergyFor(c), c.energy + coach.recoveryBonus);
   refreshHof(c);
-  return { career: c, error: null, message: `${coach.name} joins your team` };
+  const msg = grantAndNote(c, `${coach.name} joins your team`);
+  return { career: c, error: null, message: msg };
 }
 
 export function applyAcceptSponsor(career: CareerState, sponsorId: string): SimpleResult {
@@ -1271,7 +1514,8 @@ export function applyAcceptSponsor(career: CareerState, sponsorId: string): Simp
   c.news.unshift(news(c.year, c.week, `Signed with ${sponsor.name}! Signing bonus $${sponsor.signingBonus}. Goal: ${sponsor.objective.label}.`, 'good'));
   c.news = c.news.slice(0, 30);
   refreshHof(c);
-  return { career: c, error: null, message: `Signed with ${sponsor.name}` };
+  const msg = grantAndNote(c, `Signed with ${sponsor.name}`);
+  return { career: c, error: null, message: msg };
 }
 
 export function applyDropSponsor(career: CareerState): SimpleResult {
@@ -1281,7 +1525,8 @@ export function applyDropSponsor(career: CareerState): SimpleResult {
   c.sponsor = null;
   c.news.unshift(news(c.year, c.week, `Parted ways with ${sponsor?.name ?? 'sponsor'}.`, 'info'));
   c.news = c.news.slice(0, 30);
-  return { career: c, error: null, message: 'Contract released' };
+  const msg = grantAndNote(c, 'Contract released');
+  return { career: c, error: null, message: msg };
 }
 
 /* ----------------------------- Retirement ----------------------------- */

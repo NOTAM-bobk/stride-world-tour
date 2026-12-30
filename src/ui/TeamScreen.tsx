@@ -1,15 +1,20 @@
 import { useState } from 'react';
 import { GameHeader } from './GameHeader';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 import { Flag } from './Flag';
+import { startMeet } from './startMeet';
 import { useGameStore } from '../store/useGameStore';
 import { useUiStore } from '../store/useUiStore';
 import { audioEngine } from '../audio/AudioEngine';
 import { COACHES, COACH_MAP } from '../data/coaches';
 import { SPONSORS, SPONSOR_MAP } from '../data/sponsors';
 import { RANKS, RANK_ORDER } from '../data/ranks';
+import { TEAM_TASKS } from '../data/team';
+import { rivalChapter, rivalPayoffMoney, rivalPayoffXp } from '../data/rivalry';
 import { ARCHETYPE_META } from '../simulation/aiBots';
+import { buildRematchMeet, canEnterMeet } from '../simulation/calendarEngine';
 import { formatMoney, formatXp } from '../utils/format';
+import type { EventId, TeamTaskId } from '../types';
 
 type TeamTab = 'coaches' | 'sponsors' | 'rivals';
 
@@ -19,6 +24,7 @@ export function TeamScreen() {
   const hireCoach = useGameStore((s) => s.hireCoach);
   const acceptSponsor = useGameStore((s) => s.acceptSponsor);
   const dropSponsor = useGameStore((s) => s.dropSponsor);
+  const teamTaskAction = useGameStore((s) => s.teamTask);
   const toast = useUiStore((s) => s.showToast);
   const [tab, setTab] = useState<TeamTab>('coaches');
 
@@ -26,6 +32,30 @@ export function TeamScreen() {
   const rank = RANKS[career.rank];
   const currentCoach = COACH_MAP[career.coachId] ?? COACH_MAP.volunteer;
   const activeSponsor = career.sponsor ? SPONSOR_MAP[career.sponsor.id] : null;
+  const teamDone = career.weekly.teamDone ?? [];
+
+  const handleTeamTask = (taskId: TeamTaskId) => {
+    const res = teamTaskAction(taskId);
+    if (res.error) {
+      toast(res.error, 'warn');
+      audioEngine.playUI('warning');
+      return;
+    }
+    audioEngine.playUI('xp');
+    if (res.report) useUiStore.getState().showSessionReport(res.report);
+  };
+
+  const handleRematch = (rivalId: string, source?: { venueId?: string; eventId?: EventId }) => {
+    const fresh = useGameStore.getState().career;
+    if (!fresh) return;
+    const meet = buildRematchMeet(fresh, rivalId, source);
+    if (!meet) {
+      toast('No rematch is available right now.', 'warn');
+      return;
+    }
+    const res = startMeet(meet);
+    if (!res.ok && res.reason) toast(res.reason, 'warn');
+  };
 
   const handleHire = (coachId: string) => {
     const res = hireCoach(coachId);
@@ -73,6 +103,70 @@ export function TeamScreen() {
             <div className="font-display text-2xl leading-none text-gold">{formatMoney(career.money)}</div>
           </div>
         </div>
+
+        {/* Team Room: free weekly tasks open from week 1 */}
+        <section className="panel mt-4 p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="label text-cyan">Team Room · Free every week</div>
+              <h2 className="h-display text-2xl sm:text-3xl">Something useful to do now</h2>
+            </div>
+            <span className="chip bg-white/10 text-chalk/70 num">
+              {teamDone.length}/{TEAM_TASKS.length} done this week
+            </span>
+          </div>
+          <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+            {TEAM_TASKS.map((t) => {
+              const done = teamDone.includes(t.id);
+              const lowEnergy = t.energy < 0 && career.energy < -t.energy;
+              return (
+                <div
+                  key={t.id}
+                  className={`flex flex-col rounded-xl border-2 p-3.5 shadow-[0_4px_0_rgba(2,6,14,0.45)] ${
+                    done ? 'border-lime/50 bg-lime/[0.06]' : 'border-ink-700 bg-ink-850'
+                  }`}
+                >
+                  <div className="flex items-start gap-3">
+                    <span
+                      className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border-2"
+                      style={{ background: `${t.color}1F`, borderColor: done ? '#3FB57C' : `${t.color}66`, color: t.color }}
+                    >
+                      <Icon name={(done ? 'check' : (t.icon as IconName))} className="h-5 w-5" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="font-display text-2xl leading-none tracking-wide">{t.name}</div>
+                      <p className="mt-1 text-xs leading-snug text-chalk/60">{t.blurb}</p>
+                    </div>
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold">
+                    <span className="text-cyan">+{t.xp} XP</span>
+                    <span className={t.energy < 0 ? 'text-flame-400' : 'text-lime'}>
+                      {t.energy < 0 ? `−${-t.energy}` : `+${t.energy}`} energy
+                    </span>
+                    <span className={t.strain > 0 ? 'text-gold' : 'text-cyan'}>
+                      {t.strain > 0 ? `+${t.strain}` : `−${-t.strain}`} strain
+                    </span>
+                    <span className="text-chalk/55">{t.countsAs === 'TRAIN' ? 'Counts as training' : 'Counts as recovery'}</span>
+                  </div>
+                  <div className="mt-3 flex items-center justify-between gap-2">
+                    <span className="text-[11px] text-chalk/60">
+                      {done ? 'Back next week.' : lowEnergy ? 'Not enough energy — try the pep talk first.' : 'Free. Does not use a training slot.'}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn-primary !px-4 !py-2 !text-xs"
+                      disabled={done || lowEnergy}
+                      onClick={() => handleTeamTask(t.id)}
+                      data-testid={`team-task-${t.id}`}
+                    >
+                      {done ? 'Done' : 'Do it'}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
 
         <div className="mt-4 flex flex-wrap gap-2">
           {(
@@ -236,12 +330,20 @@ export function TeamScreen() {
 
         {tab === 'rivals' && (
           <div className="mt-4 flex flex-col gap-3">
+            <p className="text-xs leading-relaxed text-chalk/60">
+              Rivals talk trash after every race and remember who beat who. Every head-to-head turns up the heat. Run a free
+              rematch (one per week, no travel cost) and win it to settle the feud and claim the cash + XP payoff.
+            </p>
             {career.rivals.length === 0 && <p className="text-sm text-chalk/55">No rivals yet. Keep racing and one will emerge.</p>}
             {career.rivals.map((r) => {
               const meta = ARCHETYPE_META[r.archetype];
               const lead = r.wins > r.losses ? 'You lead the series' : r.wins < r.losses ? 'Rival leads the series' : 'Series level';
+              const heat = r.heat ?? 0;
+              const chapter = rivalChapter(heat, !!r.payoffClaimed);
+              const rematchMeet = buildRematchMeet(career, r.id, r.lastMeet ?? undefined);
+              const rematchCheck = rematchMeet ? canEnterMeet(career, rematchMeet) : null;
               return (
-                <div key={r.id} className="rounded-xl border-2 border-ink-700 bg-ink-850 p-4 shadow-[0_4px_0_rgba(2,6,14,0.45)]">
+                <div key={r.id} className="rounded-xl border-2 border-ink-700 bg-ink-850 p-4 shadow-[0_4px_0_rgba(2,6,14,0.45)]" data-testid={`rival-card-${r.id}`}>
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <Flag code={r.countryCode} className="h-6 w-9" />
@@ -262,7 +364,46 @@ export function TeamScreen() {
                       <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/60">{lead}</div>
                     </div>
                   </div>
-                  <p className="mt-2.5 text-sm text-chalk/65">{meta.blurb}</p>
+
+                  <div className="mt-3 rounded-lg border border-white/10 bg-ink-900/70 p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="label text-berry">
+                        Chapter {chapter.step + 1}: {chapter.title}
+                      </span>
+                      <span className="chip bg-white/10 text-chalk/75 num">Heat {heat}/100</span>
+                    </div>
+                    <div className="mt-1.5 h-2.5 overflow-hidden rounded-full border border-white/10 bg-ink-950">
+                      <div className="h-full rounded-full bg-gradient-to-r from-flame-400 to-gold" style={{ width: `${heat}%` }} />
+                    </div>
+                    <p className="mt-1.5 text-xs text-chalk/65">{chapter.blurb}</p>
+                    {r.talk && <p className="mt-2 text-sm italic leading-snug text-chalk/85">“{r.talk}”</p>}
+                    {!r.payoffClaimed ? (
+                      <p className="mt-1.5 text-xs font-bold text-gold">
+                        Payoff if you settle it: {formatMoney(rivalPayoffMoney(rank.index))} + {rivalPayoffXp(rank.index)} XP
+                      </p>
+                    ) : (
+                      <p className="mt-1.5 text-xs font-bold text-lime">Payoff claimed — this rivalry is settled.</p>
+                    )}
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    {rematchMeet && rematchCheck && (
+                      <button
+                        type="button"
+                        className={`${rematchCheck.ok ? 'btn-lime' : 'btn-ghost'} !px-4 !py-2 !text-xs`}
+                        disabled={!rematchCheck.ok}
+                        title={rematchCheck.ok ? 'Free rematch: no travel cost, does not use your weekly race' : rematchCheck.reason ?? ''}
+                        onClick={() => handleRematch(r.id, r.lastMeet ?? undefined)}
+                      >
+                        <Icon name="target" className="h-4 w-4" /> Rematch {r.name}
+                      </button>
+                    )}
+                    {rematchCheck && !rematchCheck.ok && <span className="text-[11px] text-chalk/55">{rematchCheck.reason}</span>}
+                    {(r.rematches ?? 0) > 0 && (
+                      <span className="text-[11px] font-bold text-chalk/55">Rematches run: {r.rematches}</span>
+                    )}
+                  </div>
+                  <p className="mt-2 text-xs text-chalk/55">{meta.blurb}</p>
                 </div>
               );
             })}

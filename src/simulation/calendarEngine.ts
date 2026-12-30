@@ -209,6 +209,7 @@ interface MakeMeetArgs {
   fieldPower: number;
   rivalId: string | null;
   travelOverride?: number;
+  rematch?: boolean;
 }
 
 function makeMeet(a: MakeMeetArgs): Meet {
@@ -243,6 +244,7 @@ function makeMeet(a: MakeMeetArgs): Meet {
     fieldPower: a.fieldPower,
     rivalInField: a.rivalId !== null,
     rivalId: a.rivalId,
+    ...(a.rematch ? { rematch: true } : {}),
   };
 }
 
@@ -407,6 +409,64 @@ export function pendingFinalMeetId(year: number, week: number, venueId: string, 
   return `${year}-${week}-${venueId}-${eventId}-FINAL`;
 }
 
+/**
+ * Build a rival rematch for the current week. It uses the same venue and
+ * event as the last meeting when they still fit the season, and travel is
+ * covered by the rivalry. Rematches are open even after you already raced
+ * this week (one per week). Returns null during the break or if the rival
+ * is unknown.
+ */
+export function buildRematchMeet(
+  career: CareerState,
+  rivalId: string,
+  source?: { venueId?: string; eventId?: EventId },
+): Meet | null {
+  const rival = career.rivals.find((r) => r.id === rivalId);
+  if (!rival) return null;
+  const season = seasonForWeek(career.week);
+  if (season === 'BREAK') return null;
+  const mode = modeForSeason(season);
+  if (!mode) return null;
+  const rank = RANKS[career.rank];
+  let venue = VENUE_MAP[source?.venueId ?? rival.lastMeet?.venueId ?? 'local'] ?? VENUE_MAP.local;
+  if (venue.rankMin > rank.index) venue = VENUE_MAP.local;
+  const preferred = source?.eventId ?? rival.lastMeet?.eventId;
+  let eventId: EventId | null = null;
+  if (preferred && EVENTS[preferred].surfaces.includes(mode) && EVENTS[preferred].rankMin <= rank.index) {
+    eventId = preferred;
+  }
+  if (!eventId) {
+    const champ = championshipEventFor(career.rank, season as Exclude<Season, 'BREAK'>);
+    if (EVENTS[champ].rankMin <= rank.index) eventId = champ;
+  }
+  if (!eventId) {
+    eventId = EVENT_ORDER.find((id) => EVENTS[id].surfaces.includes(mode) && EVENTS[id].rankMin <= rank.index) ?? null;
+  }
+  if (!eventId) return null;
+  const ev = EVENTS[eventId];
+  const base = makeMeet({
+    year: career.year,
+    week: career.week,
+    venue,
+    eventId,
+    name: `${rival.name} Rematch`,
+    subtitle: `Rivalry rematch — ${ev.shortName} · ${venue.city}`,
+    season,
+    mode,
+    rank,
+    championship: false,
+    olympic: false,
+    stage: 'MAIN',
+    sponsorId: career.sponsor?.id ?? null,
+    fieldPower: rank.basePower + 2,
+    rivalId: rival.id,
+    travelOverride: 0,
+    rematch: true,
+  });
+  // Unique id so a rematch never collides with the earlier meet in the week.
+  return { ...base, id: `${base.id}-REMATCH-${rival.id}` };
+}
+
 export interface EntryCheck {
   ok: boolean;
   reason: string | null;
@@ -424,6 +484,10 @@ export function canEnterMeet(career: CareerState, meet: Meet): EntryCheck {
   if (isFinal) {
     if (!career.pendingOlympicFinal || career.pendingOlympicFinal.meetId !== meet.id) {
       return { ok: false, reason: 'Win your heat to unlock the final' };
+    }
+  } else if (meet.rematch) {
+    if ((career.weekly.rematches ?? 0) >= 1) {
+      return { ok: false, reason: 'One rival rematch per week — advance the week for another' };
     }
   } else if (career.weekly.raced) {
     return { ok: false, reason: 'You already raced this week — rest or advance the week' };

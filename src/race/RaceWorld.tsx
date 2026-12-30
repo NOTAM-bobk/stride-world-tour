@@ -169,6 +169,7 @@ function RaceDirector({ engine, setup, settings, pausedRef, camModeRef, onFinish
   const { camera } = useThree();
   const cam = useRef<CamState>({ px: 0, py: 0, pz: 0, lx: 0, ly: 0, lz: 0, fov: 60, init: false });
   const hudTimer = useRef(0);
+  const acc = useRef(0);
   const lastHudPhase = useRef(engine.phase);
   const finishWait = useRef(0);
   const sentFinish = useRef(false);
@@ -186,7 +187,12 @@ function RaceDirector({ engine, setup, settings, pausedRef, camModeRef, onFinish
   }, []);
 
   useFrame((state, delta) => {
-    const dt = Math.min(0.05, delta || 0.016);
+    // The simulation runs on a fixed 60 Hz step and catches up with real
+    // time, so the race clock keeps real speed when the frame rate drops.
+    const FIXED_STEP = 1 / 60;
+    const MAX_STEPS = 90; // catch up at most 1.5 s of race time per frame
+    const rawDt = Math.min(1.5, delta || 0.016);
+    const dt = Math.min(0.05, rawDt);
     const paused = pausedRef.current;
     const camObj = camera as THREE.PerspectiveCamera;
     const course = engine.course;
@@ -195,7 +201,16 @@ function RaceDirector({ engine, setup, settings, pausedRef, camModeRef, onFinish
     const cfg = settingsRef.current;
 
     if (!paused) {
-      engine.step(dt);
+      acc.current = Math.min(acc.current + rawDt, FIXED_STEP * MAX_STEPS);
+      let steps = 0;
+      while (acc.current >= FIXED_STEP && steps < MAX_STEPS) {
+        engine.step(FIXED_STEP);
+        acc.current -= FIXED_STEP;
+        steps += 1;
+      }
+      if (engine.phase === 'FINISHED') acc.current = 0;
+    } else {
+      acc.current = 0;
     }
 
     // Require a fresh SURGE press once the gun fires (no pre-holding).
@@ -347,7 +362,7 @@ function RaceDirector({ engine, setup, settings, pausedRef, camModeRef, onFinish
 
     // ---- Finish handoff (let the celebration play first) ----
     if (!paused && engine.phase === 'FINISHED' && !sentFinish.current) {
-      finishWait.current += dt;
+      finishWait.current += rawDt;
       if (finishWait.current >= 2.5) {
         sentFinish.current = true;
         onFinishRef.current(engine.finalize());

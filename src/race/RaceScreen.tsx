@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
+import type { WebGLRenderer } from 'three';
 import type { CameraMode, CelebrationId, RaceOutcome, RaceRewardSummary, RaceSetup } from '../types';
 import { RaceEngine } from './raceEngine';
 import { RaceWorld } from './RaceWorld';
@@ -16,6 +17,7 @@ import { buildRaceSetup } from '../simulation/raceSetup';
 import { defaultProfile } from '../simulation/progress';
 import { lookForProfile, type RunnerLook } from '../scenes/RunnerModel';
 import { Icon } from '../ui/Icon';
+import { GLBoundary, GLFallback, tryForceRestore, watchGLContext } from '../ui/webgl';
 
 function ghostLabelFor(g: { pr: boolean; sb: boolean; wr: boolean }): string {
   const on: string[] = [];
@@ -31,7 +33,7 @@ function ghostLabelFor(g: { pr: boolean; sb: boolean; wr: boolean }): string {
 export function RaceScreen() {
   const setup = useUiStore((s) => s.raceSetup);
   if (!setup) return null;
-  const key = `${setup.meet.id}|${setup.year}|${setup.week}|${setup.olympicFinal ? 'F' : 'H'}`;
+  const key = `${setup.meet.id}|${setup.year}|${setup.week}|${setup.olympicFinal ? 'F' : 'H'}|${setup.meet.rematch ? 'R' : 'N'}`;
   return <RaceSession key={key} setup={setup} />;
 }
 
@@ -42,7 +44,12 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
   const [paused, setPaused] = useState(false);
   const [summary, setSummary] = useState<RaceRewardSummary | null>(null);
   const [camMode, setCamMode] = useState<CameraMode>(() => useSettingsStore.getState().cameraMode);
+  const [glLost, setGlLost] = useState(false);
+  const [glKey, setGlKey] = useState(0);
   const pausedRef = useRef(false);
+  const glLostRef = useRef(false);
+  const glRef = useRef<WebGLRenderer | null>(null);
+  const unwatchGlRef = useRef<(() => void) | null>(null);
   const camModeRef = useRef<CameraMode>(camMode);
   const summaryRef = useRef<RaceRewardSummary | null>(null);
   const settledRef = useRef(false);
@@ -62,9 +69,18 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
 
   summaryRef.current = summary;
   pausedRef.current = paused;
+  glLostRef.current = glLost;
   camModeRef.current = camMode;
 
   const ghostLabel = ghostLabelFor(settings.ghosts);
+
+  const releaseInput = useCallback(() => {
+    engine.input.left = false;
+    engine.input.right = false;
+    engine.input.surge = false;
+    engine.input.tuck = false;
+    engine.input.steer = 0;
+  }, [engine]);
 
   const playerLook = useMemo<RunnerLook>(() => {
     const p = profile ?? defaultProfile();
@@ -109,10 +125,19 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
     engine.setGhosts(settings.ghosts);
   }, [engine, settings.ghosts]);
 
+  // Drop WebGL listeners when the canvas is rebuilt or the race closes.
+  useEffect(() => {
+    return () => {
+      unwatchGlRef.current?.();
+      unwatchGlRef.current = null;
+    };
+  }, [glKey]);
+
   const togglePause = useCallback(() => {
-    if (summaryRef.current) return;
+    if (summaryRef.current || glLostRef.current) return;
+    releaseInput();
     setPaused((p) => !p);
-  }, []);
+  }, [releaseInput]);
 
   const toggleCamera = useCallback(() => {
     const next: CameraMode = camModeRef.current === 'THIRD_PERSON' ? 'FIRST_PERSON' : 'THIRD_PERSON';
@@ -134,6 +159,48 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
     useRaceStore.getState().reset();
     useUiStore.getState().clearRace();
     useUiStore.getState().navigate('hub');
+  }, []);
+
+  /* ----------------------------- WebGL context loss ----------------------------- */
+
+  const handleGlLost = useCallback(() => {
+    releaseInput();
+    pausedRef.current = true;
+    glLostRef.current = true;
+    setPaused(true);
+    setGlLost(true);
+  }, [releaseInput]);
+
+  const restoreGL = useCallback(() => {
+    // First ask the browser to restore the same context. If the canvas is
+    // still dead a moment later, rebuild the renderer with a fresh canvas.
+    const gl = glRef.current;
+    if (gl) tryForceRestore(gl);
+    window.setTimeout(() => {
+      const restart = () => {
+        unwatchGlRef.current?.();
+        unwatchGlRef.current = null;
+        glRef.current = null;
+        setGlLost(false);
+        setGlKey((k) => k + 1);
+        useUiStore.getState().showToast('3D view restored. Press Resume to continue.', 'good');
+      };
+      if (!glRef.current) restart();
+      else {
+        // If the original context came back, the restored handler already
+        // cleared the overlay; otherwise rebuild it now.
+        try {
+          if (glRef.current?.getContext().isContextLost()) restart();
+        } catch {
+          restart();
+        }
+      }
+    }, 600);
+  }, []);
+
+  const handleGlRestored = useCallback(() => {
+    setGlLost(false);
+    useUiStore.getState().showToast('3D view restored. Press Resume to continue.', 'good');
   }, []);
 
   /* ----------------------------- Finish ----------------------------- */
@@ -186,8 +253,10 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const code = e.code;
-      if (code === 'Escape' || code === 'KeyP') {
+      const key = e.key;
+      if (code === 'Escape' || key === 'Escape' || code === 'KeyP' || key === 'p' || key === 'P') {
         e.preventDefault();
+        e.stopPropagation();
         if (!e.repeat) togglePause();
         return;
       }
@@ -203,7 +272,7 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
       if (!gameKeys.includes(code)) return;
       if (code === 'Space' || code.startsWith('Arrow')) e.preventDefault();
       if (e.repeat) return;
-      if (summaryRef.current || pausedRef.current) return;
+      if (summaryRef.current || pausedRef.current || glLostRef.current) return;
 
       switch (code) {
         case 'ArrowLeft':
@@ -261,32 +330,31 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
       }
     };
 
-    const releaseAll = () => {
-      engine.input.left = false;
-      engine.input.right = false;
-      engine.input.surge = false;
-      engine.input.tuck = false;
-      engine.input.steer = 0;
+    const onBlur = () => {
+      releaseInput();
+      if (!summaryRef.current) setPaused(true);
     };
 
     const onVisibility = () => {
       if (document.hidden && !summaryRef.current) {
-        releaseAll();
+        releaseInput();
         setPaused(true);
       }
     };
 
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('keyup', onKeyUp);
-    window.addEventListener('blur', releaseAll);
+    // Capture phase so the pause key works before any HUD element can
+    // swallow it.
+    window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('keyup', onKeyUp, true);
+    window.addEventListener('blur', onBlur);
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('keyup', onKeyUp);
-      window.removeEventListener('blur', releaseAll);
+      window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('keyup', onKeyUp, true);
+      window.removeEventListener('blur', onBlur);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [engine, setup.mode, togglePause, toggleCamera, cycleGhosts]);
+  }, [engine, setup.mode, togglePause, toggleCamera, cycleGhosts, releaseInput]);
 
   /* ----------------------------- Touch input ----------------------------- */
 
@@ -304,11 +372,11 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
     [engine],
   );
   const handleTouchKick = useCallback(() => {
-    if (pausedRef.current || summaryRef.current) return;
+    if (pausedRef.current || summaryRef.current || glLostRef.current) return;
     engine.pressKick();
   }, [engine]);
   const handleTouchJump = useCallback(() => {
-    if (pausedRef.current || summaryRef.current) return;
+    if (pausedRef.current || summaryRef.current || glLostRef.current) return;
     engine.pressJump();
   }, [engine]);
 
@@ -317,33 +385,40 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
   return (
     <div className="fixed inset-0 z-0 overflow-hidden bg-ink-950">
       <div className="absolute inset-0">
-        <Canvas
-          shadows
-          dpr={[1, 1.75]}
-          gl={{ antialias: true, powerPreference: 'high-performance' }}
-          camera={{ fov: 60, near: 0.1, far: 900, position: [0, 8, 30] }}
-          onCreated={({ gl }) => {
-            gl.toneMappingExposure = 1.05;
-          }}
-        >
-          <RaceWorld
-            engine={engine}
-            setup={setup}
-            playerLook={playerLook}
-            celebration={celebration}
-            settings={settings}
-            pausedRef={pausedRef}
-            camModeRef={camModeRef}
-            onFinish={handleFinish}
-          />
-        </Canvas>
+        <GLBoundary resetKey={glKey} onError={() => handleGlLost()}>
+          <Canvas
+            key={glKey}
+            shadows
+            dpr={[1, 1.75]}
+            gl={{ antialias: true, powerPreference: 'high-performance' }}
+            camera={{ fov: 60, near: 0.1, far: 900, position: [0, 8, 30] }}
+            onCreated={({ gl }) => {
+              gl.toneMappingExposure = 1.05;
+              glRef.current = gl;
+              unwatchGlRef.current?.();
+              unwatchGlRef.current = watchGLContext(gl, {
+                onLost: handleGlLost,
+                onRestored: handleGlRestored,
+              });
+            }}
+          >
+            <RaceWorld
+              engine={engine}
+              setup={setup}
+              playerLook={playerLook}
+              celebration={celebration}
+              settings={settings}
+              pausedRef={pausedRef}
+              camModeRef={camModeRef}
+              onFinish={handleFinish}
+            />
+          </Canvas>
+        </GLBoundary>
       </div>
 
-      {!summary && (
-        <RaceHUD setup={setup} ghostLabel={ghostLabel} onPause={togglePause} onToggleCamera={toggleCamera} onCycleGhosts={cycleGhosts} />
-      )}
+      {!summary && <RaceHUD setup={setup} ghostLabel={ghostLabel} />}
 
-      {touchControls && !summary && !paused && (
+      {touchControls && !summary && !paused && !glLost && (
         <MobileControls
           mode={setup.mode}
           resetToken={controlsResetToken}
@@ -354,10 +429,66 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
         />
       )}
 
+      {/* Top-right controls on their own layer above HUD and touch controls,
+          so the Pause button is always clickable. */}
+      {!summary && !paused && (
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-40 flex items-start justify-end gap-1.5 p-3 sm:gap-2 sm:p-5">
+          <button
+            type="button"
+            onClick={togglePause}
+            className="pointer-events-auto grid h-10 w-10 place-items-center border border-white/20 bg-ink-850/95 clip-btn hover:bg-white/10 sm:h-11 sm:w-11"
+            aria-label="Pause race"
+            title="Pause (Esc)"
+            data-testid="race-pause-button"
+          >
+            <Icon name="pause" className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={toggleCamera}
+            className="pointer-events-auto grid h-10 w-10 place-items-center border border-white/20 bg-ink-850/95 clip-btn hover:bg-white/10 sm:h-11 sm:w-11"
+            aria-label="Toggle camera"
+            title={`Camera: ${camMode === 'THIRD_PERSON' ? 'Chase' : 'First person'} (C)`}
+          >
+            <span className="relative grid place-items-center">
+              <Icon name="camera" className="h-4 w-4" />
+              <span className="absolute -bottom-2 text-[7px] font-black tracking-wider">
+                {camMode === 'THIRD_PERSON' ? '3P' : '1P'}
+              </span>
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={cycleGhosts}
+            className="pointer-events-auto grid h-10 w-10 place-items-center border border-white/20 bg-ink-850/95 clip-btn hover:bg-white/10 sm:h-11 sm:w-11"
+            aria-label="Cycle ghosts"
+            title={`Ghosts: ${ghostLabel} (G)`}
+          >
+            <span className="relative grid place-items-center">
+              <Icon name="ghost" className="h-4 w-4" />
+              <span className="absolute -bottom-2 text-[7px] font-black tracking-wider">
+                {ghostLabel === 'OFF' ? 'OFF' : ghostLabel === 'ALL' ? 'ALL' : ghostLabel.toUpperCase()}
+              </span>
+            </span>
+          </button>
+        </div>
+      )}
+
       {/* Pause overlay */}
-      {paused && !summary && (
-        <div className="absolute inset-0 z-30 grid place-items-center bg-ink-950/70 px-4 backdrop-blur-sm">
-          <div className="panel glass w-full max-w-sm p-6 text-center animate-pop-in">
+      {paused && !summary && !glLost && (
+        <div
+          className="absolute inset-0 z-50 grid place-items-center bg-ink-950/75 px-4 backdrop-blur-sm"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) togglePause();
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Race paused"
+            className="panel glass w-full max-w-sm p-6 text-center animate-pop-in"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="label text-cyan mb-1">Race Paused</div>
             <h2 className="h-display text-4xl">{setup.event.name}</h2>
             <p className="mt-1 mb-4 text-sm text-chalk/65">
@@ -377,9 +508,24 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
                 <Icon name="exit" className="h-4 w-4" /> Quit to Hub
               </button>
             </div>
-            <p className="mt-3 text-[11px] text-chalk/60">Quitting ends this race with no XP, money or results.</p>
+            <p className="mt-3 text-[11px] font-bold uppercase tracking-wider text-chalk/70">
+              Press Esc or P to resume
+            </p>
+            <p className="mt-1 text-[11px] text-chalk/55">Quitting ends this race with no XP, money or results.</p>
           </div>
         </div>
+      )}
+
+      {/* WebGL context lost: explain and offer to rebuild the 3D view */}
+      {glLost && !summary && (
+        <GLFallback
+          mode="fixed"
+          zClass="z-[60]"
+          title="3D view interrupted"
+          message="The browser lost the graphics connection (WebGL context lost). Your race is paused and your progress is safe. Restore the 3D view to continue."
+          onRestore={restoreGL}
+          onQuit={quitToHub}
+        />
       )}
 
       {/* Post-race summary */}

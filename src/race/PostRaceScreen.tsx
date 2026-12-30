@@ -4,6 +4,11 @@ import { RANKS } from '../data/ranks';
 import { formatGap, formatMoney, formatTime, ordinal } from '../utils/format';
 import { Flag } from '../ui/Flag';
 import { Icon, type IconName } from '../ui/Icon';
+import { useGameStore } from '../store/useGameStore';
+import { useUiStore } from '../store/useUiStore';
+import { useSettingsStore } from '../store/useSettingsStore';
+import { buildRematchMeet, canEnterMeet } from '../simulation/calendarEngine';
+import { buildRaceSetup } from '../simulation/raceSetup';
 
 interface PostRaceScreenProps {
   setup: RaceSetup;
@@ -144,7 +149,108 @@ function Podium({ results, placement }: { results: RaceResultRow[]; placement: n
   );
 }
 
+/** Clear before/after strip: XP, cash, energy, strain and rating. */
+function WhatChanged({ summary, setup }: { summary: RaceRewardSummary; setup: RaceSetup }) {
+  const ch = summary.changes;
+  const achievements = summary.achievements ?? [];
+  if (!ch) return null;
+  const energyDelta = ch.energyAfter - ch.energyBefore;
+  const strainDelta = ch.strainAfter - ch.strainBefore;
+  const tiles: { key: string; label: string; value: string; sub: string; tone: string; icon: IconName }[] = [
+    {
+      key: 'xp',
+      label: 'XP',
+      value: `+${ch.xp} XP`,
+      sub: 'Earned this race',
+      tone: 'text-cyan',
+      icon: 'sparkle',
+    },
+    {
+      key: 'cash',
+      label: 'Cash',
+      value: `${ch.money >= 0 ? '+' : '−'}${formatMoney(Math.abs(ch.money))}`,
+      sub: ch.money >= 0 ? 'Prize, bonuses & payouts' : 'Travel & entry costs',
+      tone: ch.money >= 0 ? 'text-lime' : 'text-berry',
+      icon: 'briefcase',
+    },
+    {
+      key: 'energy',
+      label: 'Energy',
+      value: `${ch.energyAfter}`,
+      sub: `${ch.energyBefore} → ${ch.energyAfter} (${energyDelta >= 0 ? '+' : '−'}${Math.abs(energyDelta)})`,
+      tone: energyDelta < 0 ? 'text-gold' : 'text-lime',
+      icon: 'heart',
+    },
+    {
+      key: 'strain',
+      label: 'Strain',
+      value: `${ch.strainAfter}`,
+      sub: `${ch.strainBefore} → ${ch.strainAfter} (${strainDelta >= 0 ? '+' : '−'}${Math.abs(strainDelta)})`,
+      tone: strainDelta > 0 ? 'text-flame-400' : 'text-lime',
+      icon: 'shield',
+    },
+    {
+      key: 'rating',
+      label: 'Rating',
+      value: `+${ch.ratingEarned}`,
+      sub: `${ch.ratingBefore} → ${ch.ratingAfter}${ch.promoted ? ' · PROMOTED' : ''}`,
+      tone: 'text-gold',
+      icon: 'trend',
+    },
+  ];
+  return (
+    <div className="panel glass mb-4 lg:mb-5 p-4 sm:p-5 animate-rise-in" data-testid="race-what-changed">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="h-display text-2xl flex items-center gap-2">
+          <Icon name="trend" className="h-5 w-5 text-lime" /> What Changed
+        </h2>
+        <span className="label">{setup.meet.name}</span>
+      </div>
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+        {tiles.map((t) => (
+          <div key={t.key} className="border border-white/10 bg-white/[0.035] p-3 clip-corner">
+            <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-chalk/55">
+              <Icon name={t.icon} className={`h-3.5 w-3.5 ${t.tone}`} /> {t.label}
+            </div>
+            <div className={`mt-1 font-display text-2xl font-black leading-none num ${t.tone}`}>{t.value}</div>
+            <div className="mt-1 text-[11px] font-bold leading-snug text-chalk/60">{t.sub}</div>
+          </div>
+        ))}
+      </div>
+      {achievements.length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-3">
+          <span className="label text-gold mr-1">Achievements unlocked</span>
+          {achievements.map((a) => (
+            <span key={a.id} className="chip bg-gold/20 text-gold">
+              <Icon name="trophy" className="h-3.5 w-3.5" /> {a.name} · +{a.xp} XP{a.money > 0 ? ` · +${formatMoney(a.money)}` : ''}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, onOlympicFinal }: PostRaceScreenProps) {
+  const career = useGameStore((s) => s.career);
+  const rivalStory = summary.rivalStory ?? null;
+  const rivalPayoff = summary.rivalPayoff ?? null;
+  const rematchInfo = useMemo(() => {
+    if (!career || !rivalStory) return null;
+    const meet = buildRematchMeet(career, rivalStory.rivalId, { venueId: setup.venue.id, eventId: setup.event.id });
+    if (!meet) return null;
+    const check = canEnterMeet(career, meet);
+    return { meet, ok: check.ok, reason: check.ok ? null : check.reason };
+  }, [career, rivalStory, setup.venue.id, setup.event.id]);
+
+  const startRematch = () => {
+    const fresh = useGameStore.getState().career;
+    if (!fresh || !rematchInfo?.ok) return;
+    const meet = buildRematchMeet(fresh, rivalStory!.rivalId, { venueId: setup.venue.id, eventId: setup.event.id });
+    if (!meet || !canEnterMeet(fresh, meet).ok) return;
+    const nextSetup = buildRaceSetup(fresh, meet, useSettingsStore.getState());
+    useUiStore.getState().startRace(nextSetup);
+  };
   const winnerTime = summary.results[0]?.time ?? summary.time;
   const promotedRank = summary.promotedTo ? RANKS[summary.promotedTo] : null;
   const placeColor =
@@ -213,6 +319,8 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
 
         <Podium results={summary.results} placement={summary.placement} />
 
+        <WhatChanged summary={summary} setup={setup} />
+
         <div className="grid gap-4 lg:grid-cols-[1.12fr_1fr] lg:gap-5">
           {/* Left column: results */}
           <div className="flex flex-col gap-4">
@@ -268,6 +376,51 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
               <div className="panel glass p-4 sm:p-5 border-l-4 border-l-cyan">
                 <div className="label text-cyan mb-1.5">The Story</div>
                 <p className="text-base sm:text-lg font-semibold italic leading-snug text-chalk/90">“{summary.fightLine}”</p>
+              </div>
+            )}
+
+            {rivalPayoff && (
+              <div className="panel bg-gradient-to-r from-gold/25 via-gold/10 to-transparent border-gold/50 p-4 sm:p-5 animate-pop-in" data-testid="rival-payoff">
+                <div className="label text-gold flex items-center gap-1.5">
+                  <Icon name="trophy" className="h-4 w-4" /> Rivalry Payoff
+                </div>
+                <div className="h-display text-2xl sm:text-3xl text-gold mt-0.5">{rivalPayoff.title}</div>
+                <p className="text-sm text-chalk/85 mt-1 italic leading-snug">“{rivalPayoff.text}”</p>
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  <span className="chip bg-lime/20 text-lime">+{formatMoney(rivalPayoff.money)}</span>
+                  <span className="chip bg-cyan/20 text-cyan">+{rivalPayoff.xp} XP</span>
+                </div>
+              </div>
+            )}
+
+            {rivalStory && (
+              <div
+                className={`panel glass p-4 sm:p-5 border-l-4 ${rivalStory.payoffPaid ? 'border-l-gold' : 'border-l-berry'}`}
+                data-testid="rival-story"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                  <div className="label text-berry">Rival Story · {rivalStory.chapter}</div>
+                  <span className="chip bg-white/10 text-chalk/80 num">
+                    Series {rivalStory.wins}–{rivalStory.losses}
+                  </span>
+                </div>
+                <p className="text-base sm:text-lg font-semibold italic leading-snug text-chalk/90">“{rivalStory.talk}”</p>
+                <p className="mt-1 text-xs text-chalk/60">
+                  — {rivalStory.rivalName}, after the {rivalStory.rematch ? 'rematch' : 'race'}
+                </p>
+                <div className="mt-3">
+                  <div className="mb-1 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-chalk/60">
+                    <span>Heat</span>
+                    <span className="num">
+                      {rivalStory.heat}/100{' '}
+                      {rivalStory.heat > rivalStory.heatBefore ? `(+${rivalStory.heat - rivalStory.heatBefore})` : ''}
+                    </span>
+                  </div>
+                  <div className="h-2.5 w-full overflow-hidden rounded-full border border-white/10 bg-ink-950">
+                    <div className="h-full rounded-full bg-gradient-to-r from-flame-400 to-gold" style={{ width: `${rivalStory.heat}%` }} />
+                  </div>
+                  <p className="mt-1.5 text-xs text-chalk/65">{rivalStory.chapterBlurb}</p>
+                </div>
               </div>
             )}
           </div>
@@ -368,14 +521,46 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
               </div>
             )}
 
-            <div className="flex flex-col gap-2.5 pt-1 sm:flex-row">
+            {rematchInfo && (
+              <div className="panel glass border-l-4 border-l-berry p-4" data-testid="rematch-panel">
+                <div className="label text-berry mb-1">Rematch</div>
+                {rematchInfo.ok ? (
+                  <>
+                    <p className="text-sm text-chalk/80 leading-snug">
+                      {rivalStory?.rivalName} wants another go. A rematch is free to enter and does not use up your weekly race.
+                      {rivalStory?.payoffPaid
+                        ? ' The feud is settled, but pride is still on the line.'
+                        : ' Beat them in a rematch to settle the feud and claim the payoff.'}
+                    </p>
+                    <button type="button" className="btn-lime mt-3 w-full !py-3 !text-sm" onClick={startRematch} data-testid="rematch-button">
+                      <Icon name="target" className="h-4 w-4" /> Rematch {rivalStory?.rivalName}
+                    </button>
+                  </>
+                ) : (
+                  <p className="text-sm text-chalk/70 leading-snug">{rematchInfo.reason}</p>
+                )}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-2">
               {olympicFinalAvailable && (
-                <button type="button" className="btn-lime flex-1 !py-4 !text-base" onClick={onOlympicFinal}>
+                <button type="button" className="btn-lime !py-4 !text-base sm:col-span-2" onClick={onOlympicFinal}>
                   Run Olympic Final <Icon name="chevronRight" className="h-4 w-4" />
                 </button>
               )}
-              <button type="button" className="btn-primary flex-1 !py-4 !text-base" onClick={onBack}>
+              <button type="button" className="btn-primary !py-4 !text-base" onClick={onBack}>
                 Back to Hub
+              </button>
+              <button
+                type="button"
+                className="btn-ghost !py-4 !text-base"
+                onClick={() => {
+                  const ui = useUiStore.getState();
+                  ui.clearRace();
+                  ui.navigate('stats');
+                }}
+              >
+                <Icon name="trend" className="h-4 w-4" /> Career Stats
               </button>
             </div>
           </div>

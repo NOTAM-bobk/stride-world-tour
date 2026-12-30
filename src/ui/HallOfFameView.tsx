@@ -173,9 +173,16 @@ export function HallOfFameView() {
     <div className="min-h-screen bg-ink-950">
       <GameHeader active="hall" />
       <div className="mx-auto max-w-5xl px-3 py-5 sm:px-5 sm:py-7">
-        <div className="mb-5">
-          <div className="font-pixel text-sm font-bold uppercase tracking-wide text-gold">Legacy</div>
-          <h1 className="h-display text-4xl sm:text-5xl">Hall of Fame &amp; Trophy Room</h1>
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div className="font-pixel text-sm font-bold uppercase tracking-wide text-gold">Legacy</div>
+            <h1 className="h-display text-4xl sm:text-5xl">Hall of Fame &amp; Trophy Room</h1>
+          </div>
+          {career && (
+            <button type="button" className="btn-ghost !px-3.5 !py-2 !text-xs" onClick={() => navigate('stats')}>
+              <Icon name="trend" className="h-4 w-4" /> Career Stats
+            </button>
+          )}
         </div>
 
         {/* Live career case */}
@@ -417,22 +424,20 @@ export function HallOfFameView() {
           </div>
 
           {trophyRoom.length === 0 ? (
-            <div className="grid gap-4 md:grid-cols-2">
-              {[0, 1].map((i) => (
-                <div
-                  key={i}
-                  className="flex min-h-[220px] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-ink-600 bg-ink-900/40 p-6 text-center"
-                >
-                  <span className="grid h-14 w-14 place-items-center rounded-full border border-white/15 bg-ink-900 text-chalk/30">
-                    <Icon name="trophy" className="h-7 w-7" />
-                  </span>
-                  <div className="h-display mt-3 text-2xl text-chalk/60">Plaque Waiting</div>
-                  <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-chalk/60">
-                    Score <span className="font-bold text-gold/70">{HOF_THRESHOLD}+</span> Hall of Fame points and retire to hang your plaque here.
-                    Olympic golds, world titles, records and rivalries all count.
-                  </p>
-                </div>
-              ))}
+            <div className="flex min-h-[220px] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-ink-600 bg-ink-900/40 p-6 text-center">
+              <span className="grid h-14 w-14 place-items-center rounded-full border border-white/15 bg-ink-900 text-chalk/30">
+                <Icon name="trophy" className="h-7 w-7" />
+              </span>
+              <div className="h-display mt-3 text-2xl text-chalk/60">Plaque Waiting</div>
+              <p className="mt-1.5 max-w-md text-xs leading-relaxed text-chalk/60">
+                Score <span className="font-bold text-gold/70">{HOF_THRESHOLD}+</span> Hall of Fame points and retire to hang your plaque here.
+                Olympic golds, world titles, records and rivalries all count. Only retired careers hang here — your live
+                career's numbers stay in{' '}
+                <button type="button" className="font-bold text-cyan underline decoration-dotted" onClick={() => navigate('stats')}>
+                  Career Stats
+                </button>
+                .
+              </p>
             </div>
           ) : (
             <div className="grid gap-4 lg:grid-cols-2">

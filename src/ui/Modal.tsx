@@ -1,4 +1,5 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
 
 interface ModalShellProps {
@@ -10,25 +11,86 @@ interface ModalShellProps {
   headerAccent?: string;
 }
 
+/**
+ * Shared modal dialog. It renders through a portal on <body> so it always
+ * sits above every screen (Hall, Hub, race HUD), locks page scrolling while
+ * open, closes on Escape / backdrop / the X button, and returns focus to the
+ * control that opened it.
+ */
 export function ModalShell({ eyebrow, title, onClose, children, wide = false, headerAccent }: ModalShellProps) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
-  return (
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    const prevOverscroll = document.body.style.overscrollBehavior;
+    document.body.style.overflow = 'hidden';
+    document.body.style.overscrollBehavior = 'contain';
+
+    // Focus the dialog so keyboard users land inside the modal.
+    const focusTimer = window.setTimeout(() => {
+      if (!dialogRef.current) return;
+      const first = dialogRef.current.querySelector<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])',
+      );
+      (first ?? dialogRef.current).focus({ preventScroll: true });
+    }, 20);
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' || e.code === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        onCloseRef.current();
+        return;
+      }
+      if (e.key === 'Tab' && dialogRef.current) {
+        // Keep tab focus inside the dialog.
+        const items = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])',
+          ),
+        ).filter((el) => el.offsetParent !== null || el === document.activeElement);
+        if (items.length === 0) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    // Capture phase: close the top modal before any screen-level key handler.
+    window.addEventListener('keydown', onKey, true);
+
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener('keydown', onKey, true);
+      document.body.style.overflow = prevOverflow;
+      document.body.style.overscrollBehavior = prevOverscroll;
+      if (previous && typeof previous.focus === 'function' && document.contains(previous)) {
+        previous.focus({ preventScroll: true });
+      }
+    };
+  }, []);
+
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink-950/85 p-0 sm:p-4"
+      className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto overscroll-contain bg-ink-950/85 p-0 sm:p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
       role="presentation"
+      data-modal-root="true"
     >
       <div
-        className={`panel relative my-auto w-full animate-rise-in ${wide ? 'max-w-4xl' : 'max-w-2xl'}`}
+        ref={dialogRef}
+        tabIndex={-1}
+        className={`panel relative my-auto w-full animate-rise-in outline-none ${wide ? 'max-w-4xl' : 'max-w-2xl'}`}
         role="dialog"
         aria-modal="true"
         aria-label={title}
@@ -46,14 +108,16 @@ export function ModalShell({ eyebrow, title, onClose, children, wide = false, he
             type="button"
             onClick={onClose}
             className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border-2 border-ink-600 bg-ink-800 hover:bg-ink-700"
-            aria-label="Close"
+            aria-label="Close dialog"
+            data-testid="modal-close"
           >
             <Icon name="x" className="h-4 w-4" />
           </button>
         </div>
         <div className="p-4 sm:p-6">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

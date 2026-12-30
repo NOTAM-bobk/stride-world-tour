@@ -5,6 +5,7 @@ import type { GearLoadout, RunnerProfile } from '../types';
 import { RunnerModel, lookForProfile, type RunnerAnim, type RunnerLook } from '../scenes/RunnerModel';
 import { Flag } from './Flag';
 import { Icon } from './Icon';
+import { GLBoundary, GLFallback, useGLGuard } from './webgl';
 
 interface ViewState {
   yaw: number;
@@ -136,6 +137,7 @@ export function AthleteViewer({ profile, gear }: AthleteViewerProps) {
   });
   const view = useRef<ViewState>({ yaw: -0.45, vel: 0, dragging: false, auto: true, celebrateT: -1 });
   const drag = useRef<{ id: number; x: number } | null>(null);
+  const guard = useGLGuard();
 
   useEffect(() => {
     // Restart the slow turn when the athlete changes.
@@ -182,15 +184,28 @@ export function AthleteViewer({ profile, gear }: AthleteViewerProps) {
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
     >
-      <Canvas
-        shadows
-        dpr={[1, 1.8]}
-        gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
-        camera={{ fov: 30, position: [0, 1.32, 4.6], near: 0.1, far: 40 }}
-        className="!absolute inset-0"
-      >
-        <AthleteStage profile={profile} look={look} animRef={animRef} view={view} />
-      </Canvas>
+      <GLBoundary resetKey={guard.key} onError={guard.onError}>
+        <Canvas
+          key={guard.key}
+          shadows
+          dpr={[1, 1.8]}
+          gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+          camera={{ fov: 30, position: [0, 1.32, 4.6], near: 0.1, far: 40 }}
+          className="!absolute inset-0"
+          onCreated={guard.onCreated}
+        >
+          <AthleteStage profile={profile} look={look} animRef={animRef} view={view} />
+        </Canvas>
+      </GLBoundary>
+      {guard.lost && (
+        <GLFallback
+          compact
+          zClass="z-20"
+          title="3D athlete interrupted"
+          message="The browser lost the graphics connection (WebGL context lost). Restore the 3D athlete to keep spinning."
+          onRestore={guard.restore}
+        />
+      )}
 
       <div className="pointer-events-none absolute left-3.5 top-3 flex items-start gap-2.5">
         <div>

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import type { ActionGroup, ActionId, WeeklyActionDef } from '../types';
 import { RANKS, RANK_ORDER } from '../data/ranks';
 import { EVENTS } from '../data/events';
@@ -6,6 +6,8 @@ import { WEEKLY_ACTIONS, COACH_MAP } from '../data/coaches';
 import { SPONSOR_MAP } from '../data/sponsors';
 import { LIFE_ACTIVITIES, normalizeLife } from '../data/life';
 import { momentumMilestoneMoney, momentumPercent, nextMomentumMilestone, weeklyMissionsFor } from '../data/missions';
+import { dailyGoalsView, dailyStreakInfo } from '../data/daily';
+import { rivalChapter } from '../data/rivalry';
 import { useGameStore } from '../store/useGameStore';
 import { useUiStore } from '../store/useUiStore';
 import { audioEngine } from '../audio/AudioEngine';
@@ -91,6 +93,7 @@ export function CareerHub() {
   const advanceWeek = useGameStore((s) => s.advanceWeek);
   const doAction = useGameStore((s) => s.doAction);
   const claimMission = useGameStore((s) => s.claimMission);
+  const claimDaily = useGameStore((s) => s.claimDaily);
   const navigate = useUiStore((s) => s.navigate);
   const openModal = useUiStore((s) => s.openModal);
   const toast = useUiStore((s) => s.showToast);
@@ -99,6 +102,40 @@ export function CareerHub() {
   const meets = useMemo(() => (career ? generateWeekMeets(career) : []), [career]);
   const defaultRace = useMemo(() => (career ? defaultMeetFor(career) : null), [career]);
   const missions = useMemo(() => (career ? weeklyMissionsFor(career) : []), [career]);
+
+  // Daily goals roll over at local midnight; refresh on mount, on window focus
+  // and once a minute while the hub stays open. Also sync achievements for
+  // older saves that predate them.
+  useEffect(() => {
+    const refresh = () => {
+      const res = useGameStore.getState().refreshDaily();
+      if (res.unlocked.length > 0) {
+        useUiStore.getState().showToast(`Achievement unlocked: ${res.unlocked.map((a) => a.name).join(', ')}`, 'gold');
+      }
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 60000);
+    const onFocus = () => refresh();
+    const onVis = () => {
+      if (!document.hidden) refresh();
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, []);
+
+  // First-week tutorial for brand new careers: open once on the hub.
+  useEffect(() => {
+    if (!career || career.retired) return;
+    if (career.year !== 1 || career.week !== 1 || (career.careerRaces ?? 0) > 0) return;
+    if (career.tutorial && !career.tutorial.done && !useUiStore.getState().modal) {
+      openModal('tutorial');
+    }
+  }, [career, openModal]);
 
   if (!career) return null;
 
@@ -129,6 +166,8 @@ export function CareerHub() {
   const nextStreakMoney = nextStreak ? momentumMilestoneMoney(nextStreak.weeks, rank.index) : 0;
   const claimedGoals = missions.filter((m) => m.claimed).length;
   const readyGoals = missions.filter((m) => m.done && !m.claimed).length;
+  const dailyGoals = dailyGoalsView(career);
+  const dailyInfo = dailyStreakInfo(career);
   const checksLeft = promo.checks.filter((c) => !c.done).length;
   const missingCheck = promo.checks.find((c) => !c.done) ?? null;
 
@@ -168,7 +207,22 @@ export function CareerHub() {
       return;
     }
     audioEngine.playUI('xp');
-    toast(res.messages.join(' · ') || 'Done', res.messages.some((m) => m.toLowerCase().includes('overtraining')) ? 'warn' : 'good');
+    if (res.report) {
+      useUiStore.getState().showSessionReport(res.report);
+    } else {
+      toast(res.messages.join(' · ') || 'Done', res.messages.some((m) => m.toLowerCase().includes('overtraining')) ? 'warn' : 'good');
+    }
+  };
+
+  const handleDailyClaim = (goalId: string) => {
+    const res = claimDaily(goalId);
+    if (res.error) {
+      toast(res.error, 'warn');
+      audioEngine.playUI('warning');
+      return;
+    }
+    audioEngine.playUI('fanfare');
+    toast(res.messages.join(' · ') || 'Daily reward claimed', 'gold');
   };
 
   const handleClaim = (id: string) => {
@@ -496,6 +550,91 @@ export function CareerHub() {
               </p>
             </section>
 
+            {/* Daily goals + streak */}
+            <section className="panel p-4 sm:p-5" data-testid="daily-goals">
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <div className="font-pixel text-xs font-bold uppercase tracking-wide text-cyan">Today · resets at midnight</div>
+                  <h2 className="h-display text-3xl sm:text-4xl">Daily Goals</h2>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1 rounded-md border-2 border-gold/40 bg-gold/10 px-2.5 py-1 font-display text-lg leading-none text-gold">
+                    <Icon name="zap" className="h-4 w-4" /> {dailyInfo.streak}-day streak
+                  </span>
+                  <span className="text-xs font-bold text-chalk/60">
+                    Best {dailyInfo.best}
+                    {dailyInfo.next
+                      ? ` · ${dailyInfo.next.days}-day reward: ${formatMoney(dailyInfo.next.money)} + ${dailyInfo.next.xp} XP`
+                      : ' · all milestones reached'}
+                  </span>
+                </div>
+              </div>
+              <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                {dailyGoals.map((g) => (
+                  <div
+                    key={g.id}
+                    className={`flex flex-col rounded-xl border-2 p-3 ${
+                      g.claimed
+                        ? 'border-ink-800 bg-ink-900/50 opacity-70'
+                        : g.done
+                          ? 'border-gold/70 bg-gold/[0.08]'
+                          : 'border-ink-700 bg-ink-900'
+                    }`}
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <span
+                        className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border-2"
+                        style={{ background: `${g.color}1F`, borderColor: `${g.color}66`, color: g.color }}
+                      >
+                        <Icon name={g.icon as IconName} className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="font-display text-xl leading-none tracking-wide">{g.name}</div>
+                        <p className="mt-1 text-xs leading-snug text-chalk/60">{g.blurb}</p>
+                      </div>
+                      <span className="shrink-0 text-right text-xs font-bold num text-chalk/70">
+                        {g.progress}/{g.target}
+                      </span>
+                    </div>
+                    <div className="meter mt-2 h-2">
+                      <span
+                        style={{
+                          width: `${Math.min(100, (g.progress / Math.max(1, g.target)) * 100)}%`,
+                          background: g.done ? '#C6F135' : g.color,
+                        }}
+                      />
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap gap-1 text-[11px] font-bold">
+                        <span className="chip bg-cyan/15 text-cyan">+{g.xp} XP</span>
+                        <span className="chip bg-gold/20 text-gold">+{formatMoney(g.money)}</span>
+                      </div>
+                      {g.claimed ? (
+                        <span className="inline-flex items-center gap-1 rounded-lg border-2 border-turf/40 bg-turf/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-lime">
+                          <Icon name="check" className="h-3.5 w-3.5" /> Claimed
+                        </span>
+                      ) : g.done ? (
+                        <button
+                          type="button"
+                          className="btn-lime !px-3.5 !py-1.5 !text-xs"
+                          onClick={() => handleDailyClaim(g.id)}
+                          data-testid={`claim-daily-${g.id}`}
+                        >
+                          <Icon name="gift" className="h-3.5 w-3.5" /> Claim
+                        </button>
+                      ) : (
+                        <span className="text-[11px] font-bold uppercase tracking-wide text-chalk/50">In progress</span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-chalk/55">
+                Daily goals use your real calendar day, not the career week. Claim both in one day to build the streak. Milestones
+                pay bonus cash and XP at 3, 7, 14 and 30 days.
+              </p>
+            </section>
+
             {/* Weekly training */}
             <section className="panel p-4 sm:p-5">
               <div className="flex flex-wrap items-end justify-between gap-2">
@@ -607,9 +746,14 @@ export function CareerHub() {
             <section className="panel p-4 sm:p-5">
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <h2 className="h-display text-3xl sm:text-4xl">Recent Races</h2>
-                <span className="text-xs font-bold uppercase tracking-wide text-chalk/60">
-                  {career.careerRaces} career races · {career.careerWins} wins
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-bold uppercase tracking-wide text-chalk/60">
+                    {career.careerRaces} career races · {career.careerWins} wins
+                  </span>
+                  <button type="button" className="btn-ghost !px-3 !py-1.5 !text-[11px]" onClick={() => navigate('stats')} data-testid="hub-stats-link">
+                    <Icon name="trend" className="h-3.5 w-3.5" /> Career Stats
+                  </button>
+                </div>
               </div>
               {career.history.length === 0 ? (
                 <div className="mt-3 rounded-xl border-2 border-dashed border-ink-600 p-5 text-center text-sm text-chalk/65">
@@ -873,6 +1017,18 @@ export function CareerHub() {
                   ) : (
                     <p className="mt-0.5 text-sm text-chalk/55">No rival yet. Keep racing and one will emerge.</p>
                   )}
+                  {rival && (
+                    <>
+                      {rival.talk && <p className="mt-2 text-xs italic leading-snug text-chalk/75">“{rival.talk}”</p>}
+                      <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] font-bold text-chalk/60">
+                        <span>{rivalChapter(rival.heat ?? 0, !!rival.payoffClaimed).title}</span>
+                        <span className="num">Heat {rival.heat ?? 0}/100</span>
+                      </div>
+                    </>
+                  )}
+                </div>
+                <div className="mt-3 border-t-2 border-ink-800 pt-3 text-xs text-chalk/60">
+                  Team Room: {Math.max(0, 2 - (career.weekly.teamDone?.length ?? 0))} free task(s) left this week.
                 </div>
               </div>
             </section>

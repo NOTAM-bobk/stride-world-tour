@@ -8,6 +8,7 @@ import { defaultProfile } from '../simulation/progress';
 import { RunnerModel, lookForProfile, type RunnerAnim } from '../scenes/RunnerModel';
 import { Flag } from './Flag';
 import { Icon } from './Icon';
+import { GLBoundary, GLFallback, useGLGuard } from './webgl';
 import { audioEngine } from '../audio/AudioEngine';
 
 function HeroRunner() {
@@ -78,6 +79,7 @@ export function TitleScreen() {
   const navigate = useUiStore((s) => s.navigate);
   const openModal = useUiStore((s) => s.openModal);
   const toast = useUiStore((s) => s.showToast);
+  const titleGl = useGLGuard();
 
   const hasActive = !!career && !career.retired;
   const hasCareer = !!career;
@@ -194,13 +196,26 @@ export function TitleScreen() {
           {/* 3D runner */}
           <section className="relative h-[300px] sm:h-[420px] lg:h-[540px]">
             <div className="absolute inset-0">
-              <Canvas
-                dpr={[1, 1.8]}
-                gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
-                camera={{ fov: 30, position: [0.65, 1.55, 7.06], near: 0.1, far: 60 }}
-              >
-                <HeroRunner />
-              </Canvas>
+              <GLBoundary resetKey={titleGl.key} onError={titleGl.onError}>
+                <Canvas
+                  key={titleGl.key}
+                  dpr={[1, 1.8]}
+                  gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+                  camera={{ fov: 30, position: [0.65, 1.55, 7.06], near: 0.1, far: 60 }}
+                  onCreated={titleGl.onCreated}
+                >
+                  <HeroRunner />
+                </Canvas>
+              </GLBoundary>
+              {titleGl.lost && (
+                <GLFallback
+                  compact
+                  zClass="z-20"
+                  title="3D runner interrupted"
+                  message="The browser lost the graphics connection (WebGL context lost). Restore the 3D view to see the runner again."
+                  onRestore={titleGl.restore}
+                />
+              )}
             </div>
           </section>
         </main>
