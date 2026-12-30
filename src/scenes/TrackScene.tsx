@@ -8,6 +8,7 @@ import { ChevronTrail } from './ChevronTrail';
 import { FinishArch } from './FinishArch';
 import { makeScoreboardTexture } from './sceneTextures';
 import { mulberry32 } from '../utils/hash';
+import { makeSpectator } from './runnerGeometries';
 
 /* ----------------------------- Crowd ----------------------------- */
 
@@ -24,6 +25,9 @@ interface CrowdProps {
 
 function CrowdInstances({ layout, baseLat, tiers, tierDepth, rise, firstY, count, indoor }: CrowdProps) {
   const mesh = useRef<THREE.InstancedMesh>(null);
+  // High-poly spectator silhouette (torso, shoulders and head merged), shared by all seats.
+  const spectatorGeo = useMemo(() => makeSpectator(), []);
+  useEffect(() => () => spectatorGeo.dispose(), [spectatorGeo]);
 
   useEffect(() => {
     const m = mesh.current;
@@ -57,7 +61,7 @@ function CrowdInstances({ layout, baseLat, tiers, tierDepth, rise, firstY, count
 
   return (
     <instancedMesh ref={mesh} args={[undefined, undefined, count]} frustumCulled={false}>
-      <boxGeometry args={[0.48, 0.64, 0.4]} />
+      <primitive object={spectatorGeo} attach="geometry" />
       <meshStandardMaterial roughness={0.9} />
     </instancedMesh>
   );
@@ -75,27 +79,31 @@ function SteepleBarriers({ course, width }: { course: Course; width: number }) {
         const angle = Math.atan2(p.tx, p.tz);
         return (
           <group key={b.index} position={[p.x, 0, p.z]} rotation={[0, angle, 0]}>
-            {/* barrier bar */}
-            <mesh position={[0, 0.88, 0]} castShadow>
-              <boxGeometry args={[barLen, 0.14, 0.12]} />
-              <meshStandardMaterial color="#F5F1E6" roughness={0.6} />
+            {/* rounded barrier rail (capsule) wrapped with red tape stripes */}
+            <mesh position={[0, 0.88, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
+              <capsuleGeometry args={[0.07, barLen - 0.14, 8, 20]} />
+              <meshStandardMaterial color="#F5F1E6" roughness={0.55} />
             </mesh>
             {Array.from({ length: stripeCount }).map((_, i) => (
-              <mesh key={i} position={[-barLen / 2 + ((i + 0.5) * barLen) / stripeCount, 0.88, 0.07]}>
-                <boxGeometry args={[barLen / stripeCount / 3, 0.13, 0.02]} />
+              <mesh
+                key={i}
+                position={[-barLen / 2 + ((i + 0.5) * barLen) / stripeCount, 0.88, 0]}
+                rotation={[0, Math.PI / 2, 0]}
+              >
+                <torusGeometry args={[0.073, 0.026, 12, 22]} />
                 <meshStandardMaterial color="#C53F1D" roughness={0.6} />
               </mesh>
             ))}
-            {/* posts */}
+            {/* posts with rounded feet */}
             {[-barLen / 2 + 0.25, -barLen / 6, barLen / 6, barLen / 2 - 0.25].map((x, i) => (
               <group key={i} position={[x, 0, 0]}>
                 <mesh position={[0, 0.45, 0]} castShadow>
-                  <boxGeometry args={[0.08, 0.9, 0.08]} />
-                  <meshStandardMaterial color="#0A1322" roughness={0.6} />
+                  <cylinderGeometry args={[0.042, 0.052, 0.9, 18]} />
+                  <meshStandardMaterial color="#0A1322" roughness={0.55} />
                 </mesh>
-                <mesh position={[0, 0.04, 0]}>
-                  <boxGeometry args={[0.42, 0.08, 0.62]} />
-                  <meshStandardMaterial color="#F5F1E6" roughness={0.7} />
+                <mesh position={[0, 0.045, 0]} scale={[1, 1, 1.5]}>
+                  <cylinderGeometry args={[0.2, 0.25, 0.09, 22]} />
+                  <meshStandardMaterial color="#F5F1E6" roughness={0.65} />
                 </mesh>
               </group>
             ))}
@@ -114,22 +122,22 @@ function SteepleBarriers({ course, width }: { course: Course; width: number }) {
                     opacity={0.94}
                   />
                 </mesh>
-                {/* rim */}
-                <mesh position={[-1.85, 0.05, 0]}>
-                  <boxGeometry args={[0.28, 0.1, 4.36]} />
-                  <meshStandardMaterial color="#F5F1E6" roughness={0.7} />
+                {/* rounded rim tubes */}
+                <mesh position={[-1.85, 0.07, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+                  <capsuleGeometry args={[0.075, 4.1, 8, 18]} />
+                  <meshStandardMaterial color="#F5F1E6" roughness={0.65} />
                 </mesh>
-                <mesh position={[1.85, 0.05, 0]}>
-                  <boxGeometry args={[0.28, 0.1, 4.36]} />
-                  <meshStandardMaterial color="#F5F1E6" roughness={0.7} />
+                <mesh position={[1.85, 0.07, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+                  <capsuleGeometry args={[0.075, 4.1, 8, 18]} />
+                  <meshStandardMaterial color="#F5F1E6" roughness={0.65} />
                 </mesh>
-                <mesh position={[0, 0.05, 2.05]}>
-                  <boxGeometry args={[3.96, 0.1, 0.28]} />
-                  <meshStandardMaterial color="#F5F1E6" roughness={0.7} />
+                <mesh position={[0, 0.07, 2.05]} rotation={[0, 0, Math.PI / 2]} castShadow>
+                  <capsuleGeometry args={[0.075, 3.7, 8, 18]} />
+                  <meshStandardMaterial color="#F5F1E6" roughness={0.65} />
                 </mesh>
-                <mesh position={[0, 0.05, -2.05]}>
-                  <boxGeometry args={[3.96, 0.1, 0.28]} />
-                  <meshStandardMaterial color="#F5F1E6" roughness={0.7} />
+                <mesh position={[0, 0.07, -2.05]} rotation={[0, 0, Math.PI / 2]} castShadow>
+                  <capsuleGeometry args={[0.075, 3.7, 8, 18]} />
+                  <meshStandardMaterial color="#F5F1E6" roughness={0.65} />
                 </mesh>
               </group>
             )}
@@ -149,11 +157,11 @@ function FloodTower({ position, accent }: { position: [number, number, number]; 
   return (
     <group position={[x, 0, z]}>
       <mesh position={[0, height / 2, 0]} castShadow>
-        <cylinderGeometry args={[0.32, 0.55, height, 8]} />
+        <cylinderGeometry args={[0.32, 0.55, height, 20]} />
         <meshStandardMaterial color="#27364F" roughness={0.6} metalness={0.3} />
       </mesh>
       <mesh position={[0, height * 0.55, 0]}>
-        <cylinderGeometry args={[0.4, 0.4, 0.5, 8]} />
+        <torusGeometry args={[0.37, 0.07, 12, 24]} />
         <meshStandardMaterial color={accent} roughness={0.5} />
       </mesh>
       <group position={[0, height + 0.4, 0]} rotation={[0.28, rotY, 0]}>
@@ -170,7 +178,7 @@ function FloodTower({ position, accent }: { position: [number, number, number]; 
           )),
         )}
         <mesh position={[0, 0, 0.6]}>
-          <sphereGeometry args={[3.0, 16, 10]} />
+          <sphereGeometry args={[3.0, 28, 18]} />
           <meshBasicMaterial color="#FFF3C8" transparent opacity={0.1} toneMapped={false} depthWrite={false} />
         </mesh>
       </group>

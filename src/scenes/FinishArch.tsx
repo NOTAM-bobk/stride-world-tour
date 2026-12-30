@@ -32,15 +32,15 @@ export function FinishArch({
       {[-half, half].map((x, i) => (
         <group key={i} position={[x, 0, 0]}>
           <mesh position={[0, height / 2, 0]} castShadow>
-            <cylinderGeometry args={[postR, postR, height, 10]} />
+            <cylinderGeometry args={[postR, postR, height, 22]} />
             <meshStandardMaterial color="#F5F1E6" roughness={0.5} />
           </mesh>
           <mesh position={[0, height / 2, 0]}>
-            <cylinderGeometry args={[postR + 0.012, postR + 0.012, height * 0.3, 10]} />
+            <cylinderGeometry args={[postR + 0.012, postR + 0.012, height * 0.3, 22]} />
             <meshStandardMaterial color={accent} roughness={0.5} />
           </mesh>
           <mesh position={[0, 0.16, 0]}>
-            <cylinderGeometry args={[postR + 0.16, postR + 0.22, 0.32, 10]} />
+            <cylinderGeometry args={[postR + 0.16, postR + 0.22, 0.32, 24]} />
             <meshStandardMaterial color="#0A1322" roughness={0.7} />
           </mesh>
         </group>

@@ -13,6 +13,8 @@ import { TrackScene } from '../scenes/TrackScene';
 import { CrossCountryScene } from '../scenes/CrossCountryScene';
 import { RunnerModel, lookForBot, type RunnerAnim, type RunnerLook } from '../scenes/RunnerModel';
 import { GhostRunner } from '../scenes/GhostRunner';
+import { SteepleFX } from '../scenes/SteepleFX';
+import { SlipstreamFX } from '../scenes/SlipstreamFX';
 import { useRaceStore } from '../store/useRaceStore';
 import { audioEngine, type FootSurface } from '../audio/AudioEngine';
 import { announcer } from '../audio/AnnouncerEngine';
@@ -408,6 +410,11 @@ export function RaceWorld({ engine, setup, playerLook, celebration, settings, pa
       {engine.ghosts.map((ghost) => (
         <GhostRunner key={ghost.kind} ghost={ghost} engine={engine} />
       ))}
+
+      {/* Steeplechase jump timing ring + water-pit splash */}
+      {setup.mode === 'STEEPLE' && <SteepleFX engine={engine} />}
+      {/* Slipstream air ribbons while drafting */}
+      <SlipstreamFX engine={engine} />
 
       <RaceDirector
         engine={engine}

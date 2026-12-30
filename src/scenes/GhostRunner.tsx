@@ -116,19 +116,19 @@ export function GhostRunner({ ghost, engine }: { ghost: SimGhost; engine: RaceEn
     <group ref={group} visible={false}>
       {/* ground glow */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.035, 0]}>
-        <circleGeometry args={[0.6, 24]} />
+        <circleGeometry args={[0.6, 40]} />
         <meshBasicMaterial color={ghost.color} transparent opacity={0.2} depthWrite={false} toneMapped={false} />
       </mesh>
       <group ref={body}>
         {/* torso + head + hips */}
         <mesh position={[0, 1.32, 0]} material={mat}>
-          <capsuleGeometry args={[0.185, 0.4, 4, 10]} />
+          <capsuleGeometry args={[0.185, 0.4, 8, 20]} />
         </mesh>
         <mesh position={[0, 1.74, 0]} material={mat}>
-          <sphereGeometry args={[0.135, 12, 10]} />
+          <sphereGeometry args={[0.135, 24, 18]} />
         </mesh>
-        <mesh position={[0, 0.96, 0]} material={mat}>
-          <boxGeometry args={[0.3, 0.2, 0.22]} />
+        <mesh position={[0, 0.96, 0]} scale={[1, 0.72, 0.78]} material={mat}>
+          <sphereGeometry args={[0.15, 20, 14]} />
         </mesh>
         {/* glowing bib */}
         <mesh position={[0, 1.4, 0.165]} material={coreMat}>
@@ -137,23 +137,23 @@ export function GhostRunner({ ghost, engine }: { ghost: SimGhost; engine: RaceEn
         {/* arms */}
         <group ref={armL} position={[-0.255, 1.52, 0]}>
           <mesh position={[0, -0.26, 0]} material={mat}>
-            <capsuleGeometry args={[0.06, 0.42, 3, 8]} />
+            <capsuleGeometry args={[0.06, 0.42, 6, 14]} />
           </mesh>
         </group>
         <group ref={armR} position={[0.255, 1.52, 0]}>
           <mesh position={[0, -0.26, 0]} material={mat}>
-            <capsuleGeometry args={[0.06, 0.42, 3, 8]} />
+            <capsuleGeometry args={[0.06, 0.42, 6, 14]} />
           </mesh>
         </group>
         {/* legs */}
         <group ref={legL} position={[-0.1, 0.95, 0]}>
           <mesh position={[0, -0.42, 0]} material={mat}>
-            <capsuleGeometry args={[0.075, 0.68, 3, 8]} />
+            <capsuleGeometry args={[0.075, 0.68, 6, 14]} />
           </mesh>
         </group>
         <group ref={legR} position={[0.1, 0.95, 0]}>
           <mesh position={[0, -0.42, 0]} material={mat}>
-            <capsuleGeometry args={[0.075, 0.68, 3, 8]} />
+            <capsuleGeometry args={[0.075, 0.68, 6, 14]} />
           </mesh>
         </group>
       </group>

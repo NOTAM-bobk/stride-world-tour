@@ -1,4 +1,5 @@
-import type { RaceRewardSummary, RaceSetup } from '../types';
+import { useMemo, type CSSProperties } from 'react';
+import type { RaceResultRow, RaceRewardSummary, RaceSetup } from '../types';
 import { RANKS } from '../data/ranks';
 import { formatGap, formatMoney, formatTime, ordinal } from '../utils/format';
 import { Flag } from '../ui/Flag';
@@ -10,6 +11,137 @@ interface PostRaceScreenProps {
   olympicFinalAvailable: boolean;
   onBack: () => void;
   onOlympicFinal: () => void;
+}
+
+const CONFETTI_COLORS = ['#FFC53D', '#E8552F', '#46D4F5', '#C6F135', '#F5F1E6', '#7B5BE8', '#E23D6D'];
+
+interface ConfettiPiece {
+  left: number;
+  delay: number;
+  dur: number;
+  drift: number;
+  spin: number;
+  w: number;
+  h: number;
+  color: string;
+  round: boolean;
+}
+
+function makeConfetti(count: number): ConfettiPiece[] {
+  let seed = 20261229;
+  const rnd = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  return Array.from({ length: count }, (_, i) => ({
+    left: rnd() * 100,
+    delay: -rnd() * 4.5, // negative delay: the shower is already falling when the screen opens
+    dur: 2.6 + rnd() * 2.4,
+    drift: (rnd() * 2 - 1) * 90,
+    spin: 360 + rnd() * 720,
+    w: 5 + rnd() * 5,
+    h: 8 + rnd() * 9,
+    color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+    round: rnd() < 0.22,
+  }));
+}
+
+const PODIUM_HEIGHTS: Record<number, string> = { 1: 'h-20 sm:h-24', 2: 'h-14 sm:h-16', 3: 'h-10 sm:h-12' };
+const PODIUM_TONES: Record<number, string> = {
+  1: 'from-gold via-gold/80 to-gold/35 border-gold',
+  2: 'from-chalk/60 via-chalk/30 to-chalk/10 border-chalk/50',
+  3: 'from-flame-400/80 via-flame-400/45 to-flame-600/20 border-flame-400/60',
+};
+
+/** Post-race podium for the top three, with confetti when the player medals. */
+function Podium({ results, placement }: { results: RaceResultRow[]; placement: number }) {
+  const top = results.slice(0, 3);
+  const onPodium = placement >= 1 && placement <= top.length && top.some((r) => r.isPlayer);
+  const count = onPodium ? (placement === 1 ? 48 : 28) : 0;
+  const confetti = useMemo(() => makeConfetti(count), [count]);
+  if (top.length < 3) return null;
+  const order = [top[1], top[0], top[2]]; // 2nd, 1st, 3rd
+  const ceremony =
+    placement === 1
+      ? 'Gold medal ceremony'
+      : placement === 2
+        ? 'Silver medal ceremony'
+        : placement === 3
+          ? 'Bronze medal ceremony'
+          : 'Top three';
+
+  return (
+    <div className="relative panel glass overflow-hidden mb-4 lg:mb-5 px-3 sm:px-5 pt-3 pb-4">
+      {confetti.length > 0 && (
+        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+          {confetti.map((c, i) => (
+            <span
+              key={i}
+              className={`confetti-piece${c.round ? ' rounded-full' : ''}`}
+              style={
+                {
+                  left: `${c.left}%`,
+                  width: c.w,
+                  height: c.h,
+                  backgroundColor: c.color,
+                  animationDuration: `${c.dur}s`,
+                  animationDelay: `${c.delay}s`,
+                  ['--drift' as string]: `${c.drift}px`,
+                  ['--spin' as string]: `${c.spin}deg`,
+                } as CSSProperties
+              }
+            />
+          ))}
+        </div>
+      )}
+      <div className="relative flex items-center justify-between mb-2">
+        <h2 className="h-display text-xl sm:text-2xl flex items-center gap-2">
+          <Icon name="trophy" className="h-4 w-4 text-gold" /> Podium
+        </h2>
+        <span className={`label text-[9px] sm:text-[10px] ${onPodium ? 'text-gold' : ''}`}>{ceremony}</span>
+      </div>
+      <div className="relative flex items-end justify-center gap-2 sm:gap-4 max-w-xl mx-auto">
+        {order.map((r) => {
+          if (!r) return null;
+          const isP = r.isPlayer;
+          return (
+            <div key={r.id} className="flex-1 max-w-[11.5rem] min-w-0 flex flex-col items-center">
+              <Flag code={r.countryCode} className="h-4 w-6 mb-1" />
+              <div className="w-full text-center mb-1.5 min-w-0">
+                <div
+                  className={`font-display text-sm sm:text-lg font-extrabold uppercase tracking-wide truncate leading-tight ${
+                    isP ? 'text-lime' : 'text-chalk/85'
+                  }`}
+                >
+                  {r.name}
+                </div>
+                <div className="mt-0.5 text-[10px] sm:text-xs font-bold num text-chalk/55">
+                  {formatTime(r.time)}
+                  {isP ? ' · YOU' : ''}
+                </div>
+              </div>
+              <div
+                className={`relative w-full ${PODIUM_HEIGHTS[r.placement]} bg-gradient-to-b ${PODIUM_TONES[r.placement]} border-t-2 rounded-t-sm flex flex-col items-center justify-start pt-1.5 sm:pt-2 ${
+                  isP ? 'ring-2 ring-lime shadow-[0_0_26px_rgba(198,241,53,0.3)]' : ''
+                }`}
+              >
+                <span className={`font-display text-2xl sm:text-3xl font-black leading-none ${r.placement === 1 ? 'text-ink-900' : 'text-chalk'}`}>
+                  {r.placement}
+                </span>
+                <span
+                  className={`mt-1 text-[8px] sm:text-[9px] font-black uppercase tracking-widest ${
+                    r.placement === 1 ? 'text-ink-900/70' : 'text-chalk/70'
+                  }`}
+                >
+                  {r.placement === 1 ? 'Gold' : r.placement === 2 ? 'Silver' : 'Bronze'}
+                </span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
 }
 
 export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, onOlympicFinal }: PostRaceScreenProps) {
@@ -78,6 +210,8 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
             </div>
           </div>
         </div>
+
+        <Podium results={summary.results} placement={summary.placement} />
 
         <div className="grid gap-4 lg:grid-cols-[1.12fr_1fr] lg:gap-5">
           {/* Left column: results */}

@@ -158,6 +158,14 @@ function posColor(pos: number): string {
   return 'text-cyan';
 }
 
+/** Arcade pace band zones: Easy (Recover), Cruise (Efficient), Push (Drain), Redline (Lactic Burn). */
+const PACE_BANDS: { id: HudSnapshot['paceZone']; label: string; role: string; hint: string; bar: string; text: string }[] = [
+  { id: 'EASY', label: 'Easy', role: 'Recover', hint: 'Tuck behind the pack: energy comes back.', bar: 'bg-cyan', text: 'text-cyan' },
+  { id: 'CRUISE', label: 'Cruise', role: 'Efficient', hint: 'Steady pace: energy holds and the kick gauge charges.', bar: 'bg-lime', text: 'text-lime' },
+  { id: 'PUSH', label: 'Push', role: 'Drain', hint: 'Surge or kick: faster, but energy drains much quicker.', bar: 'bg-gold', text: 'text-gold' },
+  { id: 'REDLINE', label: 'Redline', role: 'Lactic Burn', hint: 'Energy is almost empty: ease off or you will bonk.', bar: 'bg-flame-400', text: 'text-flame-400' },
+];
+
 /* ----------------------------- HUD ----------------------------- */
 
 interface RaceHUDProps {
@@ -191,6 +199,7 @@ export function RaceHUD({ setup, ghostLabel, onPause, onToggleCamera, onCycleGho
   const barrierDist = hud.nextBarrier;
   const jumpWindow = barrierDist !== null && barrierDist <= 6.4 && barrierDist >= 2.0;
   const multiLap = hud.totalLaps > 1;
+  const pace = PACE_BANDS.find((z) => z.id === hud.paceZone) ?? PACE_BANDS[1];
 
   return (
     <div className="pointer-events-none absolute inset-0 z-10 select-none overflow-hidden">
@@ -404,6 +413,34 @@ export function RaceHUD({ setup, ghostLabel, onPause, onToggleCamera, onCycleGho
             <span className="absolute inset-y-0 w-[2px] bg-white/70" style={{ left: `${KICK_MIN_GAUGE}%` }} />
           </div>
 
+          {/* Pace band: Easy (Recover) / Cruise (Efficient) / Push (Drain) / Redline (Lactic Burn) */}
+          <div className="mt-2.5">
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <span className="label text-[9px]">Pace Band</span>
+              <span className={`text-[10px] font-black uppercase tracking-wider truncate ${pace.text}`}>
+                {pace.label} · {pace.role}
+              </span>
+            </div>
+            <div className="flex items-end gap-1 h-2.5" role="img" aria-label={`Pace band: ${pace.label} (${pace.role}). ${pace.hint}`}>
+              {PACE_BANDS.map((z) => (
+                <span
+                  key={z.id}
+                  className={`flex-1 rounded-sm transition-all duration-150 ${
+                    z.id === hud.paceZone ? `${z.bar} h-2.5 shadow-[0_0_10px_rgba(255,255,255,0.4)]` : 'h-1.5 bg-white/10'
+                  }`}
+                />
+              ))}
+            </div>
+            <div className="grid grid-cols-4 gap-1 mt-0.5 text-center text-[8px] font-bold uppercase tracking-wide">
+              {PACE_BANDS.map((z) => (
+                <span key={z.id} className={z.id === hud.paceZone ? z.text : 'text-chalk/35'}>
+                  {z.label}
+                </span>
+              ))}
+            </div>
+            <div className="mt-0.5 text-[9px] leading-tight text-chalk/50">{pace.hint}</div>
+          </div>
+
           <div className="flex items-center gap-1.5 mt-2.5 flex-wrap">
             <span className={`chip ${effortChip(hud.effort)}`}>{hud.effort}</span>
             {hud.drafting && <span className="chip bg-cyan/20 text-cyan">DRAFTING</span>}
@@ -441,7 +478,7 @@ export function RaceHUD({ setup, ghostLabel, onPause, onToggleCamera, onCycleGho
 
       {/* Announcer caption */}
       {caption && (
-        <div key={caption.id} className="absolute left-1/2 bottom-[21.5rem] lg:bottom-[4.9rem] -translate-x-1/2 w-[92vw] max-w-[26rem] xl:max-w-xl animate-rise-in">
+        <div key={caption.id} className="absolute left-1/2 bottom-[23.25rem] lg:bottom-[4.9rem] -translate-x-1/2 w-[92vw] max-w-[26rem] xl:max-w-xl animate-rise-in">
           <div className="panel-sm glass border-l-4 border-l-gold px-4 py-2 flex items-start gap-2.5">
             <span className="chip bg-gold text-ink-900 mt-0.5 shrink-0">LIVE</span>
             <p className="text-sm sm:text-base font-semibold leading-snug text-chalk">{caption.text}</p>

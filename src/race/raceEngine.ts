@@ -148,6 +148,17 @@ export interface GhostToggles {
   wr: boolean;
 }
 
+/** Visual effects queued by the engine and drained by the 3D layer. */
+export interface EngineFx {
+  kind: 'splash';
+  /** Track distance (m) where the splash lands. */
+  s: number;
+  /** Lateral lane position of the runner. */
+  lat: number;
+  /** Number of droplets to spawn. */
+  count: number;
+}
+
 
 export class RaceEngine {
   readonly setup: RaceSetup;
@@ -156,6 +167,7 @@ export class RaceEngine {
   readonly player: SimRunner;
   readonly ghosts: SimGhost[] = [];
   readonly events: EngineEventQueue = { callouts: [], announcements: [], sounds: [], footsteps: [] };
+  readonly fx: EngineFx[] = [];
 
   phase: RacePhase = 'COUNTDOWN';
   countdownT = 0;
@@ -336,6 +348,15 @@ export class RaceEngine {
 
   pressJump(): void {
     this.pendingJump = true;
+  }
+
+  /** Half-width (metres) of the perfect jump window around the takeoff point (4.2 m before the barrier). */
+  perfectJumpWindow(): number {
+    return 1.9 * this.jumpWindowFactor(this.player.jumpStat);
+  }
+
+  private jumpWindowFactor(jumpStat: number): number {
+    return (0.78 + jumpStat * 0.006) * this.diff.jumpWindow;
   }
 
   setGhosts(toggles: GhostToggles): void {
@@ -737,13 +758,16 @@ export class RaceEngine {
     const b = barriers[p.nextBarrier];
     const dist = b.s - p.s;
     if (dist < -0.4 || dist > 10.5) return; // too early: press ignored
-    const windowFactor = (0.78 + p.jumpStat * 0.006) * this.diff.jumpWindow;
-    const perfectWindow = 1.9 * windowFactor;
+    const perfectWindow = this.perfectJumpWindow();
     const err = Math.abs(dist - 4.2);
     p.jumpT = 0;
     p.jumpDur = 0.38;
     p.jumpWater = b.water;
     p.nextBarrier += 1;
+    if (b.water) {
+      // Water-pit landing splash (bigger for a clean, fast jump).
+      this.fx.push({ kind: 'splash', s: b.s + 1.3, lat: p.lat, count: err <= perfectWindow ? 34 : 24 });
+    }
     if (err <= perfectWindow) {
       p.perfectJumps += 1;
       p.speedBoostT = 1.1;
@@ -779,7 +803,10 @@ export class RaceEngine {
     p.jumpWater = water;
     this.pushCallout(water ? 'SPLASH!' : 'CLUMSY!', 'flame');
     this.events.sounds.push('stumble');
-    if (water) this.events.sounds.push('splash');
+    if (water) {
+      this.events.sounds.push('splash');
+      this.fx.push({ kind: 'splash', s: p.s + 0.9, lat: p.lat, count: 40 });
+    }
   }
 
   private botProfile(b: SimRunner, p: number): number {
@@ -842,6 +869,9 @@ export class RaceEngine {
         if (d <= 3.4 && d > -1) {
           b.jumpAnimT = 0;
           b.jumpAnimDur = 0.34;
+          if (barriers[b.nextBarrier].water) {
+            this.fx.push({ kind: 'splash', s: barriers[b.nextBarrier].s + 1.2, lat: b.lat, count: 16 });
+          }
           b.nextBarrier += 1;
         }
       }

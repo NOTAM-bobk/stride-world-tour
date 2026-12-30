@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef } from 'react';
+import type { RefObject } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import type { CelebrationId, GearLoadout, HairStyle } from '../types';
 import { getOutfitVisuals, type OutfitVisuals } from '../data/gear';
 import { clamp } from '../utils/hash';
+import { getAthleteGeometry } from './runnerGeometries';
 
 export const SKIN_TONES = ['#F7D7C4', '#EFC0A2', '#D9A07A', '#B97A55', '#8D5A3C', '#5F3B27'];
 export const HAIR_COLORS = ['#1C1917', '#3B2314', '#6B4423', '#A16207', '#D6A25E', '#111827', '#7C2D12'];
@@ -56,6 +58,37 @@ const DEFAULT_ANIM: RunnerAnim = {
   jumpT: -1,
   jumpDur: 0.36,
 };
+
+const CURL_SPOTS: [number, number, number, number][] = [
+  [-0.082, 0.05, 0.01, 0.95], [-0.045, 0.085, 0.04, 1.05], [-0.01, 0.1, 0.055, 1.1],
+  [0.03, 0.095, 0.045, 1.05], [0.07, 0.075, 0.02, 1.0], [0.095, 0.04, -0.02, 0.95],
+  [0.06, 0.02, -0.07, 1.0], [0.02, 0.06, -0.09, 1.05], [-0.03, 0.085, -0.075, 1.1],
+  [-0.075, 0.06, -0.055, 1.0], [-0.095, 0.02, -0.01, 0.95], [0, 0.115, -0.01, 1.05],
+  [0.05, 0.09, -0.035, 1.0], [-0.055, 0.095, 0.0, 1.0],
+];
+
+/** Calf radius profile (knee-local y → radius), used to fit socks over the muscle bulge. */
+const CALF_PTS: [number, number][] = [
+  [-0.445, 0.033], [-0.38, 0.04], [-0.27, 0.053], [-0.15, 0.068], [-0.07, 0.066], [-0.01, 0.057], [0.01, 0.052],
+];
+
+function calfRadiusAt(y: number): number {
+  if (y <= CALF_PTS[0][0]) return CALF_PTS[0][1];
+  for (let i = 1; i < CALF_PTS.length; i++) {
+    if (y <= CALF_PTS[i][0]) {
+      const [y0, r0] = CALF_PTS[i - 1];
+      const [y1, r1] = CALF_PTS[i];
+      return r0 + ((r1 - r0) * (y - y0)) / (y1 - y0);
+    }
+  }
+  return CALF_PTS[CALF_PTS.length - 1][1];
+}
+
+/** [x, z, zRotation, lengthScale] for each loc in the LOCS hairstyle. */
+const LOC_SPOTS: [number, number, number, number][] = [
+  [-0.092, -0.035, 0.36, 1.0], [-0.036, -0.088, 0.12, 1.08], [0.036, -0.088, -0.12, 1.08],
+  [0.092, -0.035, -0.36, 1.0], [-0.072, -0.078, 0.26, 0.9], [0.072, -0.078, -0.26, 0.9],
+];
 
 export function lookForProfile(
   profile: {
@@ -164,9 +197,12 @@ export function RunnerModel({ look, getAnim, hideBody, register }: RunnerModelPr
       trim: std(o.jerseyTrim, 0.75),
       shorts: std(o.shortsColor, 0.8),
       shortsTrim: std(o.shortsTrim, 0.75),
-      sock: std(o.sockColor, 0.85),
-      shoe: std(o.shoes, 0.55),
-      hair: std(look.hairColor, 0.9),
+      sock: std(o.sockColor, 0.88),
+      shoe: std(o.shoes, 0.42),
+      hair: std(look.hairColor, 0.85),
+      eyeWhite: std('#F8F4EC', 0.35),
+      iris: std('#3A2416', 0.35),
+      lips: std('#9C5347', 0.6),
       dark: new THREE.MeshStandardMaterial({ color: '#10151f', roughness: 0.6 }),
       sole: new THREE.MeshStandardMaterial({ color: '#10151f', roughness: 0.9 }),
       glow: new THREE.MeshStandardMaterial({
@@ -181,12 +217,76 @@ export function RunnerModel({ look, getAnim, hideBody, register }: RunnerModelPr
 
   const bibTex = useMemo(() => makeBibTexture(look.bib), [look.bib]);
 
+  const sleeveLen = Math.max(0.07, 0.27 * look.outfit.armCoverage);
+  const sleeveGeo = useMemo(() => {
+    const profile: [number, number][] = [
+      [0.058, -sleeveLen - 0.018],
+      [0.067, -sleeveLen * 0.55],
+      [0.076, -0.03],
+      [0.075, 0.006],
+      [0.066, 0.03],
+      [0.05, 0.046],
+      [0.024, 0.058],
+      [0.001, 0.062],
+    ];
+    return new THREE.LatheGeometry(
+      profile.map(([r, y]) => new THREE.Vector2(r, y)),
+      24,
+    );
+  }, [sleeveLen]);
+
+  const isTights = look.outfit.shortStyle === 'tights';
+  const shortsSleeve =
+    look.outfit.shortStyle === 'baggy' ? 0.3 : look.outfit.shortStyle === 'split' ? 0.19 : look.outfit.shortStyle === 'half' ? 0.36 : 0.47;
+  const shortsRadius = look.outfit.shortStyle === 'baggy' ? 0.124 : look.outfit.shortStyle === 'split' ? 0.1 : 0.094;
+  const shortsTopR = isTights ? 0.093 : shortsRadius * 1.02;
+  const shortsBottomR = isTights ? 0.059 : shortsRadius * 0.95;
+  // Rolled-hem short leg: closed fabric tube with an inward lip so there is no see-through gap.
+  const shortsLegGeo = useMemo(() => {
+    const midR = (shortsBottomR + shortsTopR) / 2;
+    const profile: [number, number][] = [
+      [shortsBottomR * 0.74, 0],
+      [shortsBottomR * 0.96, 0.004],
+      [shortsBottomR * 1.03, 0.022],
+      [shortsBottomR * 1.015, 0.05],
+      [midR * 1.01, 0.05 + (shortsSleeve - 0.1) * 0.4],
+      [shortsTopR * 0.98, shortsSleeve * 0.62],
+      [shortsTopR * 0.96, shortsSleeve * 0.84],
+      [shortsTopR * 0.9, shortsSleeve],
+      [shortsTopR * 0.74, shortsSleeve + 0.012],
+    ];
+    return new THREE.LatheGeometry(
+      profile.map(([r, y]) => new THREE.Vector2(r, y)),
+      28,
+    );
+  }, [shortsBottomR, shortsTopR, shortsSleeve]);
+
+  const sockH = clamp(look.outfit.sockHeight, 0.14, 0.36);
+  const sockYTop = -0.44 + sockH;
+  // Sock lathe that follows the calf bulge, with a rolled top edge.
+  const sockGeo = useMemo(() => {
+    const y0 = -0.442;
+    const steps = 10;
+    const topR = calfRadiusAt(sockYTop) + 0.0065;
+    const pts: THREE.Vector2[] = [new THREE.Vector2(calfRadiusAt(y0) * 0.9, y0 - 0.004)];
+    for (let i = 0; i <= steps; i++) {
+      const y = y0 + ((sockYTop - y0) * i) / steps;
+      pts.push(new THREE.Vector2(calfRadiusAt(y) + 0.0065, y));
+    }
+    pts.push(new THREE.Vector2(topR + 0.003, sockYTop + 0.004));
+    pts.push(new THREE.Vector2(topR - 0.003, sockYTop + 0.008));
+    return new THREE.LatheGeometry(pts, 24);
+  }, [sockYTop]);
+
   useEffect(() => {
     return () => {
       (Object.values(materials) as THREE.Material[]).forEach((m) => m.dispose());
       if (bibTex) bibTex.dispose();
+      sleeveGeo.dispose();
+      shortsLegGeo.dispose();
+      sockGeo.dispose();
     };
-  }, [materials, bibTex]);
+  }, [materials, bibTex, sleeveGeo, shortsLegGeo, sockGeo]);
 
   useFrame((_, delta) => {
     if (!group.current) return;
@@ -405,12 +505,73 @@ export function RunnerModel({ look, getAnim, hideBody, register }: RunnerModelPr
   const heightScale = 0.93 + clamp(look.height, 0, 2) * 0.065;
   const buildScale = 0.94 + clamp(look.build, 0, 2) * 0.07;
   const m = materials;
+  const g = getAthleteGeometry();
 
-  const sleeveLen = Math.max(0.07, 0.27 * o.armCoverage);
-  const shortsSleeve =
-    o.shortStyle === 'baggy' ? 0.3 : o.shortStyle === 'split' ? 0.19 : o.shortStyle === 'half' ? 0.36 : 0.47;
-  const shortsRadius = o.shortStyle === 'baggy' ? 0.128 : o.shortStyle === 'split' ? 0.104 : 0.095;
-  const sockH = clamp(o.sockHeight, 0.14, 0.36);
+  const sockCuffR = calfRadiusAt(sockYTop) + 0.0065 + 0.002;
+  const sockStripeR = calfRadiusAt(sockYTop - 0.028) + 0.0065 + 0.0035;
+  const shoeAccent = o.jersey === 'elite' || o.jersey === 'mesh' ? m.glow : m.trim;
+
+  const renderLeg = (legRef: RefObject<THREE.Group>, kneeRef: RefObject<THREE.Group>, side: -1 | 1) => (
+    <group ref={legRef} position={[side * 0.105, 0, 0]}>
+      {/* sculpted quadriceps */}
+      <mesh geometry={g.thigh} material={m.skin} castShadow />
+      {/* shorts leg with rolled hem and trim band */}
+      <mesh position={[0, -shortsSleeve - 0.008, 0]} geometry={shortsLegGeo} material={m.shorts} castShadow />
+      {!isTights && (
+        <mesh position={[0, -shortsSleeve - 0.008 + 0.024, 0]} material={m.shortsTrim}>
+          <cylinderGeometry args={[shortsBottomR * 1.034, shortsBottomR * 1.06, 0.034, 28, 1, true]} />
+        </mesh>
+      )}
+      <group ref={kneeRef} position={[0, -0.46, 0]}>
+        <mesh geometry={g.knee} material={isTights ? m.shorts : m.skin} castShadow />
+        {/* calf with gastrocnemius taper */}
+        <mesh geometry={g.calf} material={isTights ? m.shorts : m.skin} castShadow />
+        {/* ribbed sock with cuff and stripe */}
+        <mesh geometry={sockGeo} material={m.sock} castShadow />
+        <mesh position={[0, sockYTop + 0.006, 0]} rotation={[Math.PI / 2, 0, 0]} material={m.trim}>
+          <torusGeometry args={[sockCuffR, 0.0075, 10, 28]} />
+        </mesh>
+        <mesh position={[0, sockYTop - 0.028, 0]} rotation={[Math.PI / 2, 0, 0]} material={m.trim}>
+          <torusGeometry args={[sockStripeR, 0.0048, 8, 28]} />
+        </mesh>
+        {/* sculpted running shoe */}
+        <group position={[0, -0.44, 0.055]}>
+          <mesh geometry={g.shoeUpper} material={m.shoe} castShadow />
+          <mesh geometry={g.shoeSole} material={m.sole} />
+          <mesh geometry={g.shoeLaces} material={m.trim} />
+          <mesh geometry={g.shoeStripe} material={shoeAccent} />
+          <mesh geometry={g.shoeSpikes} material={m.sole} />
+        </group>
+      </group>
+    </group>
+  );
+
+  const renderArm = (
+    armRef: RefObject<THREE.Group>,
+    elbowRef: RefObject<THREE.Group>,
+    hand: THREE.BufferGeometry,
+    side: -1 | 1,
+  ) => (
+    <group ref={armRef} position={[side * 0.25, 0.52, 0]}>
+      {/* deltoid + upper arm */}
+      <mesh geometry={g.armUpper} material={m.skin} castShadow />
+      {/* draped sleeve */}
+      <mesh material={m.jersey} castShadow>
+        <primitive object={sleeveGeo} attach="geometry" />
+      </mesh>
+      {o.armCoverage > 0.2 && (
+        <mesh position={[0, -sleeveLen - 0.016, 0]} rotation={[Math.PI / 2, 0, 0]} material={m.trim}>
+          <torusGeometry args={[0.06, 0.007, 8, 26]} />
+        </mesh>
+      )}
+      <group ref={elbowRef} position={[0, -0.28, 0]}>
+        {/* elbow + forearm */}
+        <mesh geometry={g.forearm} material={m.skin} castShadow />
+        {/* palm, fingers and thumb */}
+        <mesh geometry={hand} material={m.skin} castShadow />
+      </group>
+    </group>
+  );
 
   return (
     <group ref={group}>
@@ -418,111 +579,133 @@ export function RunnerModel({ look, getAnim, hideBody, register }: RunnerModelPr
         <group ref={body}>
           {/* hips + torso pivot at hip height */}
           <group ref={torso} position={[0, 0.96, 0]}>
-            {/* pelvis */}
-            <mesh position={[0, 0.02, 0]} castShadow material={m.shorts}>
-              <cylinderGeometry args={[0.165, 0.16, 0.2, 8]} />
-            </mesh>
+            {/* sculpted shorts seat */}
+            <mesh geometry={g.pelvis} material={m.shorts} castShadow />
 
-            {/* torso */}
-            <mesh position={[0, 0.34, 0]} castShadow material={m.jersey}>
-              <cylinderGeometry args={[0.205, 0.16, 0.5, 8]} />
-            </mesh>
-            <mesh position={[0, 0.57, 0]} scale={[1.18, 0.52, 0.74]} castShadow material={m.jersey}>
-              <sphereGeometry args={[0.2, 12, 8]} />
-            </mesh>
-            {/* jersey hem trim */}
-            <mesh position={[0, 0.1, 0]} material={m.trim}>
-              <cylinderGeometry args={[0.163, 0.164, 0.045, 8]} />
-            </mesh>
-            {/* chest accent for higher tiers */}
-            {(o.jersey === 'mesh' || o.jersey === 'elite') && (
-              <>
-                <mesh position={[-0.185, 0.35, 0]} material={m.trim}>
-                  <boxGeometry args={[0.022, 0.44, 0.13]} />
-                </mesh>
-                <mesh position={[0.185, 0.35, 0]} material={m.trim}>
-                  <boxGeometry args={[0.022, 0.44, 0.13]} />
-                </mesh>
-              </>
-            )}
-            {o.swoosh && (
-              <mesh position={[0.13, 0.5, 0.135]} material={m.glow} rotation={[0, 0.2, -0.3]}>
-                <boxGeometry args={[0.075, 0.022, 0.012]} />
-              </mesh>
-            )}
-            {/* bib */}
+            {/* sculpted jersey torso: chest, pecs and trapezius */}
+            <mesh geometry={g.torso} position={[0, 0.08, 0]} material={m.jersey} castShadow />
+            {/* jersey hem + collar trim */}
+            <mesh geometry={g.hem} position={[0, 0.102, 0]} rotation={[Math.PI / 2, 0, 0]} material={m.trim} />
+            <mesh geometry={g.collar} position={[0, 0.684, 0]} rotation={[Math.PI / 2, 0, 0]} material={m.trim} />
+            {/* rounded side panels for higher tiers */}
+            {(o.jersey === 'mesh' || o.jersey === 'elite') && <mesh geometry={g.sideStripes} material={m.trim} />}
+            {o.swoosh && <mesh geometry={g.swoosh} material={m.glow} />}
+            {/* curved bib that wraps the chest */}
             {bibTex && (
-              <mesh position={[0, 0.37, 0.184]} rotation={[0.04, 0, 0]}>
-                <planeGeometry args={[0.165, 0.15]} />
+              <mesh geometry={g.bib} position={[0, 0.4, 0.152]} rotation={[0.1, 0, 0]}>
                 <meshStandardMaterial map={bibTex} roughness={0.85} transparent />
               </mesh>
             )}
             {/* neck */}
-            <mesh position={[0, 0.67, 0]} castShadow material={m.skin}>
-              <cylinderGeometry args={[0.055, 0.062, 0.14, 8]} />
-            </mesh>
+            <mesh geometry={g.neck} position={[0, 0.7, 0]} material={m.skin} castShadow />
 
             {/* head */}
             <group ref={head} position={[0, 0.83, 0]}>
-              <mesh scale={[1, 1.08, 0.98]} castShadow material={m.skin}>
-                <sphereGeometry args={[0.115, 14, 12]} />
-              </mesh>
-              {/* ears */}
-              <mesh position={[-0.115, -0.005, 0]} material={m.skin}>
-                <sphereGeometry args={[0.026, 6, 6]} />
-              </mesh>
-              <mesh position={[0.115, -0.005, 0]} material={m.skin}>
-                <sphereGeometry args={[0.026, 6, 6]} />
-              </mesh>
-              {/* eyes */}
-              <mesh position={[-0.043, 0.018, 0.102]} material={m.dark}>
-                <sphereGeometry args={[0.015, 6, 6]} />
-              </mesh>
-              <mesh position={[0.043, 0.018, 0.102]} material={m.dark}>
-                <sphereGeometry args={[0.015, 6, 6]} />
-              </mesh>
+              {/* skull, jaw, cheeks, nose and ears */}
+              <mesh geometry={g.head} material={m.skin} castShadow />
+              {/* eyes, brows and mouth */}
+              <mesh geometry={g.eyeWhites} material={m.eyeWhite} />
+              <mesh geometry={g.iris} material={m.iris} />
+              <mesh geometry={g.brows} material={m.hair} />
+              <mesh geometry={g.mouth} material={m.lips} />
               {/* hair */}
-              <group position={[0, 0.025, 0]} rotation={[-0.24, 0, 0]}>
-                <mesh scale={[look.hairStyle === 'BUZZ' ? 1.012 : 1.04, 0.92, 1.07]} castShadow material={m.hair}>
-                  <sphereGeometry args={[0.117, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.52]} />
-                </mesh>
-                {look.hairStyle === 'CURLS' && (
+              <group position={[0, 0.032, -0.008]} rotation={[-0.3, 0, 0]}>
+                <mesh
+                  geometry={g.hairCap}
+                  material={m.hair}
+                  castShadow
+                  scale={look.hairStyle === 'BUZZ' ? [0.982, 0.972, 0.992] : [1, 1, 1]}
+                />
+                {look.hairStyle === 'SHORT' && (
                   <>
-                    {[-0.075, -0.03, 0.03, 0.075].map((x, i) => (
-                      <mesh key={i} position={[x, 0.085 - Math.abs(x) * 0.5, 0.035 - i * 0.012]} castShadow material={m.hair}>
-                        <sphereGeometry args={[0.056, 8, 6]} />
-                      </mesh>
-                    ))}
-                    <mesh position={[0, 0.1, -0.05]} material={m.hair}>
-                      <sphereGeometry args={[0.06, 8, 6]} />
-                    </mesh>
+                    <mesh
+                      geometry={g.strand}
+                      material={m.hair}
+                      position={[-0.05, 0.094, 0.074]}
+                      rotation={[0.5, 0.1, 0.25]}
+                      scale={[1.0, 0.85, 0.8]}
+                    />
+                    <mesh
+                      geometry={g.strand}
+                      material={m.hair}
+                      position={[0.004, 0.103, 0.083]}
+                      rotation={[0.55, 0, -0.05]}
+                      scale={[1.1, 0.9, 0.8]}
+                    />
+                    <mesh
+                      geometry={g.strand}
+                      material={m.hair}
+                      position={[0.058, 0.09, 0.072]}
+                      rotation={[0.5, -0.1, -0.3]}
+                      scale={[1.0, 0.85, 0.8]}
+                    />
                   </>
                 )}
+                {look.hairStyle === 'CURLS' &&
+                  CURL_SPOTS.map(([x, y, z, sc], i) => (
+                    <mesh key={i} geometry={g.curl} material={m.hair} position={[x, y, z]} scale={sc} castShadow={i < 4} />
+                  ))}
                 {look.hairStyle === 'PONYTAIL' && (
                   <>
-                    <mesh position={[0, 0.05, -0.14]} rotation={[0.85, 0, 0]} material={m.hair}>
-                      <capsuleGeometry args={[0.047, 0.2, 4, 8]} />
-                    </mesh>
-                    <mesh position={[0, 0.09, -0.11]} material={m.hair}>
-                      <sphereGeometry args={[0.042, 8, 6]} />
-                    </mesh>
+                    <mesh geometry={g.curl} material={m.hair} position={[0, 0.075, -0.085]} scale={[1.15, 1.0, 1.1]} />
+                    <mesh geometry={g.ponytailTie} material={m.trim} position={[0, 0.04, -0.125]} rotation={[0.75, 0, 0]} />
+                    <mesh
+                      geometry={g.ponytail}
+                      material={m.hair}
+                      position={[0, 0.006, -0.175]}
+                      rotation={[1.0, 0, 0]}
+                      scale={[1.05, 1.1, 1.05]}
+                    />
+                    <mesh
+                      geometry={g.ponytail}
+                      material={m.hair}
+                      position={[0, -0.075, -0.212]}
+                      rotation={[0.62, 0, 0]}
+                      scale={[0.9, 0.95, 0.9]}
+                    />
+                    <mesh
+                      geometry={g.ponytail}
+                      material={m.hair}
+                      position={[0, -0.142, -0.226]}
+                      rotation={[0.35, 0, 0]}
+                      scale={[0.7, 0.8, 0.7]}
+                    />
                   </>
                 )}
-                {look.hairStyle === 'BRAIDS' && (
-                  <>
-                    {[-0.085, 0.085].map((x, i) => (
-                      <mesh key={i} position={[x, -0.09, -0.07]} rotation={[0.22, 0, x > 0 ? 0.14 : -0.14]} material={m.hair}>
-                        <capsuleGeometry args={[0.031, 0.22, 3, 6]} />
-                      </mesh>
-                    ))}
-                  </>
-                )}
+                {look.hairStyle === 'BRAIDS' &&
+                  ([-1, 1] as const).map((s) => (
+                    <group key={s}>
+                      <mesh
+                        geometry={g.braid}
+                        material={m.hair}
+                        position={[s * 0.082, -0.075, -0.07]}
+                        rotation={[0.24, 0, s * 0.12]}
+                      />
+                      <mesh
+                        geometry={g.braid}
+                        material={m.hair}
+                        position={[s * 0.103, -0.045, -0.012]}
+                        rotation={[0.2, 0, s * 0.3]}
+                        scale={[0.82, 0.82, 0.82]}
+                      />
+                      <mesh geometry={g.bead} material={m.trim} position={[s * 0.097, -0.19, -0.094]} />
+                      <mesh geometry={g.bead} material={m.trim} position={[s * 0.105, -0.158, -0.027]} />
+                    </group>
+                  ))}
                 {look.hairStyle === 'LOCS' && (
                   <>
-                    {[-0.09, -0.03, 0.03, 0.09].map((x, i) => (
-                      <mesh key={i} position={[x, -0.07, -0.1 + Math.abs(x) * 0.25]} rotation={[0.18, 0, x * -0.6]} material={m.hair}>
-                        <capsuleGeometry args={[0.027, 0.24, 3, 6]} />
-                      </mesh>
+                    <mesh geometry={g.curl} material={m.hair} position={[0, 0.082, -0.045]} scale={[1.7, 1.22, 1.55]} castShadow />
+                    <mesh geometry={g.curl} material={m.hair} position={[-0.068, 0.028, -0.072]} scale={[0.92, 0.82, 0.92]} />
+                    <mesh geometry={g.curl} material={m.hair} position={[0.068, 0.028, -0.072]} scale={[0.92, 0.82, 0.92]} />
+                    {LOC_SPOTS.map(([x, z, rz, len], i) => (
+                      <mesh
+                        key={i}
+                        geometry={g.loc}
+                        material={m.hair}
+                        position={[x, -0.13, z]}
+                        rotation={[0.2, 0, rz]}
+                        scale={[1, len * 0.95, 1]}
+                      />
                     ))}
                   </>
                 )}
@@ -530,126 +713,12 @@ export function RunnerModel({ look, getAnim, hideBody, register }: RunnerModelPr
             </group>
 
             {/* arms */}
-            <group ref={armL} position={[-0.25, 0.52, 0]}>
-              <mesh position={[0, -0.14, 0]} castShadow material={m.skin}>
-                <capsuleGeometry args={[0.055, 0.18, 4, 8]} />
-              </mesh>
-              <mesh position={[0, -sleeveLen / 2 - 0.005, 0]} material={m.jersey}>
-                <cylinderGeometry args={[0.068, 0.066, sleeveLen, 8]} />
-              </mesh>
-              {o.armCoverage > 0.2 && (
-                <mesh position={[0, -sleeveLen + 0.012, 0]} material={m.trim}>
-                  <cylinderGeometry args={[0.069, 0.069, 0.026, 8]} />
-                </mesh>
-              )}
-              <group ref={elbowL} position={[0, -0.28, 0]}>
-                <mesh position={[0, -0.12, 0]} castShadow material={m.skin}>
-                  <capsuleGeometry args={[0.048, 0.17, 4, 8]} />
-                </mesh>
-                <mesh position={[0, -0.26, 0]} material={m.skin}>
-                  <sphereGeometry args={[0.052, 8, 6]} />
-                </mesh>
-              </group>
-            </group>
-            <group ref={armR} position={[0.25, 0.52, 0]}>
-              <mesh position={[0, -0.14, 0]} castShadow material={m.skin}>
-                <capsuleGeometry args={[0.055, 0.18, 4, 8]} />
-              </mesh>
-              <mesh position={[0, -sleeveLen / 2 - 0.005, 0]} material={m.jersey}>
-                <cylinderGeometry args={[0.068, 0.066, sleeveLen, 8]} />
-              </mesh>
-              {o.armCoverage > 0.2 && (
-                <mesh position={[0, -sleeveLen + 0.012, 0]} material={m.trim}>
-                  <cylinderGeometry args={[0.069, 0.069, 0.026, 8]} />
-                </mesh>
-              )}
-              <group ref={elbowR} position={[0, -0.28, 0]}>
-                <mesh position={[0, -0.12, 0]} castShadow material={m.skin}>
-                  <capsuleGeometry args={[0.048, 0.17, 4, 8]} />
-                </mesh>
-                <mesh position={[0, -0.26, 0]} material={m.skin}>
-                  <sphereGeometry args={[0.052, 8, 6]} />
-                </mesh>
-              </group>
-            </group>
+            {renderArm(armL, elbowL, g.handL, -1)}
+            {renderArm(armR, elbowR, g.handR, 1)}
 
             {/* legs */}
-            <group ref={legL} position={[-0.105, 0, 0]}>
-              <mesh position={[0, -0.23, 0]} castShadow material={m.skin}>
-                <capsuleGeometry args={[0.076, 0.3, 4, 8]} />
-              </mesh>
-              <mesh position={[0, -shortsSleeve / 2 + 0.025, 0]} castShadow material={m.shorts}>
-                <cylinderGeometry args={[shortsRadius, shortsRadius * 0.94, shortsSleeve, 8]} />
-              </mesh>
-              {o.shortStyle !== 'tights' && (
-                <mesh position={[0, -shortsSleeve + 0.04, 0]} material={m.shortsTrim}>
-                  <cylinderGeometry args={[shortsRadius * 0.95, shortsRadius * 0.95, 0.028, 8]} />
-                </mesh>
-              )}
-              <group ref={kneeL} position={[0, -0.46, 0]}>
-                <mesh position={[0, -0.2, 0]} castShadow material={o.shortStyle === 'tights' ? m.shorts : m.skin}>
-                  <capsuleGeometry args={[0.06, 0.28, 4, 8]} />
-                </mesh>
-                {/* sock */}
-                <mesh position={[0, -0.42 + sockH / 2, 0]} material={m.sock}>
-                  <cylinderGeometry args={[0.066, 0.06, sockH, 8]} />
-                </mesh>
-                {/* shoe */}
-                <group position={[0, -0.45, 0.055]}>
-                  <mesh position={[0, 0, 0.02]} castShadow material={m.shoe}>
-                    <boxGeometry args={[0.112, 0.085, 0.26]} />
-                  </mesh>
-                  <mesh position={[0, 0.015, 0.14]} material={m.shoe}>
-                    <sphereGeometry args={[0.058, 8, 6]} />
-                  </mesh>
-                  <mesh position={[0, -0.05, 0.02]} material={m.sole}>
-                    <boxGeometry args={[0.12, 0.028, 0.28]} />
-                  </mesh>
-                  {o.jersey === 'elite' && (
-                    <mesh position={[0, 0.026, -0.02]} material={m.trim}>
-                      <boxGeometry args={[0.08, 0.012, 0.12]} />
-                    </mesh>
-                  )}
-                </group>
-              </group>
-            </group>
-            <group ref={legR} position={[0.105, 0, 0]}>
-              <mesh position={[0, -0.23, 0]} castShadow material={m.skin}>
-                <capsuleGeometry args={[0.076, 0.3, 4, 8]} />
-              </mesh>
-              <mesh position={[0, -shortsSleeve / 2 + 0.025, 0]} castShadow material={m.shorts}>
-                <cylinderGeometry args={[shortsRadius, shortsRadius * 0.94, shortsSleeve, 8]} />
-              </mesh>
-              {o.shortStyle !== 'tights' && (
-                <mesh position={[0, -shortsSleeve + 0.04, 0]} material={m.shortsTrim}>
-                  <cylinderGeometry args={[shortsRadius * 0.95, shortsRadius * 0.95, 0.028, 8]} />
-                </mesh>
-              )}
-              <group ref={kneeR} position={[0, -0.46, 0]}>
-                <mesh position={[0, -0.2, 0]} castShadow material={o.shortStyle === 'tights' ? m.shorts : m.skin}>
-                  <capsuleGeometry args={[0.06, 0.28, 4, 8]} />
-                </mesh>
-                <mesh position={[0, -0.42 + sockH / 2, 0]} material={m.sock}>
-                  <cylinderGeometry args={[0.066, 0.06, sockH, 8]} />
-                </mesh>
-                <group position={[0, -0.45, 0.055]}>
-                  <mesh position={[0, 0, 0.02]} castShadow material={m.shoe}>
-                    <boxGeometry args={[0.112, 0.085, 0.26]} />
-                  </mesh>
-                  <mesh position={[0, 0.015, 0.14]} material={m.shoe}>
-                    <sphereGeometry args={[0.058, 8, 6]} />
-                  </mesh>
-                  <mesh position={[0, -0.05, 0.02]} material={m.sole}>
-                    <boxGeometry args={[0.12, 0.028, 0.28]} />
-                  </mesh>
-                  {o.jersey === 'elite' && (
-                    <mesh position={[0, 0.026, -0.02]} material={m.trim}>
-                      <boxGeometry args={[0.08, 0.012, 0.12]} />
-                    </mesh>
-                  )}
-                </group>
-              </group>
-            </group>
+            {renderLeg(legL, kneeL, -1)}
+            {renderLeg(legR, kneeR, 1)}
           </group>
         </group>
       </group>

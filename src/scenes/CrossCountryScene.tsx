@@ -6,6 +6,7 @@ import { LIGHTING_PRESETS, SceneLights, Clouds } from './SkyDome';
 import { ChevronTrail } from './ChevronTrail';
 import { FinishArch } from './FinishArch';
 import { mulberry32 } from '../utils/hash';
+import { makeBroadleafCanopy, makeBushClump, makeConiferFoliage } from './runnerGeometries';
 
 const MUD_PATCHES: [number, number][] = [
   [0.14, 0.22],
@@ -88,8 +89,21 @@ function Terrain() {
 function Forest({ course }: { course: Course }) {
   const trunkRef = useRef<THREE.InstancedMesh>(null);
   const leafRef = useRef<THREE.InstancedMesh>(null);
+  const broadRef = useRef<THREE.InstancedMesh>(null);
   const bushRef = useRef<THREE.InstancedMesh>(null);
   const rockRef = useRef<THREE.InstancedMesh>(null);
+  // High-poly instanced foliage: four-tier conifers, rounded broadleaf canopies and bush clumps.
+  const coniferGeo = useMemo(() => makeConiferFoliage(), []);
+  const broadGeo = useMemo(() => makeBroadleafCanopy(), []);
+  const bushGeo = useMemo(() => makeBushClump(), []);
+  useEffect(
+    () => () => {
+      coniferGeo.dispose();
+      broadGeo.dispose();
+      bushGeo.dispose();
+    },
+    [coniferGeo, broadGeo, bushGeo],
+  );
 
   const pathPts = useMemo(() => {
     const pts: { x: number; z: number }[] = [];
@@ -113,48 +127,72 @@ function Forest({ course }: { course: Course }) {
     const dummy = new THREE.Object3D();
     const col = new THREE.Color();
     const treeCount = 120;
+    const coniferCount = 82;
     const trunks = trunkRef.current;
     const leaves = leafRef.current;
-    if (trunks && leaves) {
+    const broad = broadRef.current;
+    if (trunks && leaves && broad) {
       const greens = ['#1E5A3A', '#246B43', '#2E7D4E', '#3B8F58', '#1A4E34', '#2F6B3F'];
-      let placed = 0;
-      let guard = 0;
-      while (placed < treeCount && guard < 3000) {
-        guard++;
+      const setTree = (placed: number) => {
         const x = (rng() - 0.5) * 220;
         const z = (rng() - 0.5) * 180;
-        if (Math.abs(x) > 112 || Math.abs(z) > 94) continue;
-        if (distToPath(x, z) < 9.5) continue;
+        if (Math.abs(x) > 112 || Math.abs(z) > 94) return false;
+        if (distToPath(x, z) < 9.5) return false;
         const y = xcHeightAt(x, z);
         const scale = 0.75 + rng() * 0.9;
+        const yaw = rng() * Math.PI;
+        const conifer = placed < coniferCount;
+        const bIdx = placed - coniferCount;
         // trunk
-        dummy.position.set(x, y + 0.9 * scale, z);
-        dummy.rotation.set(0, rng() * Math.PI, 0);
-        dummy.scale.set(scale, scale, scale);
+        dummy.position.set(x, y + (conifer ? 1.1 : 1.35) * scale, z);
+        dummy.rotation.set(0, yaw, 0);
+        if (conifer) dummy.scale.set(scale, scale, scale);
+        else dummy.scale.set(scale * 0.8, scale * 1.3, scale * 0.8);
         dummy.updateMatrix();
-        trunks.setMatrixAt(placed, dummy.matrix);
+        trunks.setMatrixAt(conifer ? placed : coniferCount + bIdx, dummy.matrix);
         col.set(placed % 3 === 0 ? '#5B3A22' : '#6B4527');
-        trunks.setColorAt(placed, col);
-        // foliage cone
-        dummy.position.set(x, y + 2.9 * scale, z);
-        const w = 0.85 + rng() * 0.45;
-        dummy.scale.set(scale * w, scale * (0.9 + rng() * 0.5), scale * w);
-        dummy.rotation.set(0, rng() * Math.PI, 0);
-        dummy.updateMatrix();
-        leaves.setMatrixAt(placed, dummy.matrix);
-        col.set(greens[Math.floor(rng() * greens.length)]);
-        col.multiplyScalar(0.85 + rng() * 0.3);
-        leaves.setColorAt(placed, col);
-        placed++;
+        trunks.setColorAt(conifer ? placed : coniferCount + bIdx, col);
+        // layered high-poly foliage
+        if (conifer) {
+          dummy.position.set(x, y + 2.9 * scale, z);
+          const w = 0.85 + rng() * 0.45;
+          dummy.scale.set(scale * w, scale * (0.9 + rng() * 0.5), scale * w);
+          dummy.rotation.set(0, yaw, 0);
+          dummy.updateMatrix();
+          leaves.setMatrixAt(placed, dummy.matrix);
+          col.set(greens[Math.floor(rng() * greens.length)]);
+          col.multiplyScalar(0.85 + rng() * 0.3);
+          leaves.setColorAt(placed, col);
+        } else {
+          dummy.position.set(x, y + 3.15 * scale, z);
+          const w = 1.55 + rng() * 0.6;
+          dummy.scale.set(scale * w, scale * w * (0.88 + rng() * 0.2), scale * w);
+          dummy.rotation.set(0, yaw, 0);
+          dummy.updateMatrix();
+          broad.setMatrixAt(bIdx, dummy.matrix);
+          col.set(greens[Math.floor(rng() * greens.length)]);
+          col.multiplyScalar(0.9 + rng() * 0.3);
+          broad.setColorAt(bIdx, col);
+        }
+        return true;
+      };
+      let placed = 0;
+      let guard = 0;
+      while (placed < treeCount && guard < 4000) {
+        guard++;
+        if (setTree(placed)) placed++;
       }
-      trunks.instanceMatrix.needsUpdate = true;
-      leaves.instanceMatrix.needsUpdate = true;
-      if (trunks.instanceColor) trunks.instanceColor.needsUpdate = true;
-      if (leaves.instanceColor) leaves.instanceColor.needsUpdate = true;
-      (trunks.material as THREE.Material).needsUpdate = true;
-      (leaves.material as THREE.Material).needsUpdate = true;
-      trunks.computeBoundingSphere();
-      leaves.computeBoundingSphere();
+      for (const [mesh, n] of [
+        [trunks, treeCount],
+        [leaves, coniferCount],
+        [broad, treeCount - coniferCount],
+      ] as [THREE.InstancedMesh, number][]) {
+        mesh.instanceMatrix.needsUpdate = true;
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+        (mesh.material as THREE.Material).needsUpdate = true;
+        mesh.computeBoundingSphere();
+        mesh.count = n;
+      }
     }
 
     const bushes = bushRef.current;
@@ -209,19 +247,23 @@ function Forest({ course }: { course: Course }) {
   return (
     <group>
       <instancedMesh ref={trunkRef} args={[undefined, undefined, 120]} frustumCulled={false} castShadow>
-        <cylinderGeometry args={[0.22, 0.32, 1.8, 6]} />
+        <cylinderGeometry args={[0.19, 0.34, 2.2, 16]} />
         <meshStandardMaterial roughness={0.95} />
       </instancedMesh>
-      <instancedMesh ref={leafRef} args={[undefined, undefined, 120]} frustumCulled={false} castShadow>
-        <coneGeometry args={[2.1, 5.6, 7]} />
+      <instancedMesh ref={leafRef} args={[undefined, undefined, 82]} frustumCulled={false} castShadow>
+        <primitive object={coniferGeo} attach="geometry" />
+        <meshStandardMaterial roughness={0.92} />
+      </instancedMesh>
+      <instancedMesh ref={broadRef} args={[undefined, undefined, 38]} frustumCulled={false} castShadow>
+        <primitive object={broadGeo} attach="geometry" />
         <meshStandardMaterial roughness={0.92} />
       </instancedMesh>
       <instancedMesh ref={bushRef} args={[undefined, undefined, 80]} frustumCulled={false}>
-        <icosahedronGeometry args={[1, 0]} />
+        <primitive object={bushGeo} attach="geometry" />
         <meshStandardMaterial roughness={0.95} />
       </instancedMesh>
       <instancedMesh ref={rockRef} args={[undefined, undefined, 36]} frustumCulled={false}>
-        <dodecahedronGeometry args={[1, 0]} />
+        <dodecahedronGeometry args={[1, 1]} />
         <meshStandardMaterial color="#8C97A3" roughness={0.95} flatShading />
       </instancedMesh>
     </group>
@@ -250,7 +292,7 @@ function Mountains() {
     <group>
       {peaks.map((p, i) => (
         <mesh key={i} position={[p.x, p.h / 2 - 6, p.z]}>
-          <coneGeometry args={[p.r, p.h, 5]} />
+          <coneGeometry args={[p.r, p.h, 12, 3]} />
           <meshStandardMaterial color={p.color} roughness={1} flatShading />
         </mesh>
       ))}
@@ -272,7 +314,7 @@ function ChuteFlags({ course }: { course: Course }) {
       {flags.map((f, i) => (
         <group key={i} position={f.pos} rotation={[0, f.rotY, 0]}>
           <mesh position={[0, 1.5, 0]} castShadow>
-            <cylinderGeometry args={[0.045, 0.055, 3.0, 6]} />
+            <cylinderGeometry args={[0.045, 0.055, 3.0, 16]} />
             <meshStandardMaterial color="#F5F1E6" roughness={0.6} />
           </mesh>
           <mesh position={[0.42, 2.72, 0]} rotation={[0, 0, -Math.PI / 2]}>
