@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { xcHeightAt, type Course } from '../race/course';
 import type { RaceSetup } from '../types';
 import { LIGHTING_PRESETS, SceneLights, Clouds } from './SkyDome';
+import { heightFogColor, heightFogDensity } from './heightFog';
 import { ChevronTrail } from './ChevronTrail';
 import { FinishArch } from './FinishArch';
 import { mulberry32 } from '../utils/hash';
@@ -363,7 +364,7 @@ export function CrossCountryScene({ setup, course, chevronColor = '#C6F135' }: C
     <group>
       <SceneLights lighting={lighting} shadowRadius={135} />
       <Clouds tint={lighting === 'DUSK' ? '#FFD9C2' : '#FFFFFF'} />
-      <fog attach="fog" args={[preset.fogColor, 75, 300]} />
+      <fogExp2 attach="fog" args={[heightFogColor(lighting, preset.fogColor, 'xc'), heightFogDensity(lighting, 'xc')]} />
       <color attach="background" args={[preset.horizon]} />
 
       <Terrain />

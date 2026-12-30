@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { ovalPoint, type Course, type TrackLayout } from '../race/course';
 import type { RaceSetup } from '../types';
 import { LIGHTING_PRESETS, SceneLights, Clouds } from './SkyDome';
+import { heightFogColor, heightFogDensity } from './heightFog';
 import { infieldGeometry, ovalRibbon } from './trackGeometry';
 import { ChevronTrail } from './ChevronTrail';
 import { FinishArch } from './FinishArch';
@@ -288,7 +289,10 @@ export function TrackScene({ setup, course, chevronColor = '#C6F135' }: TrackSce
     <group>
       <SceneLights lighting={lighting} shadowRadius={indoor ? 80 : 112} />
       {!indoor && <Clouds tint={lighting === 'DUSK' ? '#FFD9C2' : lighting === 'TWILIGHT' ? '#D9C8F5' : '#FFFFFF'} />}
-      {!indoor && <fog attach="fog" args={[preset.fogColor, 150, 430]} />}
+      <fogExp2
+        attach="fog"
+        args={[heightFogColor(lighting, preset.fogColor, indoor ? 'arena' : 'track'), heightFogDensity(lighting, indoor ? 'arena' : 'track')]}
+      />
       <color attach="background" args={[indoor ? '#060D1B' : preset.top]} />
 
       {/* Outer ground */}
