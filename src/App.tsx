@@ -12,6 +12,8 @@ import { GlobeScreen } from './ui/GlobeScreen';
 import { TrainScreen } from './ui/TrainScreen';
 import { TeamScreen } from './ui/TeamScreen';
 import { HallOfFameView } from './ui/HallOfFameView';
+import { RanksScreen } from './ui/RanksScreen';
+import { LifeScreen } from './ui/LifeScreen';
 import { SettingsModal } from './ui/SettingsModal';
 import { YearEndModal, RetireModal } from './ui/YearEndModal';
 import { OlympicIntroModal } from './ui/OlympicIntroModal';
@@ -102,10 +104,11 @@ export default function App() {
 
   // A career screen without a career falls back to the title screen.
   let view = screen;
-  if ((screen === 'hub' || screen === 'globe' || screen === 'train' || screen === 'team' || screen === 'race') && !career) {
+  const careerScreens = ['hub', 'globe', 'train', 'team', 'race', 'ranks', 'life'];
+  if (careerScreens.includes(screen) && !career) {
     view = 'title';
   }
-  if ((screen === 'hub' || screen === 'globe' || screen === 'train' || screen === 'team') && career?.retired) {
+  if ((screen === 'hub' || screen === 'globe' || screen === 'train' || screen === 'team' || screen === 'ranks' || screen === 'life') && career?.retired) {
     view = 'hall';
   }
 
@@ -119,6 +122,8 @@ export default function App() {
       {view === 'team' && <TeamScreen />}
       {view === 'race' && <RaceScreen />}
       {view === 'hall' && <HallOfFameView />}
+      {view === 'ranks' && <RanksScreen />}
+      {view === 'life' && <LifeScreen />}
 
       {modal === 'settings' && <SettingsModal onClose={closeModal} />}
       {modal === 'yearEnd' && <YearEndModal onClose={closeModal} />}

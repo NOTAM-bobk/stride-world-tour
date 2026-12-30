@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { RaceRewardSummary, RaceSetup } from '../types';
 
-export type Screen = 'title' | 'create' | 'hub' | 'globe' | 'train' | 'team' | 'race' | 'hall';
+export type Screen = 'title' | 'create' | 'hub' | 'globe' | 'train' | 'team' | 'race' | 'hall' | 'ranks' | 'life';
 export type ModalId = 'settings' | 'yearEnd' | 'retire' | 'olympicIntro' | null;
 
 export interface YearEndInfo {

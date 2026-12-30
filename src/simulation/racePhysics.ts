@@ -194,11 +194,11 @@ export function medalForPlacement(placement: number): 'gold' | 'silver' | 'bronz
 
 /** Focus events for each specialty. */
 export const FOCUS_EVENT_MAP: Record<string, string[]> = {
-  SPRINT: ['400m', '800m'],
-  MIDDLE: ['800m', '1500m'],
-  STEEPLE: ['3000m_SC'],
+  SPRINT: ['200m', '400m', '600m'],
+  MIDDLE: ['600m', '800m', '1000m', '1500m'],
+  STEEPLE: ['2000m_SC', '3000m_SC'],
   DISTANCE: ['5000m', '10000m'],
-  XC: ['XC_5K', 'XC_8K', 'XC_10K'],
+  XC: ['XC_5K', 'XC_6K', 'XC_8K', 'XC_10K'],
 };
 
 export function isFocusEvent(focus: string, eventId: string): boolean {

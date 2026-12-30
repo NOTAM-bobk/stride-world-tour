@@ -16,8 +16,10 @@ import {
   advanceWeek as advanceWeekPure,
   applyAcceptSponsor,
   applyBuyGearTier,
+  applyBuyLifestyle,
   applyDropSponsor,
   applyHireCoach,
+  applyLifeActivity,
   applyRaceToCareer,
   applyRetire,
   applyUpgradeStat,
@@ -27,7 +29,7 @@ import {
   type AdvanceWeekResult,
   type RetirementResult,
 } from '../simulation/progress';
-import { parseSaveFile, type ParsedSave } from '../utils/storage';
+import { normalizeCareer, parseSaveFile, type ParsedSave } from '../utils/storage';
 
 export interface RetireOutcome {
   error: string | null;
@@ -41,6 +43,8 @@ interface GameStore {
   trophyRoom: HofPlaque[];
   startCareer: (profile: RunnerProfile) => void;
   doAction: (actionId: ActionId) => { error: string | null; messages: string[] };
+  doLifeActivity: (activityId: string) => { error: string | null; messages: string[] };
+  buyLifestyle: (itemId: string) => { error: string | null; message: string | null };
   advanceWeek: () => AdvanceWeekResult | null;
   finishRace: (setup: RaceSetup, outcome: RaceOutcome) => RaceRewardSummary | null;
   upgradeStat: (key: StatKey) => { error: string | null; message: string | null };
@@ -73,6 +77,24 @@ export const useGameStore = create<GameStore>()(
         if (res.error) return { error: res.error, messages: [] };
         set({ career: res.career });
         return { error: null, messages: res.messages };
+      },
+
+      doLifeActivity: (activityId) => {
+        const career = get().career;
+        if (!career) return { error: 'No active career', messages: [] };
+        const res = applyLifeActivity(career, activityId);
+        if (res.error) return { error: res.error, messages: [] };
+        set({ career: res.career });
+        return { error: null, messages: res.messages };
+      },
+
+      buyLifestyle: (itemId) => {
+        const career = get().career;
+        if (!career) return { error: 'No active career', message: null };
+        const res = applyBuyLifestyle(career, itemId);
+        if (res.error) return { error: res.error, message: null };
+        set({ career: res.career });
+        return { error: null, message: res.message };
       },
 
       advanceWeek: () => {
@@ -168,6 +190,15 @@ export const useGameStore = create<GameStore>()(
       name: 'stride-career-v1',
       version: 1,
       partialize: (state) => ({ career: state.career, trophyRoom: state.trophyRoom }),
+      // Backfill new fields (life, promotedLog, ...) when an older save loads.
+      merge: (persisted, current) => {
+        const saved = persisted as Partial<GameStore> | undefined;
+        return {
+          ...current,
+          ...saved,
+          career: saved?.career ? normalizeCareer(saved.career) : null,
+        } as GameStore;
+      },
     },
   ),
 );

@@ -1,8 +1,10 @@
 import { useGameStore } from '../store/useGameStore';
 import { useUiStore, type Screen } from '../store/useUiStore';
+import { defaultMeetFor } from '../simulation/calendarEngine';
+import { startMeet } from './startMeet';
 import { Icon, type IconName } from './Icon';
 
-type HubSection = 'hub' | 'globe' | 'train' | 'team' | 'hall';
+export type HubSection = 'hub' | 'globe' | 'train' | 'team' | 'hall' | 'ranks' | 'life';
 
 const NAV: { screen: Exclude<HubSection, 'hub'>; label: string; icon: IconName }[] = [
   { screen: 'globe', label: 'Race', icon: 'flag' },
@@ -22,6 +24,9 @@ interface GameHeaderProps {
  * Race / Train / Team / Hall buttons, a back button on sub-screens and the
  * settings button on the right. Nothing sits in the top-left on the home
  * screen itself.
+ *
+ * Race is one action: it starts the default (first open) meet straight away.
+ * When no meet is open it opens the globe and says why.
  */
 export function GameHeader({ active, overlay = false }: GameHeaderProps) {
   const career = useGameStore((s) => s.career);
@@ -29,6 +34,30 @@ export function GameHeader({ active, overlay = false }: GameHeaderProps) {
   const openModal = useUiStore((s) => s.openModal);
   const backTarget: Screen = career && !career.retired ? 'hub' : 'title';
   const isHub = active === 'hub';
+
+  const handleNav = (screen: Exclude<HubSection, 'hub'>) => {
+    if (screen !== 'globe') {
+      navigate(screen);
+      return;
+    }
+    const fresh = useGameStore.getState().career;
+    if (!fresh) {
+      navigate('globe');
+      return;
+    }
+    const pick = defaultMeetFor(fresh);
+    if (pick.meet && pick.ok) {
+      const res = startMeet(pick.meet);
+      if (res.ok) return;
+    }
+    const ui = useUiStore.getState();
+    if (ui.screen !== 'globe') {
+      navigate('globe');
+      if (pick.reason) ui.showToast(`${pick.reason} Pick another meet on the globe.`, 'warn');
+    } else if (pick.reason) {
+      ui.showToast(pick.reason, 'warn');
+    }
+  };
 
   return (
     <header
@@ -63,8 +92,9 @@ export function GameHeader({ active, overlay = false }: GameHeaderProps) {
                 <button
                   key={item.screen}
                   type="button"
-                  onClick={() => navigate(item.screen)}
+                  onClick={() => handleNav(item.screen)}
                   aria-current={isActive ? 'page' : undefined}
+                  title={isRace ? 'Start the default race (one click)' : undefined}
                   className={`flex min-h-[48px] min-w-0 items-center justify-center gap-1.5 rounded-xl border-2 px-1 font-pixel text-[13px] font-bold uppercase tracking-wide transition-[transform,background-color,box-shadow] duration-100 active:translate-y-[3px] active:shadow-none sm:min-h-[56px] sm:gap-2 sm:px-2 sm:text-lg lg:px-4 lg:text-2xl ${tone}`}
                 >
                   <Icon name={item.icon} className="hidden h-4 w-4 shrink-0 sm:block lg:h-5 lg:w-5" />

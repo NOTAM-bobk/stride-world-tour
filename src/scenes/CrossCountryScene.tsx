@@ -10,12 +10,6 @@ import { mulberry32 } from '../utils/hash';
 import { makeBroadleafCanopy, makeBushClump, makeConiferFoliage } from './runnerGeometries';
 import { getBarkTextures, getLeafTextures, getMeadowTextures, getMountainTextures, getMudTextures, getNeedleTextures, getRockTextures, getTrailTextures, getVergeTextures } from './worldTextures';
 
-const MUD_PATCHES: [number, number][] = [
-  [0.14, 0.22],
-  [0.52, 0.6],
-  [0.83, 0.89],
-];
-
 function ribbonBetween(
   course: Course,
   s0: number,
@@ -365,7 +359,7 @@ export function CrossCountryScene({ setup, course, chevronColor = '#C6F135' }: C
     const edgeA = ribbonBetween(course, 0, loop, -3.15, 3.15, 300, 0.045);
     const path = ribbonBetween(course, 0, loop, -2.72, 2.72, 300, 0.085);
     const startLine = ribbonBetween(course, loop - 0.35, loop + 0.35, -2.6, 2.6, 2, 0.125);
-    const mud = MUD_PATCHES.map(([a, b]) => ribbonBetween(course, a * loop, b * loop, -2.5, 2.5, 26, 0.115));
+    const mud = course.mudRanges.map(([a, b]) => ribbonBetween(course, a * loop, b * loop, -2.5, 2.5, 26, 0.115));
     return { edgeA, path, startLine, mud, centerLine, startRot };
   }, [course, loop]);
 

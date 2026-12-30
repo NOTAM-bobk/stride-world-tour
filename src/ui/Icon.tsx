@@ -47,7 +47,14 @@ export type IconName =
   | 'info'
   | 'trash'
   | 'edit'
-  | 'save';
+  | 'save'
+  | 'dumbbell'
+  | 'waves'
+  | 'leaf'
+  | 'brain'
+  | 'apple'
+  | 'gift'
+  | 'car';
 
 const PATHS: Record<IconName, ReactNode> = {
   play: <polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none" />,
@@ -254,6 +261,50 @@ const PATHS: Record<IconName, ReactNode> = {
     <>
       <path d="M5 4.5h11l3 3v12H5v-15Z" />
       <path d="M8 4.5V9h7V4.5M8 19.5v-5.5h8v5.5" />
+    </>
+  ),
+  dumbbell: (
+    <>
+      <path d="M6.5 9v6M17.5 9v6M3.5 10v4M20.5 10v4M6.5 12h11" />
+    </>
+  ),
+  waves: (
+    <>
+      <path d="M3 9c2-1.8 4-1.8 6 0s4 1.8 6 0 4-1.8 6 0" />
+      <path d="M3 13c2-1.8 4-1.8 6 0s4 1.8 6 0 4-1.8 6 0" />
+      <path d="M3 17c2-1.8 4-1.8 6 0s4 1.8 6 0 4-1.8 6 0" />
+    </>
+  ),
+  leaf: (
+    <>
+      <path d="M5 19c0-8 5-13 14-14 1 9-4 14-12 14H5Z" />
+      <path d="M5 19c3-5 7-8 11-10" />
+    </>
+  ),
+  brain: (
+    <>
+      <path d="M9.5 5.5a3 3 0 0 0-3 3 2.8 2.8 0 0 0-1.5 4.8A3 3 0 0 0 8 18.5a3 3 0 0 0 4-.8V6.5a2.4 2.4 0 0 0-2.5-1Z" />
+      <path d="M14.5 5.5a3 3 0 0 1 3 3 2.8 2.8 0 0 1 1.5 4.8A3 3 0 0 1 16 18.5a3 3 0 0 1-4-.8V6.5a2.4 2.4 0 0 1 2.5-1Z" />
+    </>
+  ),
+  apple: (
+    <>
+      <path d="M12 7.5c-1.5-1.5-4-1.5-5.2.6C5.2 10.5 6.2 16 8.5 18c1.1.9 2.4.4 3.5-.3 1.1.7 2.4 1.2 3.5.3 2.3-2 3.3-7.5 1.7-9.9-1.2-2.1-3.7-2.1-5.2-.6Z" />
+      <path d="M12 7.5c.1-2 1.2-3.4 3-4" />
+    </>
+  ),
+  gift: (
+    <>
+      <rect x="4" y="9" width="16" height="11" rx="1.4" />
+      <path d="M3 9h18M12 9v11M12 9c-1.4-3-5.2-3-5.2-1S9 9 12 9Zm0 0c1.4-3 5.2-3 5.2-1S15 9 12 9Z" />
+    </>
+  ),
+  car: (
+    <>
+      <path d="M4 16.5v-3l2-4.5h12l2 4.5v3" />
+      <path d="M3 16.5h18v2h-3v-2M6 18.5V16.5" />
+      <circle cx="7" cy="16.5" r="1.6" />
+      <circle cx="17" cy="16.5" r="1.6" />
     </>
   ),
 };

@@ -74,13 +74,23 @@ function CrowdInstances({ layout, baseLat, tiers, tierDepth, rise, firstY, count
 function SteepleBarriers({ course, width }: { course: Course; width: number }) {
   const barLen = width - 0.7;
   const stripeCount = 6;
+  // Jumps repeat every lap: draw one barrier per distinct track position.
+  const spots: { s: number; water: boolean; key: string }[] = [];
+  const seen = new Set<string>();
+  for (const b of course.barriers) {
+    const s = ((b.s % course.loopMeters) + course.loopMeters) % course.loopMeters;
+    const key = `${Math.round(s * 10)}:${b.water ? 'w' : 'b'}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    spots.push({ s, water: b.water, key });
+  }
   return (
     <group>
-      {course.barriers.map((b) => {
+      {spots.map((b) => {
         const p = course.poseAt(b.s, width / 2);
         const angle = Math.atan2(p.tx, p.tz);
         return (
-          <group key={b.index} position={[p.x, 0, p.z]} rotation={[0, angle, 0]}>
+          <group key={b.key} position={[p.x, 0, p.z]} rotation={[0, angle, 0]}>
             {/* rounded barrier rail (capsule) wrapped with red tape stripes */}
             <mesh position={[0, 0.88, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
               <capsuleGeometry args={[0.07, barLen - 0.14, 8, 20]} />

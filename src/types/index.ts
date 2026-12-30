@@ -14,13 +14,18 @@ export type RankId =
   | 'OLYMPICS';
 
 export type EventId =
+  | '200m'
   | '400m'
+  | '600m'
   | '800m'
+  | '1000m'
   | '1500m'
+  | '2000m_SC'
   | '3000m_SC'
   | '5000m'
   | '10000m'
   | 'XC_5K'
+  | 'XC_6K'
   | 'XC_8K'
   | 'XC_10K';
 
@@ -72,11 +77,19 @@ export type ActionId =
   | 'hills'
   | 'longRun'
   | 'strides'
+  | 'gym'
+  | 'altitude'
   | 'rest'
   | 'iceBath'
   | 'therapy'
+  | 'pool'
+  | 'yoga'
+  | 'nutrition'
   | 'classes'
-  | 'workShift';
+  | 'workShift'
+  | 'psych';
+
+export type ActionGroup = 'TRAIN' | 'RECOVER' | 'LIFE';
 
 export interface RunnerStats {
   topSpeed: number;
@@ -178,6 +191,55 @@ export interface SponsorState {
   progress: number;
 }
 
+/** BitLife-style life meters: how happy and how famous the athlete is. */
+export interface LifeState {
+  happiness: number; // 0..100
+  fame: number; // 0..100
+  owned: string[]; // lifestyle item ids
+  usedThisWeek: string[]; // life activity ids done this week
+}
+
+export interface LifeActivityDef {
+  id: string;
+  name: string;
+  icon: string;
+  blurb: string;
+  color: string;
+  cost: number;
+  energyCost: number; // positive drains energy, negative restores it
+  strain: number; // positive adds strain, negative relieves it
+  xp: number;
+  happiness: number;
+  fame: number;
+  rankMin?: number;
+  /** Special effect: resets strain and refills energy. */
+  vacation?: boolean;
+}
+
+export type LifestyleCategory = 'TRAINING' | 'RECOVERY' | 'CAREER' | 'LIFESTYLE';
+
+export interface LifestyleDef {
+  id: string;
+  name: string;
+  icon: string;
+  category: LifestyleCategory;
+  cost: number;
+  blurb: string;
+  color: string;
+  rankMin?: number;
+  statGain?: Partial<RunnerStats>;
+  /** Extra strain removed every week. */
+  weeklyStrain?: number;
+  /** Extra XP on races and weekly actions (0.1 = +10%). */
+  xpBonus?: number;
+  /** Extra prize money on every race (0.1 = +10%). */
+  prizeBonus?: number;
+  /** Cuts weeks off every new injury (minimum 1 week). */
+  injuryRelief?: number;
+  fame?: number;
+  happiness?: number;
+}
+
 export interface RivalState {
   id: string;
   name: string;
@@ -231,6 +293,9 @@ export interface WeeklyDigest {
 
 export interface CareerState {
   version: number;
+  // Save-compatible additions: older saves get defaults on load.
+  life?: LifeState;
+  promotedLog?: Partial<Record<RankId, { year: number; week: number }>>;
   createdAt: number;
   profile: RunnerProfile;
   year: number;
@@ -338,6 +403,8 @@ export interface EventDef {
   barriers: number;
   waterJumps: number;
   xcLoopMeters?: number;
+  /** Cross-country loop key (river / ridge / forest / championship). */
+  xcCourse?: string;
   isXc?: boolean;
   isSteeple?: boolean;
   tag: string;
@@ -482,6 +549,7 @@ export interface WeeklyActionDef {
   id: ActionId;
   name: string;
   icon: string;
+  group: ActionGroup;
   energyCost: number; // negative means it restores energy
   moneyCost: number;
   strain: number;
@@ -490,6 +558,10 @@ export interface WeeklyActionDef {
   blurb: string;
   focus: string;
   color: string;
+  /** Minimum rank index needed before this option unlocks. */
+  minRank?: number;
+  /** Permanent attribute gain when the action is done. */
+  statGain?: Partial<RunnerStats>;
 }
 
 export interface CountryDef {

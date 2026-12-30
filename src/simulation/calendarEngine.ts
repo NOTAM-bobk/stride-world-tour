@@ -319,12 +319,14 @@ export function generateWeekMeets(career: CareerState): Meet[] {
   for (const venue of VENUES) {
     if (venue.rankMin > rank.index) continue;
     if (!venue.modes.includes(mode)) continue;
+    // Rotate destinations week to week (the hometown meet always runs).
+    if (venue.id !== 'local' && hashInt('venue-week', year, week, venue.id) % 100 >= 55) continue;
     const events = EVENT_ORDER.filter(
       (id) => EVENTS[id].surfaces.includes(mode) && EVENTS[id].rankMin <= rank.index,
     );
     if (!events.length) continue;
     const h = hashInt('week-meets', year, week, venue.id, career.rank);
-    const count = Math.min(2, events.length);
+    const count = events.length >= 2 && ((h >>> 11) % 100) < 62 ? 2 : 1;
     const used = new Set<EventId>();
     const step = 1 + ((h >>> 5) % Math.max(1, events.length - 1));
     for (let k = 0; k < count; k++) {
@@ -357,6 +359,22 @@ export function generateWeekMeets(career: CareerState): Meet[] {
         }),
       );
     }
+  }
+  // Keep the weekly slate readable on the globe, list and mobile dock.
+  // The hometown meet always stays; other stops rotate by a week-seeded hash.
+  const MAX_WEEKLY_MEETS = 9;
+  if (meets.length > MAX_WEEKLY_MEETS) {
+    const keep = new Set<string>();
+    for (const m of meets) if (m.venueId === 'local') keep.add(m.id);
+    const scored = meets
+      .filter((m) => !keep.has(m.id))
+      .map((m) => ({ m, score: hashInt('meet-cap', year, week, career.rank, m.id) }))
+      .sort((a, b) => a.score - b.score || a.m.id.localeCompare(b.m.id));
+    for (const { m } of scored) {
+      if (keep.size >= MAX_WEEKLY_MEETS) break;
+      keep.add(m.id);
+    }
+    return meets.filter((m) => keep.has(m.id));
   }
   return meets;
 }
@@ -438,6 +456,34 @@ export function nextChampionshipInfo(career: Pick<CareerState, 'week' | 'rank' |
     label: championshipNameFor(career.rank, 'XC', career.year + 1),
     weeksAway: 52 - career.week + 14,
   };
+}
+
+export interface DefaultMeetPick {
+  meet: Meet | null;
+  ok: boolean;
+  reason: string | null;
+}
+
+/**
+ * The race that the one-click Race buttons start: the first meet you can
+ * enter this week (or the pending Olympic final). If none is open, returns
+ * the first meet plus the reason why it is blocked.
+ */
+export function defaultMeetFor(career: CareerState): DefaultMeetPick {
+  const meets: Meet[] = [];
+  if (career.pendingOlympicFinal) {
+    meets.push(buildOlympicFinalMeet(career, career.pendingOlympicFinal));
+  }
+  for (const m of generateWeekMeets(career)) {
+    if (!meets.some((x) => x.id === m.id)) meets.push(m);
+  }
+  for (const m of meets) {
+    const check = canEnterMeet(career, m);
+    if (check.ok) return { meet: m, ok: true, reason: null };
+  }
+  const first = meets[0] ?? null;
+  if (!first) return { meet: null, ok: false, reason: 'No meets this week — advance the week or check the calendar.' };
+  return { meet: first, ok: false, reason: canEnterMeet(career, first).reason ?? 'No meet is open right now.' };
 }
 
 /** A friendly reference for the world-record ghost of an event. */

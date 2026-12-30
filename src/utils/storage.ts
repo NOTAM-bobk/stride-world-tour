@@ -1,5 +1,6 @@
 import type { CareerState, HofPlaque, SettingsState } from '../types';
 import { RANKS, RANK_ORDER } from '../data/ranks';
+import { normalizeLife } from '../data/life';
 
 export const SAVE_VERSION = 1;
 
@@ -33,26 +34,13 @@ export interface ParsedSave {
   settings?: SettingsState;
 }
 
-export function parseSaveFile(text: string): ParsedSave {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(text);
-  } catch {
-    throw new Error('That file is not valid JSON.');
-  }
-  if (!raw || typeof raw !== 'object') throw new Error('That file does not contain a STRIDE save.');
-  const obj = raw as Partial<SaveFile> & { career?: Partial<CareerState> };
-  const career = obj.career;
-  if (!career || typeof career !== 'object') throw new Error('The save is missing its career data.');
-  if (!career.profile || typeof career.profile.name !== 'string') throw new Error('The save is missing your runner profile.');
-  if (!career.rank || !(RANK_ORDER as string[]).includes(career.rank)) throw new Error('The save has an unknown career rank.');
-  if (!career.stats || typeof career.stats.topSpeed !== 'number') throw new Error('The save is missing runner stats.');
-  if (typeof career.year !== 'number' || typeof career.week !== 'number') throw new Error('The save is missing calendar data.');
-  if (!career.gear || typeof career.gear.shoesId !== 'string') throw new Error('The save is missing gear data.');
-  // Fill defaults for forward compatibility with older saves.
-  const normalized: CareerState = {
-    ...(career as CareerState),
+/** Fill defaults for fields added after launch so old saves keep working. */
+export function normalizeCareer(career: CareerState): CareerState {
+  return {
+    ...career,
     version: SAVE_VERSION,
+    life: normalizeLife(career.life),
+    promotedLog: career.promotedLog ?? { HS_JV: { year: 1, week: 1 } },
     weeksSinceClass: career.weeksSinceClass ?? 0,
     gpa: career.gpa ?? 2.8,
     seasonBests: career.seasonBests ?? {},
@@ -72,11 +60,36 @@ export function parseSaveFile(text: string): ParsedSave {
     retired: career.retired ?? false,
     retiredYear: career.retiredYear ?? null,
     retirementSummary: career.retirementSummary ?? null,
-    weekly: career.weekly ?? { raced: false, usedActions: [], restCount: 0, classAttended: false },
+    weekly: {
+      raced: career.weekly?.raced ?? false,
+      usedActions: career.weekly?.usedActions ?? [],
+      restCount: career.weekly?.restCount ?? 0,
+      classAttended: career.weekly?.classAttended ?? false,
+    },
     rivals: career.rivals ?? [],
     history: career.history ?? [],
     news: career.news ?? [],
   };
+}
+
+export function parseSaveFile(text: string): ParsedSave {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    throw new Error('That file is not valid JSON.');
+  }
+  if (!raw || typeof raw !== 'object') throw new Error('That file does not contain a STRIDE save.');
+  const obj = raw as Partial<SaveFile> & { career?: Partial<CareerState> };
+  const career = obj.career;
+  if (!career || typeof career !== 'object') throw new Error('The save is missing its career data.');
+  if (!career.profile || typeof career.profile.name !== 'string') throw new Error('The save is missing your runner profile.');
+  if (!career.rank || !(RANK_ORDER as string[]).includes(career.rank)) throw new Error('The save has an unknown career rank.');
+  if (!career.stats || typeof career.stats.topSpeed !== 'number') throw new Error('The save is missing runner stats.');
+  if (typeof career.year !== 'number' || typeof career.week !== 'number') throw new Error('The save is missing calendar data.');
+  if (!career.gear || typeof career.gear.shoesId !== 'string') throw new Error('The save is missing gear data.');
+  // Fill defaults for forward compatibility with older saves.
+  const normalized: CareerState = normalizeCareer(career as CareerState);
   const trophyRoom = Array.isArray(obj.trophyRoom) ? (obj.trophyRoom as HofPlaque[]) : [];
   return { career: normalized, trophyRoom, settings: obj.settings };
 }

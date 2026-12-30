@@ -5,6 +5,7 @@ import { SPONSOR_MAP } from '../data/sponsors';
 import { ACTION_MAP } from '../data/coaches';
 import { EMPTY_GEAR, GEAR_SLOT_MAP, gearBonus, getGearTiers } from '../data/gear';
 import { EVENT_ORDER } from '../data/events';
+import { DEFAULT_LIFE, LIFE_ACTIVITY_MAP, LIFESTYLE_MAP, normalizeLife } from '../data/life';
 import type {
   ActionId,
   CareerState,
@@ -12,6 +13,7 @@ import type {
   HallOfFameSummary,
   GearSlot,
   HofPlaque,
+  LifeState,
   Meet,
   MinorInjury,
   NewsItem,
@@ -27,6 +29,7 @@ import type {
 import { clamp, roundTo } from '../utils/hash';
 import { formatTime, placementLabel } from '../utils/format';
 import {
+  STAT_META,
   isFocusEvent,
   medalForPlacement,
   placementPurseShare,
@@ -114,6 +117,41 @@ export function statUpgradeCost(level: number): number {
   return Math.round(22 + level * 2 + Math.pow(Math.max(0, level - 35), 1.55));
 }
 
+/* ----------------------------- Life & lifestyle ----------------------------- */
+
+export interface LifestyleBonuses {
+  weeklyStrain: number;
+  xpBonus: number;
+  prizeBonus: number;
+  injuryRelief: number;
+}
+
+/** Always returns a complete life block, even for older saves. */
+export function ensureLife(career: Pick<CareerState, 'life'>): LifeState {
+  return normalizeLife(career.life);
+}
+
+/** Aggregate passive bonuses from every owned lifestyle item. */
+export function lifestyleBonuses(career: Pick<CareerState, 'life'>): LifestyleBonuses {
+  const life = normalizeLife(career.life);
+  const out: LifestyleBonuses = { weeklyStrain: 0, xpBonus: 0, prizeBonus: 0, injuryRelief: 0 };
+  for (const id of life.owned) {
+    const def = LIFESTYLE_MAP[id];
+    if (!def) continue;
+    out.weeklyStrain += def.weeklyStrain ?? 0;
+    out.xpBonus += def.xpBonus ?? 0;
+    out.prizeBonus += def.prizeBonus ?? 0;
+    out.injuryRelief += def.injuryRelief ?? 0;
+  }
+  return out;
+}
+
+/** Happy athletes train better: up to ±5% XP around a mood of 50. */
+export function happinessXpBonus(career: Pick<CareerState, 'life'>): number {
+  const h = normalizeLife(career.life).happiness;
+  return clamp((h - 50) * 0.001, -0.05, 0.05);
+}
+
 /* ----------------------------- Career setup ----------------------------- */
 
 export function defaultProfile(): RunnerProfile {
@@ -141,6 +179,8 @@ export function createNewCareer(profile: RunnerProfile, now: number = Date.now()
   const mainRival = createRival([profile.name], rivalSeed, 'HS_JV');
   const base: CareerState = {
     version: 1,
+    life: { ...DEFAULT_LIFE, owned: [], usedThisWeek: [] },
+    promotedLog: { HS_JV: { year: 1, week: 1 } },
     createdAt: now,
     profile,
     year: 1,
@@ -325,10 +365,13 @@ export function applyRaceToCareer(
   rng: () => number = Math.random,
 ): AppliedRace {
   const c = clone(career);
+  c.life = ensureLife(c);
+  c.promotedLog = c.promotedLog ?? { HS_JV: { year: 1, week: 1 } };
   const { meet, event, venue } = setup;
   const eventId = event.id;
   const rank = RANKS[c.rank];
   const coach = COACH_MAP[c.coachId] ?? COACH_MAP.volunteer;
+  const lifestyle = lifestyleBonuses(c);
   const placement = outcome.placement;
   const fieldSize = outcome.fieldSize;
   const time = outcome.time;
@@ -366,7 +409,8 @@ export function applyRaceToCareer(
   const focusMul = isFocusEvent(c.profile.focus, eventId) ? 1.1 : 1;
   const gpaMul = rank.student ? 1 + clamp((c.gpa - 2.5) * 0.05, 0, 0.1) : 1;
   const coachMul = 1 + coach.xpBonus;
-  const placeXp = Math.round(baseXp * rankMul * meetMul * focusMul * gpaMul * coachMul);
+  const lifeMul = 1 + lifestyle.xpBonus + happinessXpBonus(c);
+  const placeXp = Math.round(baseXp * rankMul * meetMul * focusMul * gpaMul * coachMul * lifeMul);
   const xpBreakdown: { label: string; value: number }[] = [];
   xpBreakdown.push({
     label: `Finish & placing (${placementLabel(placement)}, ${rank.short} ×${rankMul.toFixed(2)}, meet ×${meetMul.toFixed(2)})`,
@@ -383,9 +427,12 @@ export function applyRaceToCareer(
   const totalXp = xpBreakdown.reduce((s, i) => s + i.value, 0);
 
   // --- Money ---
-  const prize = roundTo(meet.purse * placementPurseShare(placement, fieldSize), 5);
+  const prize = roundTo(meet.purse * placementPurseShare(placement, fieldSize) * (1 + lifestyle.prizeBonus), 5);
   const moneyBreakdown: { label: string; value: number }[] = [];
-  moneyBreakdown.push({ label: 'Prize money', value: prize });
+  moneyBreakdown.push({
+    label: lifestyle.prizeBonus > 0 ? 'Prize money (includes agent bonus)' : 'Prize money',
+    value: prize,
+  });
   const sponsorBefore = c.sponsor ? SPONSOR_MAP[c.sponsor.id] : null;
   let sponsorCompleted: string | null = null;
   let gearRewardText: string | null = null;
@@ -513,6 +560,9 @@ export function applyRaceToCareer(
   const strainAfter = c.strain + strainGainFor(c, strainBase);
   const strainResult = checkStrainInjury(c, strainAfter, rng);
   if (strainResult.triggered) {
+    if (lifestyle.injuryRelief > 0) {
+      strainResult.injury.weeksRemaining = Math.max(1, strainResult.injury.weeksRemaining - lifestyle.injuryRelief);
+    }
     c.activeInjury = strainResult.injury;
     c.strain = strainResult.newStrain;
     c.news.unshift(news(c.year, c.week, `Injury alert: ${strainResult.injury.name}. ${strainResult.injury.weeksRemaining} week(s) of rehab recommended.`, 'warn'));
@@ -533,6 +583,7 @@ export function applyRaceToCareer(
     promotedTo = status.nextRank;
     c.rank = promotedTo;
     c.bestRankIndex = Math.max(c.bestRankIndex, RANKS[promotedTo].index);
+    c.promotedLog = { ...(c.promotedLog ?? {}), [promotedTo]: { year: c.year, week: c.week } };
     c.rankProgress = { rating: 0, races: 0, championships: 0, championshipBest: null };
     c.news.unshift(news(c.year, c.week, `PROMOTED! You are now competing at ${RANKS[promotedTo].name}. ${RANKS[promotedTo].blurb}`, 'gold'));
     if (promotedTo === 'COLLEGE' && !c.rivals.some((r) => r.sinceRank === 'COLLEGE')) {
@@ -696,6 +747,9 @@ export function applyWeeklyAction(career: CareerState, actionId: ActionId, rng: 
   }
   const rank = RANKS[career.rank];
   const coach = COACH_MAP[career.coachId] ?? COACH_MAP.volunteer;
+  if (def.minRank && rank.index < def.minRank) {
+    return { career, error: `Requires ${RANKS[RANK_ORDER[def.minRank]].name}`, messages: [] };
+  }
   if (actionId === 'classes' && !rank.student) {
     return { career, error: 'You are not enrolled this season', messages: [] };
   }
@@ -712,8 +766,11 @@ export function applyWeeklyAction(career: CareerState, actionId: ActionId, rng: 
     return { career, error: `Not enough energy (need ${def.energyCost})`, messages: [] };
   }
   const c = clone(career);
+  c.life = ensureLife(c);
+  c.promotedLog = c.promotedLog ?? { HS_JV: { year: 1, week: 1 } };
   const messages: string[] = [];
   const maxEnergy = maxEnergyFor(c);
+  const lifestyle = lifestyleBonuses(c);
 
   // Energy & money
   if (def.energyCost >= 0) {
@@ -736,6 +793,9 @@ export function applyWeeklyAction(career: CareerState, actionId: ActionId, rng: 
   const strainAfter = Math.max(0, c.strain + strainDelta);
   const result = checkStrainInjury(c, strainAfter, rng);
   if (result.triggered) {
+    if (lifestyle.injuryRelief > 0) {
+      result.injury.weeksRemaining = Math.max(1, result.injury.weeksRemaining - lifestyle.injuryRelief);
+    }
     c.activeInjury = result.injury;
     c.strain = result.newStrain;
     messages.push(`Overtraining! ${result.injury.name} — ${result.injury.weeksRemaining} week(s) rehab`);
@@ -745,10 +805,21 @@ export function applyWeeklyAction(career: CareerState, actionId: ActionId, rng: 
   }
 
   // XP
-  const xpGain = Math.round(def.xp * (1 + coach.xpBonus * 0.5));
+  const xpGain = Math.round(def.xp * (1 + coach.xpBonus * 0.5 + lifestyle.xpBonus + happinessXpBonus(c)));
   c.xp += xpGain;
   c.totalXp += xpGain;
   messages.unshift(`+${xpGain} XP`);
+
+  // Permanent attribute gains from focused sessions
+  if (def.statGain) {
+    (Object.keys(def.statGain) as StatKey[]).forEach((key) => {
+      const gain = def.statGain?.[key] ?? 0;
+      if (gain <= 0) return;
+      const before = c.stats[key];
+      c.stats[key] = Math.min(MAX_STAT, before + gain);
+      if (c.stats[key] > before) messages.push(`${STAT_META[key].label} +${c.stats[key] - before}`);
+    });
+  }
 
   // Action specifics
   if (actionId === 'classes') {
@@ -791,12 +862,14 @@ export interface AdvanceWeekResult {
 
 export function advanceWeek(career: CareerState, rng: () => number = Math.random): AdvanceWeekResult {
   const c = clone(career);
+  c.life = ensureLife(c);
+  c.promotedLog = c.promotedLog ?? { HS_JV: { year: 1, week: 1 } };
   const lines: string[] = [];
   const oldWeek = c.week;
   let yearEndReview = false;
 
   // Weekly settle
-  const passive = passiveStrainRecovery(c);
+  const passive = passiveStrainRecovery(c) + lifestyleBonuses(c).weeklyStrain;
   const strainBefore = c.strain;
   c.strain = clamp(c.strain - passive, 0, 99);
   if (strainBefore - c.strain >= 1) lines.push(`Recovery: strain −${Math.round(strainBefore - c.strain)}`);
@@ -833,8 +906,18 @@ export function advanceWeek(career: CareerState, rng: () => number = Math.random
     c.pendingOlympicFinal = null;
   }
 
+  // Life check: mood fades without attention, and fame needs keeping.
+  const hadLifeTime = c.life.usedThisWeek.length > 0;
+  const happyBefore = c.life.happiness;
+  c.life.happiness = clamp(c.life.happiness - (hadLifeTime ? 1 : 4), 10, 100);
+  if (c.life.fame > 0) c.life.fame = clamp(c.life.fame - 1, 0, 100);
+  if (!hadLifeTime && happyBefore - c.life.happiness >= 1) {
+    lines.push('Life: no time off this week — happiness −4. Visit the Life tab for a break.');
+  }
+
   // Reset weekly flags for the new week
   c.weekly = { raced: false, usedActions: [], restCount: 0, classAttended: false };
+  c.life = { ...c.life, usedThisWeek: [] };
 
   let newWeek = oldWeek + 1;
   if (newWeek > 52) {
@@ -925,6 +1008,121 @@ export function advanceWeek(career: CareerState, rng: () => number = Math.random
   void rng;
 
   return { career: c, lines, enteredWeek: c.week, enteredYear: c.year, yearEndReview };
+}
+
+/* ----------------------------- Life activities & lifestyle ----------------------------- */
+
+export function applyLifeActivity(career: CareerState, activityId: string, rng: () => number = Math.random): ActionOutcome {
+  const def = LIFE_ACTIVITY_MAP[activityId];
+  if (!def) return { career, error: 'Unknown activity', messages: [] };
+  if (career.retired) return { career, error: 'This career is complete', messages: [] };
+  const c = clone(career);
+  c.life = ensureLife(c);
+  c.promotedLog = c.promotedLog ?? { HS_JV: { year: 1, week: 1 } };
+  if (c.life.usedThisWeek.includes(activityId)) {
+    return { career, error: `You already did ${def.name} this week`, messages: [] };
+  }
+  const rank = RANKS[c.rank];
+  if (def.rankMin && rank.index < def.rankMin) {
+    return { career, error: `Requires ${RANKS[RANK_ORDER[def.rankMin]].name}`, messages: [] };
+  }
+  if (def.cost > c.money) return { career, error: `Not enough cash (need $${def.cost})`, messages: [] };
+  if (def.energyCost > 0 && c.energy < def.energyCost) {
+    return { career, error: `Not enough energy (need ${def.energyCost})`, messages: [] };
+  }
+
+  const messages: string[] = [];
+  const maxEnergy = maxEnergyFor(c);
+  const coach = COACH_MAP[c.coachId] ?? COACH_MAP.volunteer;
+  if (def.cost > 0) {
+    c.money -= def.cost;
+    messages.push(`−$${def.cost}`);
+  }
+  c.energy = clamp(c.energy - def.energyCost, 0, maxEnergy);
+  if (def.energyCost < 0) messages.push(`+${-def.energyCost} energy`);
+  const strainBefore = c.strain;
+  let strainDelta = def.strain;
+  if (strainDelta > 0) strainDelta = strainGainFor(c, strainDelta);
+  let strainAfter = Math.max(0, c.strain + strainDelta);
+  if (def.vacation) strainAfter = 0;
+  const strainResult = checkStrainInjury(c, strainAfter, rng);
+  if (strainResult.triggered) {
+    if (strainResult.injury) {
+      const relief = lifestyleBonuses(c).injuryRelief;
+      if (relief > 0) strainResult.injury.weeksRemaining = Math.max(1, strainResult.injury.weeksRemaining - relief);
+    }
+    c.activeInjury = strainResult.injury;
+    c.strain = strainResult.newStrain;
+    messages.push(`Overtraining! ${strainResult.injury.name}`);
+    c.news.unshift(news(c.year, c.week, `Injury alert: ${strainResult.injury.name} (${strainResult.injury.weeksRemaining} week rehab). Rest or physical therapy.`, 'warn'));
+  } else {
+    c.strain = clamp(strainAfter, 0, 99);
+  }
+  if (c.strain < strainBefore) messages.push(`strain −${Math.round(strainBefore - c.strain)}`);
+  if (def.happiness) {
+    c.life.happiness = clamp(c.life.happiness + def.happiness, 0, 100);
+    messages.push(`+${def.happiness} happiness`);
+  }
+  if (def.fame) {
+    c.life.fame = clamp(c.life.fame + def.fame, 0, 100);
+    messages.push(`+${def.fame} fame`);
+  }
+  if (def.xp > 0) {
+    const xpGain = Math.round(def.xp * (1 + coach.xpBonus * 0.5 + lifestyleBonuses(c).xpBonus + happinessXpBonus(c)));
+    c.xp += xpGain;
+    c.totalXp += xpGain;
+    messages.unshift(`+${xpGain} XP`);
+  }
+  if (def.vacation) {
+    c.strain = 0;
+    messages.push('Legs fully reset');
+  }
+  c.life.usedThisWeek.push(activityId);
+  if (activityId === 'party') c.news.unshift(news(c.year, c.week, 'You threw a party that the whole town is still talking about.', 'info'));
+  else if (activityId === 'charity') c.news.unshift(news(c.year, c.week, 'You ran a charity 5K for a local cause. Fans loved it.', 'good'));
+  else if (activityId === 'getaway') c.news.unshift(news(c.year, c.week, 'A weekend away from the track. Fresh legs, clear head.', 'info'));
+  else if (activityId === 'socialPost') c.news.unshift(news(c.year, c.week, 'Your training vlog is making the rounds online.', 'info'));
+  c.news = c.news.slice(0, 30);
+  refreshHof(c);
+  return { career: c, error: null, messages };
+}
+
+export function applyBuyLifestyle(career: CareerState, itemId: string): SimpleResult {
+  const def = LIFESTYLE_MAP[itemId];
+  if (!def) return { career, error: 'Item not found', message: null };
+  if (career.retired) return { career, error: 'This career is complete', message: null };
+  const c = clone(career);
+  c.life = ensureLife(c);
+  c.promotedLog = c.promotedLog ?? { HS_JV: { year: 1, week: 1 } };
+  if (c.life.owned.includes(itemId)) return { career, error: 'You already own this', message: null };
+  if (def.rankMin && RANKS[c.rank].index < def.rankMin) {
+    return { career, error: `Requires ${RANKS[RANK_ORDER[def.rankMin]].name}`, message: null };
+  }
+  if (c.money < def.cost) return { career, error: `Not enough cash (need $${def.cost})`, message: null };
+  c.money -= def.cost;
+  c.life.owned.push(itemId);
+  const gains: string[] = [];
+  if (def.statGain) {
+    (Object.keys(def.statGain) as StatKey[]).forEach((key) => {
+      const gain = def.statGain?.[key] ?? 0;
+      if (gain <= 0) return;
+      const before = c.stats[key];
+      c.stats[key] = Math.min(MAX_STAT, before + gain);
+      if (c.stats[key] > before) gains.push(`${STAT_META[key].label} +${c.stats[key] - before}`);
+    });
+  }
+  if (def.fame) {
+    c.life.fame = clamp(c.life.fame + def.fame, 0, 100);
+    gains.push(`+${def.fame} fame`);
+  }
+  if (def.happiness) {
+    c.life.happiness = clamp(c.life.happiness + def.happiness, 0, 100);
+    gains.push(`+${def.happiness} happiness`);
+  }
+  c.news.unshift(news(c.year, c.week, `Lifestyle upgrade: ${def.name}. ${def.blurb}`, 'good'));
+  c.news = c.news.slice(0, 30);
+  refreshHof(c);
+  return { career: c, error: null, message: `${def.name} purchased${gains.length ? ' · ' + gains.join(' · ') : ''}` };
 }
 
 /* ----------------------------- Upgrades & deals ----------------------------- */

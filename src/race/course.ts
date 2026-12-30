@@ -145,28 +145,75 @@ export function xcHeightAt(x: number, z: number): number {
   );
 }
 
-const XC_CONTROLS: [number, number][] = [
-  [-58, -20],
-  [-26, -38],
-  [14, -38],
-  [44, -28],
-  [64, -6],
-  [52, 16],
-  [26, 16],
-  [8, 4],
-  [-10, 14],
-  [-28, 32],
-  [-52, 34],
-  [-72, 12],
-];
+export type XcCourseKey = 'river' | 'ridge' | 'forest' | 'championship';
+
+export interface XcCourseDef {
+  name: string;
+  controls: [number, number][];
+  mud: [number, number][];
+}
+
+/**
+ * Four distinct cross-country loops, all laid out on the same rolling
+ * terrain. Each event's `xcCourse` key picks the trail, so 5K, 6K, 8K and
+ * 10K races each have their own shape, corners and mud patches.
+ */
+export const XC_COURSE_DEFS: Record<XcCourseKey, XcCourseDef> = {
+  river: {
+    name: 'Riverside Loop',
+    controls: [
+      [-58, -20], [-26, -38], [14, -38], [44, -28], [64, -6], [52, 16],
+      [26, 16], [8, 4], [-10, 14], [-28, 32], [-52, 34], [-72, 12],
+    ],
+    mud: [
+      [0.14, 0.22],
+      [0.52, 0.6],
+      [0.83, 0.89],
+    ],
+  },
+  ridge: {
+    name: 'Ridge Loop',
+    controls: [
+      [-72, -6], [-56, -34], [-24, -52], [14, -54], [46, -42], [72, -18],
+      [66, 12], [40, 28], [14, 20], [-8, 32], [-34, 44], [-60, 28],
+    ],
+    mud: [
+      [0.18, 0.25],
+      [0.56, 0.63],
+      [0.86, 0.92],
+    ],
+  },
+  forest: {
+    name: 'Forest Loop',
+    controls: [
+      [-66, 26], [-78, 2], [-60, -22], [-34, -12], [-16, -34], [8, -48],
+      [30, -30], [54, -42], [72, -18], [56, 6], [66, 30], [40, 38],
+      [18, 22], [-2, 36], [-26, 24], [-46, 40],
+    ],
+    mud: [
+      [0.08, 0.15],
+      [0.34, 0.41],
+      [0.6, 0.69],
+      [0.86, 0.93],
+    ],
+  },
+  championship: {
+    name: 'Championship Loop',
+    controls: [
+      [-74, 10], [-64, -26], [-36, -48], [-2, -42], [24, -58], [56, -44],
+      [78, -14], [70, 18], [46, 40], [14, 32], [-8, 16], [-24, 38], [-52, 42],
+    ],
+    mud: [
+      [0.07, 0.13],
+      [0.3, 0.38],
+      [0.55, 0.64],
+      [0.82, 0.9],
+    ],
+  },
+};
 
 const XC_SAMPLE_COUNT = 720;
 export const XC_HALF_WIDTH = 2.7;
-const XC_MUD_PATCHES: [number, number][] = [
-  [0.14, 0.22],
-  [0.52, 0.6],
-  [0.83, 0.89],
-];
 
 interface XCSample {
   x: number;
@@ -180,9 +227,9 @@ interface XCSample {
   ideal: number;
 }
 
-function buildXCSamples(): XCSample[] {
+function buildXCSamples(controls: [number, number][]): XCSample[] {
   const curve = new THREE.CatmullRomCurve3(
-    XC_CONTROLS.map(([x, z]) => new THREE.Vector3(x, 0, z)),
+    controls.map(([x, z]) => new THREE.Vector3(x, 0, z)),
     true,
     'centripetal',
     0.5,
@@ -257,10 +304,14 @@ function buildXCSamples(): XCSample[] {
   });
 }
 
-let xcSampleCache: XCSample[] | null = null;
-function getXCSamples(): XCSample[] {
-  if (!xcSampleCache) xcSampleCache = buildXCSamples();
-  return xcSampleCache;
+const xcSampleCache = new Map<string, XCSample[]>();
+function getXCSamples(key: XcCourseKey, def: XcCourseDef): XCSample[] {
+  let samples = xcSampleCache.get(key);
+  if (!samples) {
+    samples = buildXCSamples(def.controls);
+    xcSampleCache.set(key, samples);
+  }
+  return samples;
 }
 
 /* ----------------------------- Course API ----------------------------- */
@@ -295,6 +346,8 @@ export interface Course {
   mudAt(s: number, lat: number): number;
   chevrons: { x: number; y: number; z: number; angle: number; s: number }[];
   barriers: BarrierDef[];
+  /** Loop fractions (0..1) covered by mud on cross-country courses. */
+  mudRanges: [number, number][];
   bounds: { minX: number; maxX: number; minZ: number; maxZ: number };
   toMap(x: number, z: number): { u: number; v: number };
   minimapPaths: MinimapPath[];
@@ -312,6 +365,7 @@ class TrackCourse implements Course {
   latStartPlayer: number;
   chevrons: { x: number; y: number; z: number; angle: number; s: number }[] = [];
   barriers: BarrierDef[] = [];
+  mudRanges: [number, number][] = [];
   bounds: { minX: number; maxX: number; minZ: number; maxZ: number };
   minimapPaths: MinimapPath[] = [];
 
@@ -336,20 +390,20 @@ class TrackCourse implements Course {
       }
     }
 
-    // Steeplechase barriers: evenly spaced, one water pit per lap.
+    // Steeplechase barriers: exactly `event.barriers` jumps spread across the
+    // simulated race distance, with `event.waterJumps` water pits mixed in.
     if (event.isSteeple && event.barriers > 0) {
-      const laps = Math.max(1, Math.round(event.courseMeters / this.loopMeters));
-      const perLap = Math.max(1, Math.round(event.barriers / laps));
-      const spacing = this.loopMeters / perLap;
-      let index = 0;
-      for (let lap = 0; lap < laps; lap++) {
-        for (let k = 0; k < perLap; k++) {
-          this.barriers.push({
-            s: lap * this.loopMeters + (k + 0.62) * spacing,
-            water: k === 1,
-            index: index++,
-          });
-        }
+      const total = this.totalMeters;
+      const count = event.barriers;
+      const waterCount = Math.max(0, Math.min(count, event.waterJumps));
+      const waterEvery = waterCount > 0 ? Math.max(1, Math.round(count / waterCount)) : 0;
+      const waterOffset = waterCount > 0 ? Math.floor(waterEvery / 2) : -1;
+      for (let i = 0; i < count; i++) {
+        this.barriers.push({
+          s: ((i + 0.62) / count) * total,
+          water: waterCount > 0 && i % waterEvery === waterOffset,
+          index: i,
+        });
       }
     }
 
@@ -428,15 +482,19 @@ class XCCourse implements Course {
   latStartPlayer = 0.2;
   chevrons: { x: number; y: number; z: number; angle: number; s: number }[] = [];
   barriers: BarrierDef[] = [];
+  mudRanges: [number, number][];
   bounds: { minX: number; maxX: number; minZ: number; maxZ: number };
   minimapPaths: MinimapPath[] = [];
   private samples: XCSample[];
   private n: number;
 
   constructor(private event: EventDef) {
+    const courseKey: XcCourseKey = (event.xcCourse as XcCourseKey) ?? 'river';
+    const def = XC_COURSE_DEFS[courseKey] ?? XC_COURSE_DEFS.river;
     this.loopMeters = event.xcLoopMeters ?? 600;
     this.totalMeters = event.courseMeters;
-    this.samples = getXCSamples();
+    this.mudRanges = def.mud;
+    this.samples = getXCSamples(XC_COURSE_DEFS[courseKey] ? courseKey : 'river', def);
     this.n = this.samples.length;
     let minX = Infinity;
     let maxX = -Infinity;
@@ -527,7 +585,7 @@ class XCCourse implements Course {
 
   mudAt(s: number, lat: number): number {
     const u = ((s / this.loopMeters) % 1 + 1) % 1;
-    for (const [a, b] of XC_MUD_PATCHES) {
+    for (const [a, b] of this.mudRanges) {
       if (u >= a && u <= b) {
         const edge = Math.min(u - a, b - u);
         const soft = clamp(edge / 0.012, 0, 1);

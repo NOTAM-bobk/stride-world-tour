@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Meet, RaceSetup } from '../types';
+import type { Meet } from '../types';
 import { VENUES, resolveVenue, pinColorForMeet, PIN_COLORS } from '../data/venues';
 import { COUNTRIES, COUNTRY_MAP } from '../data/countries';
 import { EVENTS } from '../data/events';
-import { RANKS } from '../data/ranks';
+import { RANKS, RANK_ORDER } from '../data/ranks';
 import { useGameStore } from '../store/useGameStore';
-import { useUiStore } from '../store/useUiStore';
-import { useSettingsStore } from '../store/useSettingsStore';
 import {
   SEASON_META,
   buildOlympicFinalMeet,
@@ -14,10 +12,21 @@ import {
   generateWeekMeets,
   seasonForWeek,
 } from '../simulation/calendarEngine';
-import { buildRaceSetup } from '../simulation/raceSetup';
-import { GlobeScene, createGlobeControl, focusGlobeOn, resetGlobe, type GlobeControl, type GlobePin } from '../scenes/GlobeScene';
+import {
+  GLOBE_MAX_DIST,
+  GLOBE_MIN_DIST,
+  GlobeScene,
+  createGlobeControl,
+  focusGlobeOn,
+  nudgeGlobe,
+  resetGlobe,
+  zoomGlobe,
+  type GlobeControl,
+  type GlobePin,
+} from '../scenes/GlobeScene';
 import { Flag } from './Flag';
 import { GameHeader } from './GameHeader';
+import { startMeet } from './startMeet';
 import { Icon, type IconName } from './Icon';
 import { formatElevation, formatMoney, formatTime } from '../utils/format';
 import { clamp, mulberry32 } from '../utils/hash';
@@ -88,12 +97,14 @@ function MeetListCard({ meet, venueName, venueCity, venueCode, selected, entryOk
 
 export function GlobeScreen() {
   const career = useGameStore((s) => s.career);
-  const toast = useUiStore((s) => s.showToast);
   const control = useRef<GlobeControl>(createGlobeControl());
   const [selectedVenueId, setSelectedVenueId] = useState<string | null>(null);
   const [selectedMeetId, setSelectedMeetId] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [hoveredPin, setHoveredPin] = useState<string | null>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinch = useRef<{ dist: number; zoom: number } | null>(null);
+  const moved = useRef(0);
 
   const homeCode = career?.profile.countryCode ?? 'USA';
   const homeCountry = COUNTRY_MAP[homeCode] ?? COUNTRIES[0];
@@ -129,6 +140,7 @@ export function GlobeScreen() {
   }, [career, meets, homeCode]);
 
   const selectedMeet = useMemo(() => meets.find((m) => m.id === selectedMeetId) ?? null, [meets, selectedMeetId]);
+  const selectedVenue = useMemo(() => pins.find((p) => p.venue.id === selectedVenueId) ?? null, [pins, selectedVenueId]);
 
   const stars = useMemo(() => {
     const rng = mulberry32(20261229);
@@ -175,6 +187,15 @@ export function GlobeScreen() {
 
   // Drag / pinch / wheel handling via window listeners so R3F pin clicks still work.
   useEffect(() => {
+    const release = () => {
+      pointers.current.clear();
+      pinch.current = null;
+      const c = control.current;
+      c.dragging = false;
+      c.velX = 0;
+      c.velY = 0;
+      setDragging(false);
+    };
     const move = (e: PointerEvent) => {
       const p = pointers.current.get(e.pointerId);
       if (!p) return;
@@ -182,19 +203,22 @@ export function GlobeScreen() {
       const dy = e.clientY - p.y;
       p.x = e.clientX;
       p.y = e.clientY;
+      moved.current += Math.abs(dx) + Math.abs(dy);
       const c = control.current;
       if (pointers.current.size >= 2 && pinch.current) {
         const pts = [...pointers.current.values()];
         const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
         if (pinch.current.dist > 0) {
-          c.targetDist = clamp(pinch.current.zoom * (pinch.current.dist / Math.max(1, d)), 3.0, 6.4);
+          c.targetDist = clamp(pinch.current.zoom * (pinch.current.dist / Math.max(1, d)), GLOBE_MIN_DIST, GLOBE_MAX_DIST);
         }
         return;
       }
-      if (!c.dragging) return;
-      c.rotY += dx * 0.0052;
-      c.rotX = clamp(c.rotX + dy * 0.004, -1.2, 1.2);
-      c.velY = dx * 0.0048;
+      if (!c.dragging || moved.current < 4) return;
+      c.rotY += dx * 0.0072;
+      c.rotY = Math.atan2(Math.sin(c.rotY), Math.cos(c.rotY));
+      c.rotX = clamp(c.rotX + dy * 0.005, -1.25, 1.25);
+      c.velY = dx * 0.0062;
+      c.velX = dy * 0.0042;
     };
     const up = (e: PointerEvent) => {
       pointers.current.delete(e.pointerId);
@@ -202,6 +226,9 @@ export function GlobeScreen() {
       if (pointers.current.size === 0) {
         c.dragging = false;
         pinch.current = null;
+        c.velY = clamp(c.velY, -0.2, 0.2);
+        c.velX = clamp(c.velX, -0.12, 0.12);
+        setDragging(false);
       } else if (pointers.current.size === 1) {
         pinch.current = null;
         c.dragging = true;
@@ -210,30 +237,80 @@ export function GlobeScreen() {
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', up);
+    window.addEventListener('blur', release);
     return () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
+      window.removeEventListener('blur', release);
     };
   }, []);
 
+  // Keyboard: arrows rotate, +/- zoom, H homes, R resets.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+      const c = control.current;
+      switch (e.key) {
+        case 'ArrowLeft':
+          nudgeGlobe(c, -0.18, 0);
+          break;
+        case 'ArrowRight':
+          nudgeGlobe(c, 0.18, 0);
+          break;
+        case 'ArrowUp':
+          nudgeGlobe(c, 0, -0.1);
+          break;
+        case 'ArrowDown':
+          nudgeGlobe(c, 0, 0.1);
+          break;
+        case '+':
+        case '=':
+          zoomGlobe(c, 0.86);
+          break;
+        case '-':
+        case '_':
+          zoomGlobe(c, 1.16);
+          break;
+        case 'r':
+        case 'R':
+          resetGlobe(c, home);
+          break;
+        case 'h':
+        case 'H':
+          focusGlobeOn(c, home.lat, home.lng, 3.7);
+          break;
+        default:
+          return;
+      }
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [home.lat, home.lng]);
+
   if (!career) return null;
 
-  const rank = RANKS[career.rank];
   const season = seasonForWeek(career.week);
   const seasonMeta = SEASON_META[season];
 
   const handleGlobePointerDown = (e: React.PointerEvent) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    moved.current = 0;
     const c = control.current;
     if (pointers.current.size === 1) {
       c.dragging = true;
       c.targetRotX = null;
       c.targetRotY = null;
       c.velY = 0;
+      c.velX = 0;
+      setHoveredPin(null);
+      setDragging(true);
     } else if (pointers.current.size === 2) {
       c.dragging = false;
+      setDragging(false);
       const pts = [...pointers.current.values()];
       pinch.current = { dist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y), zoom: c.targetDist };
     }
@@ -241,40 +318,67 @@ export function GlobeScreen() {
 
   const handleWheel = (e: React.WheelEvent) => {
     const c = control.current;
-    c.targetDist = clamp(c.targetDist * (1 + e.deltaY * 0.0012), 3.0, 6.4);
+    c.targetDist = clamp(c.targetDist * Math.exp(e.deltaY * 0.0011), GLOBE_MIN_DIST, GLOBE_MAX_DIST);
+    c.velY = 0;
   };
 
   const handlePinSelect = (venueId: string) => {
     setSelectedVenueId(venueId);
-    const meet = meets.find((m) => m.venueId === venueId) ?? null;
+    const venueMeets = meets.filter((m) => m.venueId === venueId);
+    let meet: Meet | null = null;
+    if (venueMeets.length > 0) {
+      // Several meets at one stop: first enterable, and clicking the pin again cycles to the next.
+      const curIdx = venueMeets.findIndex((m) => m.id === selectedMeetId);
+      meet =
+        curIdx >= 0 && venueMeets.length > 1
+          ? venueMeets[(curIdx + 1) % venueMeets.length]
+          : venueMeets.find((m) => canEnterMeet(career, m).ok) ?? venueMeets[0];
+    }
     setSelectedMeetId(meet?.id ?? null);
     audioEngine.playUI('click');
-    if (meet) {
-      const v = pins.find((p) => p.venue.id === venueId)?.venue;
-      if (v) focusGlobeOn(control.current, v.lat, v.lng, 3.9);
-    }
+    const v = pins.find((p) => p.venue.id === venueId)?.venue;
+    if (v) focusGlobeOn(control.current, v.lat, v.lng, 3.9);
   };
 
-  const startMeet = (meet: Meet) => {
-    const fresh = useGameStore.getState().career;
-    if (!fresh) return;
-    const check = canEnterMeet(fresh, meet);
-    if (!check.ok) {
-      toast(check.reason ?? 'Cannot enter this meet.', 'warn');
-      audioEngine.playUI('warning');
-      return;
-    }
-    const setup: RaceSetup = buildRaceSetup(fresh, meet, useSettingsStore.getState());
-    audioEngine.playUI('confirm');
-    if (meet.olympic) {
-      // Olympic meets start with the Opening Ceremony flavour card.
-      useUiStore.getState().promptOlympicIntro(setup);
-      return;
-    }
-    useUiStore.getState().startRace(setup);
+  const launchMeet = (meet: Meet) => {
+    startMeet(meet);
   };
 
   const detailCard = (meet: Meet | null, compact: boolean) => {
+    if (!meet && selectedVenue) {
+      const v = selectedVenue.venue;
+      const raw = VENUES.find((x) => x.id === v.id);
+      const lockRank = raw && raw.rankMin > RANKS[career.rank].index ? RANKS[RANK_ORDER[raw.rankMin]] : null;
+      const nextMeet = meets.find((m) => canEnterMeet(career, m).ok) ?? meets[0] ?? null;
+      return (
+        <div className="panel p-4 sm:p-5">
+          <div className="font-pixel text-xs font-bold uppercase tracking-wide text-gold">Venue</div>
+          <div className="mt-1.5 flex items-center gap-2.5">
+            <Flag code={v.countryCode} className="h-5 w-8 shrink-0" />
+            <div className="min-w-0">
+              <h2 className="h-display text-3xl leading-[0.9]">{v.name}</h2>
+              <p className="text-xs text-chalk/65">
+                {v.city}, {v.country} · {v.capacity}
+              </p>
+            </div>
+          </div>
+          <p className="mt-3 text-sm leading-snug text-chalk/70">
+            {lockRank
+              ? `This stop unlocks at ${lockRank.name}. Keep climbing the rank ladder to race here.`
+              : 'No meet runs here this week. Venues rotate every week — spin the globe or choose another pin.'}
+          </p>
+          {nextMeet && (
+            <button
+              type="button"
+              className="btn-ghost mt-3.5 !px-3.5 !py-2 !text-xs"
+              onClick={() => selectMeet(nextMeet)}
+            >
+              <Icon name="flag" className="h-4 w-4" /> Go to {nextMeet.name}
+            </button>
+          )}
+        </div>
+      );
+    }
     if (!meet) {
       return (
         <div className="panel p-4">
@@ -367,7 +471,7 @@ export function GlobeScreen() {
             <button
               type="button"
               className={`${meet.olympic || meet.championship ? 'btn-lime' : 'btn-primary'} w-full !py-3.5 !text-base`}
-              onClick={() => startMeet(meet)}
+              onClick={() => launchMeet(meet)}
             >
               <Icon name="play" className="h-5 w-5" /> Start Race
               {meet.olympic && meet.stage === 'HEAT' ? ' · Olympic Heat' : meet.olympic && meet.stage === 'FINAL' ? ' · Olympic Final' : ''}
@@ -407,7 +511,7 @@ export function GlobeScreen() {
 
       {/* globe canvas */}
       <div
-        className="absolute inset-0"
+        className={`absolute inset-0 ${hoveredPin ? 'cursor-pointer' : dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
         style={{ touchAction: 'none' }}
         onPointerDown={handleGlobePointerDown}
         onWheel={handleWheel}
@@ -417,12 +521,43 @@ export function GlobeScreen() {
           selectedVenueId={selectedVenueId}
           home={home}
           onSelect={handlePinSelect}
+          onHover={setHoveredPin}
           control={control.current}
         />
       </div>
 
       {/* Top bar */}
       <GameHeader active="globe" overlay />
+
+      {/* Globe view controls: zoom, home, reset */}
+      <div className="pointer-events-auto absolute right-3 top-[5.25rem] z-30 flex flex-col gap-1.5 lg:right-[25.5rem] lg:top-[5.5rem]">
+        {[
+          { key: 'in', label: 'Zoom in (+)', icon: 'plus' as const, run: () => zoomGlobe(control.current, 0.85) },
+          { key: 'out', label: 'Zoom out (−)', icon: 'minus' as const, run: () => zoomGlobe(control.current, 1.18) },
+          { key: 'home', label: 'Center on home (H)', icon: 'home' as const, run: () => focusGlobeOn(control.current, home.lat, home.lng, 3.7) },
+          { key: 'reset', label: 'Reset globe view (R)', icon: 'refresh' as const, run: () => resetGlobe(control.current, home) },
+        ].map((btn) => (
+          <button
+            key={btn.key}
+            type="button"
+            aria-label={btn.label}
+            title={btn.label}
+            onClick={() => {
+              btn.run();
+              audioEngine.playUI('click');
+            }}
+            className="grid h-10 w-10 place-items-center rounded-xl border-2 border-ink-600 bg-ink-900/90 text-chalk shadow-[0_3px_0_rgba(2,6,14,0.55)] backdrop-blur-sm transition-colors hover:bg-ink-700 active:translate-y-[2px] active:shadow-none"
+          >
+            {btn.icon === 'plus' ? (
+              <span className="font-display text-3xl leading-none">+</span>
+            ) : btn.icon === 'minus' ? (
+              <span className="font-display text-3xl leading-none">−</span>
+            ) : (
+              <Icon name={btn.icon} className="h-5 w-5" />
+            )}
+          </button>
+        ))}
+      </div>
 
       {/* Desktop: left meet list */}
       <aside className="pointer-events-auto absolute left-5 top-[5.5rem] z-20 hidden max-h-[calc(100vh-7rem)] w-[330px] flex-col gap-2 overflow-y-auto no-scrollbar pr-1 lg:flex">
@@ -446,7 +581,7 @@ export function GlobeScreen() {
             type="button"
             className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-chalk/55 hover:text-chalk"
             onClick={() => {
-              resetGlobe(control.current);
+              resetGlobe(control.current, home);
               audioEngine.playUI('click');
             }}
           >
@@ -469,8 +604,8 @@ export function GlobeScreen() {
             />
           );
         })}
-        <div className="panel-sm px-3 py-2 text-[11px] text-chalk/55">
-          Drag the globe to spin · scroll or pinch to zoom · click a pin to inspect a venue.
+        <div className="panel-sm px-3 py-2 text-[11px] leading-snug text-chalk/60">
+          Drag the globe to spin (or use arrow keys) · scroll, pinch or +/− to zoom · click a pin or label to inspect a venue.
         </div>
       </aside>
 
@@ -489,13 +624,13 @@ export function GlobeScreen() {
             type="button"
             className="ml-auto grid h-8 w-8 shrink-0 place-items-center rounded-lg border-2 border-ink-600 bg-ink-800"
             onClick={() => {
-              resetGlobe(control.current);
+              focusGlobeOn(control.current, home.lat, home.lng, 3.7);
               audioEngine.playUI('click');
             }}
-            title="Reset globe view"
-            aria-label="Reset globe view"
+            title="Center on home"
+            aria-label="Center on home"
           >
-            <Icon name="refresh" className="h-4 w-4" />
+            <Icon name="home" className="h-4 w-4" />
           </button>
         </div>
         <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">

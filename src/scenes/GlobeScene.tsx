@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import type { VenueDef } from '../types';
-import { clamp } from '../utils/hash';
+import { clamp, mulberry32 } from '../utils/hash';
 
 /* ----------------------------- Projection math ----------------------------- */
 
@@ -12,6 +12,9 @@ export function latLngToVec3(lat: number, lng: number, r = 1): THREE.Vector3 {
   return new THREE.Vector3(-r * Math.cos(phi) * Math.sin(theta), r * Math.cos(theta), r * Math.sin(phi) * Math.sin(theta));
 }
 
+export const GLOBE_MIN_DIST = 2.5;
+export const GLOBE_MAX_DIST = 6.4;
+
 export interface GlobeControl {
   rotX: number;
   rotY: number;
@@ -19,34 +22,76 @@ export interface GlobeControl {
   targetRotY: number | null;
   dist: number;
   targetDist: number;
+  velX: number;
   velY: number;
   dragging: boolean;
 }
 
 export function createGlobeControl(): GlobeControl {
-  return { rotX: 0.3, rotY: -0.75, targetRotX: null, targetRotY: null, dist: 3.7, targetDist: 3.7, velY: 0, dragging: false };
+  return {
+    rotX: 0.3,
+    rotY: -0.8,
+    targetRotX: null,
+    targetRotY: null,
+    dist: 4.0,
+    targetDist: 4.0,
+    velX: 0,
+    velY: 0,
+    dragging: false,
+  };
 }
 
-export function resetGlobe(ctrl: GlobeControl): void {
-  ctrl.targetRotX = 0.28;
-  ctrl.targetRotY = -0.8;
-  ctrl.targetDist = 4.8;
+export function resetGlobe(ctrl: GlobeControl, home?: { lat: number; lng: number } | null): void {
+  if (home) {
+    // Pull back far enough that the meet list and detail cards stay clear of the globe.
+    focusGlobeOn(ctrl, home.lat, home.lng, 5.0);
+  } else {
+    ctrl.targetRotX = 0.3;
+    ctrl.targetRotY = -0.8;
+    ctrl.targetDist = 5.0;
+  }
+  ctrl.velX = 0;
   ctrl.velY = 0;
+  ctrl.dragging = false;
+}
+
+function wrapAngle(a: number): number {
+  let out = a;
+  while (out > Math.PI) out -= Math.PI * 2;
+  while (out < -Math.PI) out += Math.PI * 2;
+  return out;
 }
 
 export function focusGlobeOn(ctrl: GlobeControl, lat: number, lng: number, dist = 3.9): void {
   const v = latLngToVec3(lat, lng, 1);
   const q = new THREE.Quaternion().setFromUnitVectors(v, new THREE.Vector3(0, 0, 1));
   const e = new THREE.Euler().setFromQuaternion(q, 'YXZ');
-  ctrl.targetRotX = clamp(e.x, -1.2, 1.2);
-  ctrl.targetRotY = e.y;
-  ctrl.targetDist = dist;
+  ctrl.targetRotX = clamp(e.x, -1.25, 1.25);
+  ctrl.targetRotY = wrapAngle(e.y);
+  ctrl.targetDist = clamp(dist, GLOBE_MIN_DIST, GLOBE_MAX_DIST);
+  ctrl.velX = 0;
   ctrl.velY = 0;
 }
 
-/* ----------------------------- Earth texture ----------------------------- */
+/** Multiply the zoom target (keeps smooth easing). */
+export function zoomGlobe(ctrl: GlobeControl, factor: number): void {
+  ctrl.targetDist = clamp(ctrl.targetDist * factor, GLOBE_MIN_DIST, GLOBE_MAX_DIST);
+}
+
+/** Step the globe with the keyboard or on-screen rotate buttons. */
+export function nudgeGlobe(ctrl: GlobeControl, dYaw: number, dPitch: number): void {
+  ctrl.targetRotX = null;
+  ctrl.targetRotY = null;
+  ctrl.rotY = wrapAngle(ctrl.rotY + dYaw);
+  ctrl.rotX = clamp(ctrl.rotX + dPitch, -1.25, 1.25);
+  ctrl.velX = 0;
+  ctrl.velY = 0;
+}
+
+/* ----------------------------- Earth textures ----------------------------- */
 
 type LL = [number, number];
+type Ctx2D = CanvasRenderingContext2D;
 
 const LAND: { pts: LL[]; color: string }[] = [
   {
@@ -59,6 +104,7 @@ const LAND: { pts: LL[]; color: string }[] = [
     ],
   },
   { color: '#7FB7A6', pts: [[-45, 60], [-52, 68], [-45, 76], [-28, 82], [-18, 76], [-22, 68], [-32, 62]] },
+  { color: '#8FAE62', pts: [[-24, 64], [-14, 65], [-15, 67], [-22, 66.5]] },
   {
     color: '#45A36D',
     pts: [
@@ -73,7 +119,8 @@ const LAND: { pts: LL[]; color: string }[] = [
       [42, 48], [32, 46], [28, 41], [24, 36], [18, 40], [12, 38], [8, 44], [3, 42], [-2, 36],
     ],
   },
-  { color: '#4BA873', pts: [[-5, 50], [-1, 52], [-2, 58], [-6, 57], [-6, 52]] },
+  { color: '#4BA873', pts: [[-8, 50], [-4, 52], [-5, 58], [-9, 57], [-9, 52]] },
+  { color: '#45A36D', pts: [[-6, 50], [-1, 51], [1, 56], [-3, 58], [-6, 56]] },
   {
     color: '#48A56E',
     pts: [
@@ -81,6 +128,7 @@ const LAND: { pts: LL[]; color: string }[] = [
       [40, -15], [35, -25], [27, -34], [18, -34], [12, -18], [9, -2], [2, 5], [-8, 4], [-14, 10],
     ],
   },
+  { color: '#4BA873', pts: [[44, -16], [48, -13], [50, -19], [47, -25], [44, -22]] },
   {
     color: '#3E9B67',
     pts: [
@@ -89,8 +137,10 @@ const LAND: { pts: LL[]; color: string }[] = [
       [80, 12], [73, 18], [68, 24], [60, 26], [50, 30], [45, 38], [40, 42],
     ],
   },
+  { color: '#43A06B', pts: [[130, 31], [135, 34], [140, 36], [142, 41], [145, 44], [141, 42], [137, 37], [132, 34]] },
   { color: '#3E9B67', pts: [[130, 32], [136, 35], [141, 40], [145, 44], [141, 38], [136, 34], [131, 31]] },
-  { color: '#4BA873', pts: [[96, 5], [110, -5], [125, -9], [135, -5], [128, 0], [112, 0]] },
+  { color: '#4BA873', pts: [[96, 5], [105, -6], [118, -8], [130, -4], [140, -6], [133, -1], [118, 0], [105, 1]] },
+  { color: '#4BA873', pts: [[119, 15], [122, 18], [126, 16], [125, 10], [121, 9]] },
   {
     color: '#8FAE62',
     pts: [
@@ -99,10 +149,46 @@ const LAND: { pts: LL[]; color: string }[] = [
     ],
   },
   { color: '#4BA873', pts: [[167, -46], [172, -42], [176, -38], [173, -36], [169, -42]] },
+  { color: '#4BA873', pts: [[172, -41], [176, -39], [178, -37], [175, -35], [172, -38]] },
   { color: '#48A56E', pts: [[44, -25], [49, -14], [47, -12], [43, -22]] },
+  { color: '#45A36D', pts: [[-85, 22], [-78, 20], [-74, 20], [-79, 23]] },
+  { color: '#3E9B67', pts: [[79, 8], [82, 7], [81, 6], [79, 6]] },
+  { color: '#45A36D', pts: [[119, -5], [121, -1], [125, 1], [124, -4], [120, -6]] },
 ];
 
-function buildEarthTexture(): THREE.CanvasTexture | null {
+const ANTARCTICA: LL[] = [
+  [-180, -67], [-150, -72], [-120, -69], [-90, -75], [-60, -69], [-30, -74], [0, -69], [30, -72], [60, -68],
+  [90, -73], [120, -69], [150, -72], [180, -67], [180, -90], [-180, -90],
+];
+
+function polyPath(ctx: Ctx2D, pts: LL[], W: number, H: number): void {
+  ctx.beginPath();
+  pts.forEach(([lng, lat], i) => {
+    const x = ((lng + 180) / 360) * W;
+    const y = ((90 - lat) / 180) * H;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.closePath();
+}
+
+function polyBounds(pts: LL[], W: number, H: number) {
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (const [lng, lat] of pts) {
+    const x = ((lng + 180) / 360) * W;
+    const y = ((90 - lat) / 180) * H;
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y);
+    maxY = Math.max(maxY, y);
+  }
+  return { minX, maxX, minY, maxY };
+}
+
+function buildEarthTextures(): { map: THREE.CanvasTexture; bump: THREE.CanvasTexture } | null {
   if (typeof document === 'undefined') return null;
   const W = 2048;
   const H = 1024;
@@ -112,25 +198,23 @@ function buildEarthTexture(): THREE.CanvasTexture | null {
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
 
-  // Ocean gradient
+  // ---- Ocean ----
   const ocean = ctx.createLinearGradient(0, 0, 0, H);
-  ocean.addColorStop(0, '#082745');
-  ocean.addColorStop(0.28, '#0D3F6A');
-  ocean.addColorStop(0.5, '#126294');
-  ocean.addColorStop(0.72, '#0D3F6A');
-  ocean.addColorStop(1, '#082745');
+  ocean.addColorStop(0, '#08233F');
+  ocean.addColorStop(0.26, '#0D3D68');
+  ocean.addColorStop(0.5, '#136697');
+  ocean.addColorStop(0.74, '#0D3D68');
+  ocean.addColorStop(1, '#08233F');
   ctx.fillStyle = ocean;
   ctx.fillRect(0, 0, W, H);
-
-  // Soft ocean depth bands
-  ctx.fillStyle = 'rgba(80, 180, 220, 0.06)';
-  for (let i = 0; i < 5; i++) {
+  ctx.fillStyle = 'rgba(90, 190, 230, 0.07)';
+  for (let i = 0; i < 7; i++) {
     ctx.beginPath();
-    ctx.ellipse(W * (0.15 + i * 0.19), H * (0.38 + (i % 2) * 0.22), 240, 70, 0.2, 0, Math.PI * 2);
+    ctx.ellipse(W * (0.1 + i * 0.135), H * (0.34 + (i % 2) * 0.28), 300, 80, 0.15, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Graticule
+  // ---- Graticule ----
   ctx.strokeStyle = 'rgba(255,255,255,0.055)';
   ctx.lineWidth = 1.5;
   for (let lng = -180; lng <= 180; lng += 15) {
@@ -147,54 +231,62 @@ function buildEarthTexture(): THREE.CanvasTexture | null {
     ctx.lineTo(W, y);
     ctx.stroke();
   }
-  // Equator + tropics
-  ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+  ctx.strokeStyle = 'rgba(255,255,255,0.09)';
   ctx.lineWidth = 2;
-  const eqY = H / 2;
-  ctx.beginPath();
-  ctx.moveTo(0, eqY);
-  ctx.lineTo(W, eqY);
-  ctx.stroke();
-
-  // Land polygons
-  const project = ([lng, lat]: LL): [number, number] => [((lng + 180) / 360) * W, ((90 - lat) / 180) * H];
-  for (const land of LAND) {
+  for (const lat of [0, 23.5, -23.5]) {
+    const y = ((90 - lat) / 180) * H;
     ctx.beginPath();
-    land.pts.forEach((pt, i) => {
-      const [x, y] = project(pt);
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-    ctx.closePath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y);
+    ctx.stroke();
+  }
+
+  // ---- Land: base colour, shaded terrain pads clipped to the coast, then coast line ----
+  for (const land of LAND) {
+    polyPath(ctx, land.pts, W, H);
     ctx.fillStyle = land.color;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(6, 28, 44, 0.5)';
-    ctx.lineWidth = 3;
+    const b = polyBounds(land.pts, W, H);
+    const rng = mulberry32(Math.abs(Math.round(land.pts[0][0] * 131 + land.pts[0][1] * 37 + land.pts.length * 17)));
+    ctx.save();
+    polyPath(ctx, land.pts, W, H);
+    ctx.clip();
+    const pads = 16;
+    for (let i = 0; i < pads; i++) {
+      const cx = b.minX + rng() * (b.maxX - b.minX);
+      const cy = b.minY + rng() * (b.maxY - b.minY);
+      const r = 18 + rng() * Math.max(24, Math.min(90, (b.maxX - b.minX) * 0.22));
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+      const dark = rng() > 0.42;
+      g.addColorStop(0, dark ? 'rgba(18, 74, 48, 0.36)' : 'rgba(228, 208, 146, 0.24)');
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+    }
+    // bright sunlit rim on the equator-facing side of larger land masses
+    const rim = ctx.createLinearGradient(b.minX, b.minY, b.maxX, b.maxY);
+    rim.addColorStop(0, 'rgba(255,255,255,0.10)');
+    rim.addColorStop(0.5, 'rgba(255,255,255,0)');
+    rim.addColorStop(1, 'rgba(0,0,0,0.12)');
+    ctx.fillStyle = rim;
+    ctx.fillRect(b.minX, b.minY, b.maxX - b.minX, b.maxY - b.minY);
+    ctx.restore();
+    polyPath(ctx, land.pts, W, H);
+    ctx.strokeStyle = 'rgba(6, 30, 42, 0.5)';
+    ctx.lineWidth = 2.5;
     ctx.lineJoin = 'round';
     ctx.stroke();
   }
 
-  // Antarctica
-  const ant: LL[] = [
-    [-180, -67], [-150, -72], [-120, -69], [-90, -75], [-60, -69], [-30, -74], [0, -69], [30, -72], [60, -68],
-    [90, -73], [120, -69], [150, -72], [180, -67], [180, -90], [-180, -90],
-  ];
-  ctx.beginPath();
-  ant.forEach((pt, i) => {
-    const [x, y] = project(pt);
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  });
-  ctx.closePath();
+  // ---- Antarctica + ice caps ----
+  polyPath(ctx, ANTARCTICA, W, H);
   ctx.fillStyle = '#DCEAF1';
   ctx.fill();
   ctx.strokeStyle = 'rgba(6, 28, 44, 0.35)';
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2.5;
   ctx.stroke();
-
-  // Arctic ice cap hint
   const ice = ctx.createLinearGradient(0, 0, 0, H * 0.09);
-  ice.addColorStop(0, 'rgba(226, 240, 247, 0.92)');
+  ice.addColorStop(0, 'rgba(226, 240, 247, 0.94)');
   ice.addColorStop(1, 'rgba(226, 240, 247, 0)');
   ctx.fillStyle = ice;
   ctx.fillRect(0, 0, W, H * 0.09);
@@ -204,10 +296,102 @@ function buildEarthTexture(): THREE.CanvasTexture | null {
   ctx.fillStyle = iceS;
   ctx.fillRect(0, H * 0.95, W, H * 0.05);
 
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
+  map.wrapS = THREE.RepeatWrapping;
+
+  // ---- Bump map (grayscale height) ----
+  const BW = 1024;
+  const BH = 512;
+  const bCanvas = document.createElement('canvas');
+  bCanvas.width = BW;
+  bCanvas.height = BH;
+  const bctx = bCanvas.getContext('2d');
+  let bump: THREE.CanvasTexture;
+  if (bctx) {
+    bctx.fillStyle = '#050505';
+    bctx.fillRect(0, 0, BW, BH);
+    for (const land of LAND) {
+      polyPath(bctx, land.pts, BW, BH);
+      bctx.fillStyle = '#9a9a9a';
+      bctx.fill();
+      const b = polyBounds(land.pts, BW, BH);
+      const rng = mulberry32(Math.abs(Math.round(land.pts[0][0] * 53 + land.pts[0][1] * 91 + 7)));
+      bctx.save();
+      polyPath(bctx, land.pts, BW, BH);
+      bctx.clip();
+      for (let i = 0; i < 14; i++) {
+        const cx = b.minX + rng() * (b.maxX - b.minX);
+        const cy = b.minY + rng() * (b.maxY - b.minY);
+        const r = 12 + rng() * Math.max(14, Math.min(48, (b.maxX - b.minX) * 0.2));
+        const g = bctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+        g.addColorStop(0, rng() > 0.5 ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.45)');
+        g.addColorStop(1, 'rgba(128,128,128,0)');
+        bctx.fillStyle = g;
+        bctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+      }
+      bctx.restore();
+    }
+    polyPath(bctx, ANTARCTICA, BW, BH);
+    bctx.fillStyle = '#e2e2e2';
+    bctx.fill();
+    bump = new THREE.CanvasTexture(bCanvas);
+    bump.anisotropy = 4;
+    bump.wrapS = THREE.RepeatWrapping;
+  } else {
+    bump = new THREE.CanvasTexture(canvas);
+  }
+
+  return { map, bump };
+}
+
+function buildCloudTexture(): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const W = 1024;
+  const H = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  const rng = mulberry32(41721);
+  const blob = (x: number, y: number, rx: number, ry: number, a: number) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(1, ry / rx);
+    ctx.translate(-x, -y);
+    const g = ctx.createRadialGradient(x, y, 0, x, y, rx);
+    g.addColorStop(0, `rgba(255,255,255,${a})`);
+    g.addColorStop(0.55, `rgba(255,255,255,${a * 0.55})`);
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, rx, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  };
+  const bands = [-54, -38, -22, -8, 6, 20, 36, 52];
+  for (const lat of bands) {
+    const cy = ((90 - lat) / 180) * H;
+    const clusters = 8;
+    for (let i = 0; i < clusters; i++) {
+      const cx = 40 + rng() * (W - 80);
+      const yJit = (rng() - 0.5) * 24;
+      const baseR = 14 + rng() * 22;
+      const parts = 5 + Math.floor(rng() * 5);
+      const alphaBase = 0.15 + rng() * 0.12;
+      for (let k = 0; k < parts; k++) {
+        const ox = (rng() - 0.5) * baseR * 4.4;
+        const oy = (rng() - 0.5) * baseR * 1.15;
+        blob(cx + ox, cy + yJit + oy, baseR * (0.7 + rng() * 0.9), baseR * (0.4 + rng() * 0.38), alphaBase);
+      }
+    }
+  }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
   tex.wrapS = THREE.RepeatWrapping;
+  tex.anisotropy = 4;
   return tex;
 }
 
@@ -262,10 +446,10 @@ function makeCityLabelTexture(name: string, color: string, active: boolean, sele
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
-  const font = `800 ${selected ? 40 : 34}px Barlow, Arial, sans-serif`;
+  const font = `800 ${selected ? 42 : 36}px Barlow, Arial, sans-serif`;
   ctx.font = font;
   const textW = Math.ceil(ctx.measureText(name.toUpperCase()).width);
-  const padX = 26;
+  const padX = 24;
   const h = 72;
   const w = Math.min(512, textW + padX * 2 + 22);
   canvas.width = w;
@@ -274,8 +458,7 @@ function makeCityLabelTexture(name: string, color: string, active: boolean, sele
   if (!c) return null;
   c.font = font;
   c.textBaseline = 'middle';
-  // pill background
-  c.fillStyle = selected ? 'rgba(10,19,34,0.96)' : 'rgba(8,17,32,0.82)';
+  c.fillStyle = selected ? 'rgba(10,19,34,0.97)' : 'rgba(8,17,32,0.86)';
   const r = 16;
   c.beginPath();
   c.moveTo(r, 0);
@@ -289,18 +472,17 @@ function makeCityLabelTexture(name: string, color: string, active: boolean, sele
   c.quadraticCurveTo(0, 0, r, 0);
   c.closePath();
   c.fill();
-  c.lineWidth = selected ? 6 : 4;
-  c.strokeStyle = selected ? color : active ? 'rgba(245,241,230,0.55)' : 'rgba(245,241,230,0.22)';
+  c.lineWidth = selected ? 7 : 4;
+  c.strokeStyle = selected ? color : active ? 'rgba(245,241,230,0.6)' : 'rgba(245,241,230,0.24)';
   c.stroke();
-  // dot
   c.fillStyle = color;
-  c.globalAlpha = active || selected ? 1 : 0.5;
+  c.globalAlpha = active || selected ? 1 : 0.55;
   c.beginPath();
-  c.arc(26, h / 2, 8, 0, Math.PI * 2);
+  c.arc(24, h / 2, 8, 0, Math.PI * 2);
   c.fill();
   c.globalAlpha = 1;
   c.fillStyle = active || selected ? '#F5F1E6' : 'rgba(245,241,230,0.72)';
-  c.fillText(name.toUpperCase(), 44, h / 2 + 2);
+  c.fillText(name.toUpperCase(), 42, h / 2 + 2);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
@@ -319,46 +501,66 @@ export interface GlobePin {
 interface PinProps {
   pin: GlobePin;
   selected: boolean;
+  hovered: boolean;
   onSelect: (id: string) => void;
   onHover: (id: string | null) => void;
   dimmed: boolean;
 }
 
-function VenuePin({ pin, selected, onSelect, onHover, dimmed }: PinProps) {
+function VenuePin({ pin, selected, hovered, onSelect, onHover, dimmed }: PinProps) {
   const { venue, color, active, locked } = pin;
   const group = useRef<THREE.Group>(null);
+  const toggle = useRef<THREE.Group>(null);
+  const front = useRef(true);
   const ring = useRef<THREE.Mesh>(null);
+  const worldPos = useMemo(() => new THREE.Vector3(), []);
+  const camDir = useMemo(() => new THREE.Vector3(), []);
   const pos = useMemo(() => latLngToVec3(venue.lat, venue.lng, 1.006), [venue.lat, venue.lng]);
   const quat = useMemo(() => {
     const n = pos.clone().normalize();
     return new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
   }, [pos]);
-  const label = useMemo(() => makeCityLabelTexture(venue.city, color, active, selected), [venue.city, color, active, selected]);
+  const label = useMemo(() => makeCityLabelTexture(venue.city, color, active, selected || hovered), [venue.city, color, active, selected, hovered]);
   useEffect(() => () => label?.tex.dispose(), [label]);
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock, camera }) => {
+    // Hide pins on the far side of the globe so they cannot be hovered or clicked through the Earth.
+    if (group.current && toggle.current) {
+      group.current.getWorldPosition(worldPos);
+      camDir.copy(camera.position).sub(worldPos);
+      const facing = worldPos.normalize().dot(camDir.normalize());
+      const visible = facing > 0.48;
+      if (visible !== front.current) {
+        front.current = visible;
+        toggle.current.visible = visible;
+      }
+    }
     if (ring.current) {
-      const t = (clock.elapsedTime * 0.7 + ((venue.lat * 13 + venue.lng * 7) % 10) / 10) % 1;
-      const speed = selected ? 1.6 : active ? 0.85 : 0.45;
+      const speed = selected ? 1.5 : active ? 0.85 : 0.42;
       const tt = (clock.elapsedTime * speed + (Math.abs(venue.lat) % 1)) % 1;
-      ring.current.scale.setScalar(0.03 + tt * (selected ? 0.085 : 0.055));
+      ring.current.scale.setScalar(0.03 + tt * (selected ? 0.095 : hovered ? 0.075 : 0.055));
       const m = ring.current.material as THREE.MeshBasicMaterial;
       m.opacity = (active || selected ? 0.85 : 0.25) * (1 - tt) * (dimmed ? 0.35 : 1);
-      void t;
     }
     if (group.current) {
-      const target = selected ? 1.5 : active ? 1.1 : 0.85;
-      const s = group.current.scale.x + (target - group.current.scale.x) * 0.15;
+      const target = selected ? 1.55 : active || hovered ? 1.15 : 0.85;
+      const s = group.current.scale.x + (target - group.current.scale.x) * 0.16;
       group.current.scale.setScalar(s);
     }
   });
 
-  const bright = active || selected;
+  const bright = active || selected || hovered;
   const visualColor = locked && !selected ? '#55657C' : color;
-  const labelH = selected ? 0.078 : active ? 0.062 : 0.052;
+  const labelH = selected ? 0.085 : active || hovered ? 0.068 : 0.056;
+
+  const select = (e: { stopPropagation: () => void; delta: number }) => {
+    e.stopPropagation();
+    if (!front.current) return;
+    if (e.delta < 8) onSelect(venue.id);
+  };
 
   return (
-    <group position={pos} quaternion={quat}>
+    <group ref={toggle} position={pos} quaternion={quat}>
       {/* Stem + glowing head */}
       <group ref={group} scale={active ? 1.1 : 0.85}>
         <mesh position={[0, 0.03, 0]}>
@@ -366,18 +568,24 @@ function VenuePin({ pin, selected, onSelect, onHover, dimmed }: PinProps) {
           <meshBasicMaterial color={visualColor} toneMapped={false} transparent opacity={bright ? 0.95 : 0.5} />
         </mesh>
         <mesh position={[0, 0.075, 0]}>
-          <sphereGeometry args={[0.019, 14, 12]} />
+          <sphereGeometry args={[0.02, 14, 12]} />
           <meshBasicMaterial color={visualColor} toneMapped={false} transparent opacity={bright ? 1 : 0.55} />
         </mesh>
         <mesh position={[0, 0.075, 0]}>
-          <sphereGeometry args={[0.034, 14, 12]} />
-          <meshBasicMaterial color={visualColor} toneMapped={false} transparent opacity={bright ? 0.22 : 0.08} depthWrite={false} />
+          <sphereGeometry args={[0.036, 14, 12]} />
+          <meshBasicMaterial color={visualColor} toneMapped={false} transparent opacity={bright ? 0.24 : 0.08} depthWrite={false} />
         </mesh>
         {selected && (
-          <mesh position={[0, 0.075, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.05, 0.007, 8, 24]} />
-            <meshBasicMaterial color="#FFFFFF" toneMapped={false} />
-          </mesh>
+          <>
+            <mesh position={[0, 0.075, 0]} rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[0.05, 0.007, 8, 24]} />
+              <meshBasicMaterial color="#FFFFFF" toneMapped={false} />
+            </mesh>
+            <mesh position={[0, 0.17, 0]}>
+              <cylinderGeometry args={[0.002, 0.007, 0.16, 8, 1, true]} />
+              <meshBasicMaterial color={color} toneMapped={false} transparent opacity={0.45} depthWrite={false} />
+            </mesh>
+          </>
         )}
       </group>
       {/* Pulse ring on the surface */}
@@ -385,10 +593,22 @@ function VenuePin({ pin, selected, onSelect, onHover, dimmed }: PinProps) {
         <ringGeometry args={[0.75, 1.0, 28]} />
         <meshBasicMaterial color={visualColor} transparent opacity={0.5} depthWrite={false} side={THREE.DoubleSide} toneMapped={false} />
       </mesh>
-      {/* City label */}
+      {/* City label (also clickable) */}
       {label && (
-        <sprite position={[0, selected ? 0.17 : 0.145, 0]} scale={[labelH * label.aspect, labelH, 1]}>
-          <spriteMaterial map={label.tex} transparent depthWrite={false} toneMapped={false} opacity={dimmed && !selected ? 0.6 : 1} />
+        <sprite
+          position={[0, selected ? 0.19 : 0.155, 0]}
+          scale={[labelH * label.aspect, labelH, 1]}
+          onClick={select}
+          onPointerOver={(e) => {
+            e.stopPropagation();
+            if (front.current) onHover(venue.id);
+          }}
+          onPointerOut={(e) => {
+            e.stopPropagation();
+            onHover(null);
+          }}
+        >
+          <spriteMaterial map={label.tex} transparent depthWrite={false} toneMapped={false} opacity={dimmed && !selected ? 0.55 : 1} />
         </sprite>
       )}
       {/* Hit target */}
@@ -396,18 +616,15 @@ function VenuePin({ pin, selected, onSelect, onHover, dimmed }: PinProps) {
         position={[0, 0.07, 0]}
         onPointerOver={(e) => {
           e.stopPropagation();
-          onHover(venue.id);
+          if (front.current) onHover(venue.id);
         }}
         onPointerOut={(e) => {
           e.stopPropagation();
           onHover(null);
         }}
-        onClick={(e) => {
-          e.stopPropagation();
-          if (e.delta < 10) onSelect(venue.id);
-        }}
+        onClick={select}
       >
-        <sphereGeometry args={[0.07, 10, 8]} />
+        <sphereGeometry args={[0.085, 10, 8]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
     </group>
@@ -439,8 +656,7 @@ function TravelArc({ from, to }: { from: { lat: number; lng: number } | null; to
   useFrame(({ clock }) => {
     if (pulse.current && curveData) {
       const t = (clock.elapsedTime * 0.45) % 1;
-      const p = curveData.curve.getPointAt(t);
-      pulse.current.position.copy(p);
+      pulse.current.position.copy(curveData.curve.getPointAt(t));
     }
   });
 
@@ -472,22 +688,35 @@ interface GlobeContentProps {
 
 function GlobeContent({ pins, selectedVenueId, home, hoveredVenueId, onSelect, onHover, control }: GlobeContentProps) {
   const group = useRef<THREE.Group>(null);
+  const cloudRef = useRef<THREE.Mesh>(null);
   const { camera, size } = useThree();
-  const texture = useMemo(() => buildEarthTexture(), []);
+  const textures = useMemo(() => buildEarthTextures(), []);
+  const cloudTex = useMemo(() => buildCloudTexture(), []);
+  const homeLabel = useMemo(() => makeCityLabelTexture('Home', '#C6F135', true, false), []);
 
-  useEffect(() => () => texture?.dispose(), [texture]);
+  useEffect(
+    () => () => {
+      textures?.map.dispose();
+      textures?.bump.dispose();
+      cloudTex?.dispose();
+      homeLabel?.tex.dispose();
+    },
+    [textures, cloudTex, homeLabel],
+  );
 
   const earthMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        map: texture ?? undefined,
-        roughness: 0.82,
+        map: textures?.map,
+        bumpMap: textures?.bump,
+        bumpScale: 0.032,
+        roughness: 0.72,
         metalness: 0.04,
-        emissiveMap: texture ?? undefined,
-        emissive: new THREE.Color('#6FA8D8'),
-        emissiveIntensity: 0.34,
+        emissiveMap: textures?.map,
+        emissive: new THREE.Color('#4E86BC'),
+        emissiveIntensity: 0.2,
       }),
-    [texture],
+    [textures],
   );
   useEffect(() => () => earthMat.dispose(), [earthMat]);
 
@@ -501,35 +730,39 @@ function GlobeContent({ pins, selectedVenueId, home, hoveredVenueId, onSelect, o
     if (!g) return;
     g.rotation.order = 'YXZ';
     if (c.targetRotY !== null && c.targetRotX !== null && !c.dragging) {
-      const k = 1 - Math.exp(-4.6 * dt);
+      const k = 1 - Math.exp(-5 * dt);
       const dY = Math.atan2(Math.sin(c.targetRotY - c.rotY), Math.cos(c.targetRotY - c.rotY));
       c.rotY += dY * k;
       c.rotX += (c.targetRotX - c.rotX) * k;
-      if (Math.abs(dY) < 0.004 && Math.abs(c.targetRotX - c.rotX) < 0.004) {
-        c.rotY = c.targetRotY;
+      if (Math.abs(dY) < 0.003 && Math.abs(c.targetRotX - c.rotX) < 0.003) {
+        c.rotY = wrapAngle(c.targetRotY);
         c.rotX = c.targetRotX;
         c.targetRotY = null;
         c.targetRotX = null;
       }
+      c.velX = 0;
       c.velY = 0;
     } else if (!c.dragging) {
-      if (Math.abs(c.velY) > 0.0004) {
+      if (Math.abs(c.velY) > 0.0002 || Math.abs(c.velX) > 0.0002) {
         c.rotY += c.velY;
-        c.velY *= Math.pow(0.93, dt * 60);
+        c.rotX = clamp(c.rotX + c.velX, -1.25, 1.25);
+        const friction = Math.pow(0.94, dt * 60);
+        c.velY *= friction;
+        c.velX *= friction;
       } else if (!selected) {
-        c.rotY += 0.055 * dt;
+        c.rotY += 0.05 * dt;
       }
     }
-    c.rotX = clamp(c.rotX, -1.2, 1.2);
-    if (c.rotY > Math.PI) c.rotY -= Math.PI * 2;
-    if (c.rotY < -Math.PI) c.rotY += Math.PI * 2;
+    c.rotX = clamp(c.rotX, -1.25, 1.25);
+    c.rotY = wrapAngle(c.rotY);
     g.rotation.x = c.rotX;
     g.rotation.y = c.rotY;
+    if (cloudRef.current) cloudRef.current.rotation.y += dt * 0.015;
 
-    // On portrait / narrow screens, pull the camera back so the whole globe fits the width.
+    // Ease the camera distance, fitting the globe to narrow/portrait screens.
     const cam = camera as THREE.PerspectiveCamera;
     const aspect = Math.max(0.35, size.width / Math.max(1, size.height));
-    const fitDist = 1.32 / (Math.tan(THREE.MathUtils.degToRad((cam.fov || 36) / 2)) * aspect);
+    const fitDist = 1.24 / (Math.tan(THREE.MathUtils.degToRad((cam.fov || 36) / 2)) * aspect);
     const zoomFactor = Math.max(1, fitDist / 4.0);
     c.dist += (c.targetDist - c.dist) * (1 - Math.exp(-8 * dt));
     const effDist = c.dist * zoomFactor;
@@ -542,13 +775,19 @@ function GlobeContent({ pins, selectedVenueId, home, hoveredVenueId, onSelect, o
   return (
     <>
       <ambientLight intensity={0.55} />
-      <directionalLight position={[2.5, 2.2, 4]} intensity={2.4} color="#FFF6E8" />
-      <directionalLight position={[-3, -1, -2]} intensity={0.7} color="#4FA8FF" />
+      <directionalLight position={[2.5, 2.2, 4]} intensity={2.35} color="#FFF6E8" />
+      <directionalLight position={[-3, -1, -2]} intensity={0.8} color="#4FA8FF" />
 
       <group ref={group}>
         <mesh material={earthMat}>
           <sphereGeometry args={[1, 80, 52]} />
         </mesh>
+        {cloudTex && (
+          <mesh ref={cloudRef} rotation={[0, 0, 0.12]}>
+            <sphereGeometry args={[1.012, 64, 44]} />
+            <meshStandardMaterial map={cloudTex} transparent opacity={0.55} depthWrite={false} roughness={1} metalness={0} />
+          </mesh>
+        )}
         {homeVec && (
           <group position={homeVec}>
             <mesh>
@@ -559,6 +798,11 @@ function GlobeContent({ pins, selectedVenueId, home, hoveredVenueId, onSelect, o
               <ringGeometry args={[0.028, 0.04, 24]} />
               <meshBasicMaterial color="#C6F135" toneMapped={false} transparent opacity={0.7} side={THREE.DoubleSide} />
             </mesh>
+            {homeLabel && (
+              <sprite position={[0, 0.062, 0]} scale={[0.05 * homeLabel.aspect, 0.05, 1]}>
+                <spriteMaterial map={homeLabel.tex} transparent depthWrite={false} toneMapped={false} />
+              </sprite>
+            )}
           </group>
         )}
         {pins.map((pin) => (
@@ -566,6 +810,7 @@ function GlobeContent({ pins, selectedVenueId, home, hoveredVenueId, onSelect, o
             key={pin.venue.id}
             pin={pin}
             selected={pin.venue.id === selectedVenueId}
+            hovered={pin.venue.id === hoveredVenueId}
             onSelect={onSelect}
             onHover={onHover}
             dimmed={hoveredVenueId !== null && hoveredVenueId !== pin.venue.id && pin.venue.id !== selectedVenueId}
@@ -591,7 +836,7 @@ export function GlobeScene({ pins, selectedVenueId, home, onSelect, onHover, con
   const [hovered, setHovered] = useState<string | null>(null);
   return (
     <Canvas
-      dpr={[1, 1.8]}
+      dpr={[1, 2]}
       gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
       camera={{ fov: 36, near: 0.1, far: 60, position: [0, 0, 4.8] }}
       style={{ background: 'transparent', touchAction: 'none' }}
