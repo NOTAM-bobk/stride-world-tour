@@ -18,7 +18,7 @@ const prCount = (c: CareerState) => Object.keys(c.prs ?? {}).length;
 const statMin = (c: CareerState) => Math.min(...STAT_KEYS.map((k) => c.stats[k]));
 const totalGearTiers = (c: CareerState) => {
   const tiers = getGearTiers(c.gear);
-  return (['shoes', 'jersey', 'socks', 'shorts'] as const).reduce((s, k) => s + (tiers[k] ?? 0), 0);
+  return (['shoes', 'jersey', 'socks', 'shorts', 'nutrition'] as const).reduce((s, k) => s + (tiers[k] ?? 0), 0);
 };
 
 /**

@@ -137,7 +137,7 @@ export function lookForProfile(
   };
 }
 
-const BOT_GEAR: GearLoadout = { shoesId: 'shoes_1', jerseyId: 'jersey_1', socksId: 'socks_1', shortsId: 'shorts_1' };
+const BOT_GEAR: GearLoadout = { shoesId: 'shoes_1', jerseyId: 'jersey_1', socksId: 'socks_1', shortsId: 'shorts_1', nutritionId: 'nutrition_0' };
 const BOT_HAIR: HairStyle[] = ['SHORT', 'BUZZ', 'CURLS', 'LOCS', 'SHORT', 'PONYTAIL', 'BRAIDS'];
 
 export function lookForBot(bot: {

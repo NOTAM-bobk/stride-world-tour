@@ -45,6 +45,7 @@ export function buildRaceSetup(career: CareerState, meet: Meet, settings: Settin
     seed,
     excludeNames: [career.profile.name],
     rank: career.rank,
+    homeCountryCode: career.profile.countryCode,
   });
 
   const ghosts = createGhostSpecs(career, event);

@@ -502,7 +502,7 @@ export function GlobeScreen() {
             <p className="mt-2 text-[11px] text-chalk/60">Finish in the top 6 to unlock the Olympic medal final in the same week.</p>
           )}
           {entry.ok && meet.stage !== 'FINAL' && (
-            <p className="mt-2 text-[11px] text-chalk/60">Travel is paid after the race. One meet per week.</p>
+            <p className="mt-2 text-[11px] text-chalk/60">Travel is paid after the race. You can race again this week while you have energy.</p>
           )}
         </div>
       </div>

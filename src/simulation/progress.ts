@@ -570,7 +570,8 @@ export function applyRaceToCareer(
       if (sponsorBefore.gearReward) {
         const slot = sponsorBefore.gearReward.slot;
         const tiers = getGearTiers(c.gear);
-        const nextTier = Math.min(3, tiers[slot] + sponsorBefore.gearReward.tiers);
+        const maxTier = GEAR_SLOT_MAP[slot].tiers.length - 1;
+        const nextTier = Math.min(maxTier, tiers[slot] + sponsorBefore.gearReward.tiers);
         if (nextTier > tiers[slot]) {
           const tierDef = GEAR_SLOT_MAP[slot].tiers[nextTier];
           c.gear = { ...c.gear, [`${slot}Id`]: tierDef.id };
@@ -1470,8 +1471,10 @@ export function applyBuyGearTier(career: CareerState, slot: GearSlot): SimpleRes
   if (career.retired) return { career, error: 'This career is complete', message: null };
   const tiers = getGearTiers(career.gear);
   const current = tiers[slot];
-  if (current >= 3) return { career, error: 'Already at the top tier', message: null };
-  const next = GEAR_SLOT_MAP[slot].tiers[current + 1];
+  const slotDef = GEAR_SLOT_MAP[slot];
+  if (!slotDef) return { career, error: 'Unknown gear slot', message: null };
+  if (current >= slotDef.tiers.length - 1) return { career, error: 'Already at the top tier', message: null };
+  const next = slotDef.tiers[current + 1];
   if (career.money < next.cost) return { career, error: `Not enough cash (need $${next.cost})`, message: null };
   const c = clone(career);
   c.money -= next.cost;

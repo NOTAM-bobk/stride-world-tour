@@ -160,6 +160,8 @@ export function normalizeCareer(career: CareerState): CareerState {
   const out: CareerState = {
     ...career,
     version: SAVE_VERSION,
+    // Older saves have no nutrition slot yet: start them on water and a banana.
+    gear: { ...career.gear, nutritionId: career.gear?.nutritionId ?? 'nutrition_0' },
     timingVersion: TIMING_VERSION,
     prs,
     seasonBests,

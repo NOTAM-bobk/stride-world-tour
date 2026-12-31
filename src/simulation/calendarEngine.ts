@@ -606,9 +606,9 @@ export function canEnterMeet(career: CareerState, meet: Meet): EntryCheck {
     if ((career.weekly.rematches ?? 0) >= 1) {
       return { ok: false, reason: 'One rival rematch per week — advance the week for another' };
     }
-  } else if (career.weekly.raced) {
-    return { ok: false, reason: 'You already raced this week — rest or advance the week' };
   }
+  // Meets stay open all week: another race costs energy like the first one,
+  // so the energy check below is what limits how often you can line up.
   if (rank.index < venue.rankMin) {
     return { ok: false, reason: `Requires ${rankByIndex(venue.rankMin).name}` };
   }

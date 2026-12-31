@@ -24,8 +24,17 @@ export const COUNTRIES: CountryDef[] = [
   { code: 'MAR', name: 'Morocco', lat: 34.02, lng: -6.84, colors: ['#C1272D', '#006233'], region: 'Africa' },
 ];
 
+/** Nations that show up in competition fields but are not playable home countries. */
+const COMPETITION_NATIONS: CountryDef[] = [
+  { code: 'UGA', name: 'Uganda', lat: 0.35, lng: 32.58, colors: ['#111827', '#FCDC04'], region: 'Africa' },
+  { code: 'BOT', name: 'Botswana', lat: -24.63, lng: 25.9, colors: ['#6DA9D2', '#111827'], region: 'Africa' },
+  { code: 'DOM', name: 'Dominican Republic', lat: 18.49, lng: -69.93, colors: ['#002D62', '#CE1126'], region: 'Caribbean' },
+  { code: 'IRL', name: 'Ireland', lat: 53.35, lng: -6.26, colors: ['#169B62', '#FF883E'], region: 'Europe' },
+  { code: 'NZL', name: 'New Zealand', lat: -41.29, lng: 174.78, colors: ['#111827', '#C8102E'], region: 'Oceania' },
+];
+
 export const COUNTRY_MAP: Record<string, CountryDef> = Object.fromEntries(
-  COUNTRIES.map((c) => [c.code, c]),
+  [...COUNTRIES, ...COMPETITION_NATIONS].map((c) => [c.code, c]),
 );
 
 export function countryName(code: string): string {

@@ -76,9 +76,31 @@ export function TrainScreen() {
   return (
     <div className="min-h-screen bg-ink-950">
       <GameHeader active="train" />
-      <main className="mx-auto max-w-6xl px-3 py-5 sm:px-5 sm:py-7">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <h1 className="h-display text-4xl sm:text-5xl">Athlete</h1>
+      <main className="mx-auto max-w-6xl px-3 py-4 sm:px-5 sm:py-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                { id: 'athlete', label: 'Athlete', icon: 'users' },
+                { id: 'stats', label: 'Attributes', icon: 'bolt' },
+                { id: 'gear', label: 'Gear Locker', icon: 'shoe' },
+              ] as const
+            ).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id)}
+                aria-pressed={tab === t.id}
+                className={`inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 font-pixel text-base font-bold uppercase tracking-wide transition-[background-color,box-shadow,transform] duration-100 sm:text-lg ${
+                  tab === t.id
+                    ? 'border-ink-950 bg-gold text-ink-950 shadow-[0_4px_0_#8a6412]'
+                    : 'border-ink-600 bg-ink-800 text-chalk shadow-[0_4px_0_rgba(12,7,3,0.5)] hover:bg-ink-700'
+                }`}
+              >
+                <Icon name={t.icon} className="h-4 w-4" /> {t.label}
+              </button>
+            ))}
+          </div>
           <div className="flex gap-2">
             <div className="rounded-xl border-2 border-ink-700 bg-ink-850 px-3.5 py-2 shadow-[0_4px_0_rgba(12,7,3,0.45)]">
               <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/65">XP available</div>
@@ -89,30 +111,6 @@ export function TrainScreen() {
               <div className="font-display text-2xl leading-none text-gold">{formatMoney(career.money)}</div>
             </div>
           </div>
-        </div>
-
-        <div className="mt-4 flex flex-wrap gap-2">
-          {(
-            [
-              { id: 'athlete', label: 'Athlete', icon: 'users' },
-              { id: 'stats', label: 'Attributes', icon: 'bolt' },
-              { id: 'gear', label: 'Gear Locker', icon: 'shoe' },
-            ] as const
-          ).map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              aria-pressed={tab === t.id}
-              className={`inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 font-pixel text-base font-bold uppercase tracking-wide transition-[background-color,box-shadow,transform] duration-100 sm:text-lg ${
-                tab === t.id
-                  ? 'border-ink-950 bg-gold text-ink-950 shadow-[0_4px_0_#8a6412]'
-                  : 'border-ink-600 bg-ink-800 text-chalk shadow-[0_4px_0_rgba(12,7,3,0.5)] hover:bg-ink-700'
-              }`}
-            >
-              <Icon name={t.icon} className="h-4 w-4" /> {t.label}
-            </button>
-          ))}
         </div>
 
         {tab === 'athlete' && (
@@ -477,19 +475,24 @@ export function TrainScreen() {
               return (
                 <div key={slotDef.slot} className="rounded-xl border-2 border-ink-700 bg-ink-850 p-4 shadow-[0_4px_0_rgba(12,7,3,0.45)]">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <span className="grid h-11 w-11 place-items-center rounded-lg border-2 border-ink-600 bg-ink-900">
-                        <Icon name={slotDef.slot === 'shoes' ? 'shoe' : 'shield'} className="h-5 w-5 text-chalk/80" />
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border-2 border-ink-600 bg-ink-900">
+                        <Icon
+                          name={slotDef.slot === 'shoes' ? 'shoe' : slotDef.slot === 'nutrition' ? 'apple' : 'shield'}
+                          className="h-5 w-5 text-chalk/80"
+                        />
                       </span>
-                      <div>
+                      <div className="min-w-0">
                         <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/60">{slotDef.label}</div>
-                        <div className="font-display text-2xl leading-none tracking-wide">{slotDef.tiers[current].name}</div>
+                        <div className="break-words font-display text-xl leading-tight tracking-wide sm:text-2xl">
+                          {slotDef.tiers[current].name}
+                        </div>
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
                       <div className="flex gap-1" aria-label={`Tier ${current + 1} of ${slotDef.tiers.length}`}>
-                        {[0, 1, 2].map((i) => (
-                          <span key={i} className={`h-2.5 w-7 rounded-sm ${i <= current ? 'bg-lime' : 'bg-ink-700'}`} />
+                        {slotDef.tiers.map((_, i) => (
+                          <span key={i} className={`h-2.5 w-5 rounded-sm sm:w-7 ${i <= current ? 'bg-lime' : 'bg-ink-700'}`} />
                         ))}
                       </div>
                       {next ? (
@@ -506,7 +509,7 @@ export function TrainScreen() {
                       )}
                     </div>
                   </div>
-                  <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                  <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                     {slotDef.tiers.map((tier, i) => {
                       const owned = i === current;
                       const isNext = i === current + 1;

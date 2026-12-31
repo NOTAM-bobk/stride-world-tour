@@ -100,8 +100,12 @@ function RunnerEntity({ runner, engine, look, hideBody = false, celebration, fir
     for (let i = 0; i < runner.id.length; i++) h = (h * 31 + runner.id.charCodeAt(i)) % 997;
     return ((h % 5) - 2) * 0.035;
   }, [runner]);
+  // Name pill DOM node and its eased opacity (bots fade in and out).
+  const tagRef = useRef<HTMLDivElement | null>(null);
+  const tagAlpha = useRef(runner.isPlayer ? 1 : 0);
+  const tagVec = useMemo(() => new THREE.Vector3(), []);
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
     const g = group.current;
     if (!g) return;
     const course = engine.course;
@@ -161,23 +165,57 @@ function RunnerEntity({ runner, engine, look, hideBody = false, celebration, fir
         g.visible = true;
       }
     }
+
+    // Name pills fade with distance so they never block the view. Bots fade in
+    // a few meters away, fade out far down the course, and hide off screen.
+    // The player's own pill stays on in chase camera and hides in first person.
+    const tag = tagRef.current;
+    if (tag) {
+      let want: number;
+      if (runner.isPlayer) {
+        want = hideBody ? 0 : 1;
+      } else {
+        tagVec.set(g.position.x, g.position.y + 2.0, g.position.z);
+        const dist = state.camera.position.distanceTo(tagVec);
+        tagVec.set(g.position.x, g.position.y + 2.55, g.position.z).project(state.camera);
+        const onScreen =
+          tagVec.z > -1 && tagVec.z < 1 && Math.abs(tagVec.x) < 1.12 && Math.abs(tagVec.y) < 1.12;
+        const fadeIn = clamp((dist - 3.6) / 2.4, 0, 1);
+        const fadeOut = 1 - clamp((dist - 28) / 16, 0, 1);
+        want = onScreen ? fadeIn * fadeOut : 0;
+      }
+      const step = Math.min(0.05, delta || 0.016);
+      const ease = 1 - Math.exp(-(want > tagAlpha.current ? 7 : 12) * step);
+      tagAlpha.current += (want - tagAlpha.current) * ease;
+      tag.style.opacity = tagAlpha.current.toFixed(3);
+      tag.style.visibility = tagAlpha.current < 0.015 ? 'hidden' : 'visible';
+    }
   });
 
   return (
     <group ref={group}>
       <RunnerModel look={look} getAnim={getAnim} hideBody={hideBody} />
       {!(hideBody && runner.isPlayer) && (
-        <NameTag name={runner.name} isPlayer={runner.isPlayer} isRival={runner.isRival} />
+        <NameTag name={runner.name} isPlayer={runner.isPlayer} isRival={runner.isRival} innerRef={tagRef} />
       )}
     </group>
   );
 }
 
-/** Name pill that floats above a runner so fans can follow every athlete. */
-function NameTag({ name, isPlayer, isRival }: { name: string; isPlayer: boolean; isRival: boolean }) {
+interface NameTagProps {
+  name: string;
+  isPlayer: boolean;
+  isRival: boolean;
+  innerRef: React.MutableRefObject<HTMLDivElement | null>;
+}
+
+/** Name pill that floats above a runner; RunnerEntity fades its opacity in and out. */
+function NameTag({ name, isPlayer, isRival, innerRef }: NameTagProps) {
   return (
     <Html position={[0, 2.55, 0]} center zIndexRange={[8, 0]} style={{ pointerEvents: 'none' }}>
       <div
+        ref={innerRef}
+        style={{ opacity: 0, visibility: 'hidden' }}
         className={`pointer-events-none select-none whitespace-nowrap rounded-md border-2 px-1.5 py-0.5 text-[10px] font-black uppercase leading-none tracking-wide shadow-[0_2px_0_rgba(12,7,3,0.55)] ${
           isPlayer
             ? 'border-ink-950 bg-gold text-ink-950'

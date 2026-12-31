@@ -223,6 +223,64 @@ function flagContent(code: string) {
           <polygon points={starPoints(15, 10, 4.6, 1.85)} fill="none" stroke="#006233" strokeWidth="0.95" />
         </>
       );
+    case 'UGA':
+      return (
+        <>
+          {['#111827', '#FCDC04', '#D90000', '#111827', '#FCDC04', '#D90000'].map((c, i) => (
+            <rect key={i} y={i * (20 / 6)} width="30" height={20 / 6} fill={c} />
+          ))}
+          <circle cx="15" cy="10" r="4.7" fill="#F5F1E6" />
+          <path d="M12.8 11.6 Q14.6 7.6 17.4 9.4 L18.8 8.2 L18 11.2 Q16.2 13 12.8 11.6 Z" fill="#6B7280" />
+          <circle cx="16.6" cy="8.2" r="0.95" fill="#D90000" />
+          <path d="M13.2 12.4 L12 13.2 M15.6 12.6 L15.2 13.6" stroke="#6B7280" strokeWidth="0.55" />
+        </>
+      );
+    case 'BOT':
+      return (
+        <>
+          <rect width="30" height="20" fill="#6DA9D2" />
+          <rect y="7.4" width="30" height="5.2" fill="#F5F1E6" />
+          <rect y="8.6" width="30" height="2.8" fill="#111827" />
+        </>
+      );
+    case 'DOM':
+      return (
+        <>
+          <rect width="15" height="10" fill="#002D62" />
+          <rect x="15" width="15" height="10" fill="#CE1126" />
+          <rect y="10" width="15" height="10" fill="#CE1126" />
+          <rect x="15" y="10" width="15" height="10" fill="#002D62" />
+          <rect x="13.6" width="2.8" height="20" fill="#F5F1E6" />
+          <rect y="8.6" width="30" height="2.8" fill="#F5F1E6" />
+          <rect x="13.7" y="8.8" width="2.6" height="2.4" fill="#00843D" />
+        </>
+      );
+    case 'IRL':
+      return (
+        <>
+          <rect width="10" height="20" fill="#169B62" />
+          <rect x="10" width="10" height="20" fill="#F5F1E6" />
+          <rect x="20" width="10" height="20" fill="#FF883E" />
+        </>
+      );
+    case 'NZL':
+      return (
+        <>
+          <rect width="30" height="20" fill="#00247D" />
+          <path d="M0 0 L13 9 M13 0 L0 9" stroke="#F5F1E6" strokeWidth="2" />
+          <path d="M0 0 L13 9 M13 0 L0 9" stroke="#CC142B" strokeWidth="0.9" />
+          <path d="M6.5 0 V9 M0 4.5 H13" stroke="#F5F1E6" strokeWidth="3" />
+          <path d="M6.5 0 V9 M0 4.5 H13" stroke="#CC142B" strokeWidth="1.6" />
+          {[
+            [22, 5],
+            [25.5, 9],
+            [21.5, 12],
+            [24, 15.5],
+          ].map(([x, y], i) => (
+            <polygon key={i} points={starPoints(x, y, 1.9, 0.8)} fill="#CC142B" stroke="#F5F1E6" strokeWidth="0.45" />
+          ))}
+        </>
+      );
     default:
       return <rect width="30" height="20" fill="#34527D" />;
   }

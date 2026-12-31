@@ -21,6 +21,8 @@ const ATHLETE_COUNTRY_CODES: Record<string, string> = {
   Norway: 'NOR',
   Morocco: 'MAR',
   Uganda: 'UGA',
+  Botswana: 'BOT',
+  'Dominican Republic': 'DOM',
   Netherlands: 'NED',
   Canada: 'CAN',
   Jamaica: 'JAM',
@@ -74,6 +76,12 @@ export const ATHLETE_POOLS: Record<RankId, AthleteDef[]> = {
     { id: 'ruth-white', name: 'Ruth White', country: 'United States', flag: '🇺🇸', team: 'Orono HS (ME)', specialty: 'distance', pr: '3200m 10:29', archetype: 'sitkick', strength: 1.02, source: 'Athletic.net' },
     { id: 'sophia-rodriguez', name: 'Sophia Rodriguez', country: 'United States', flag: '🇺🇸', team: 'Mercer Island HS (WA)', specialty: 'distance', pr: '3200m 10:25', archetype: 'grinder', strength: 1.015, source: 'Athletic.net' },
     { id: 'quincy-wilson', name: 'Quincy Wilson', country: 'United States', flag: '🇺🇸', team: 'Bullis School (MD)', specialty: 'sprint', pr: '400m 44.20', archetype: 'frontrunner', strength: 0.985, source: 'Athletic.net' },
+    { id: 'gout-gout', name: 'Gout Gout', country: 'Australia', flag: '🇦🇺', team: 'Ipswich Grammar (QLD)', specialty: 'sprint', pr: '200m 20.04', archetype: 'frontrunner', strength: 0.995, source: 'Athletic.net' },
+    { id: 'faith-cherotich', name: 'Faith Cherotich', country: 'Kenya', flag: '🇰🇪', team: 'Kenya', specialty: 'steeple', pr: '3000m SC 9:12.47', archetype: 'grinder', strength: 1.0, source: 'Athletic.net' },
+    { id: 'medina-eisa', name: 'Medina Eisa', country: 'Ethiopia', flag: '🇪🇹', team: 'Ethiopia', specialty: 'distance', pr: '5000m 14:16.54', archetype: 'grinder', strength: 1.005, source: 'Athletic.net' },
+    { id: 'jolanda-kallabis', name: 'Jolanda Kallabis', country: 'Germany', flag: '🇩🇪', team: 'Germany', specialty: 'steeple', pr: '3000m SC 9:31.00', archetype: 'sitkick', strength: 1.01, source: 'Athletic.net' },
+    { id: 'audrey-werro', name: 'Audrey Werro', country: 'Switzerland', flag: '🇨🇭', team: 'Switzerland', specialty: 'mid', pr: '800m 1:58.50', archetype: 'sitkick', strength: 1.005, source: 'Athletic.net' },
+    { id: 'nozomi-tanaka', name: 'Nozomi Tanaka', country: 'Japan', flag: '🇯🇵', team: 'Japan', specialty: 'distance', pr: '5000m 14:53.00', archetype: 'frontrunner', strength: 1.01, source: 'Athletic.net' },
   ],
   HS_VARSITY: [
     { id: 'sadie-engelhardt', name: 'Sadie Engelhardt', country: 'United States', flag: '🇺🇸', team: 'Ventura HS (CA)', specialty: 'mid', pr: '1600m 4:29.86', archetype: 'sitkick', strength: 0.985, source: 'Athletic.net' },
@@ -85,6 +93,12 @@ export const ATHLETE_POOLS: Record<RankId, AthleteDef[]> = {
     { id: 'sydney-mclaughlin', name: 'Sydney McLaughlin', country: 'United States', flag: '🇺🇸', team: 'Union Catholic HS (NJ)', specialty: 'sprint', pr: '400m 51.61', archetype: 'frontrunner', strength: 0.975, source: 'Athletic.net' },
     { id: 'alan-webb', name: 'Alan Webb', country: 'United States', flag: '🇺🇸', team: 'South Lakes HS (VA)', specialty: 'mid', pr: 'Mile 3:53.43', archetype: 'rabbit', strength: 0.985, source: 'Athletic.net' },
     { id: 'quincy-wilson', name: 'Quincy Wilson', country: 'United States', flag: '🇺🇸', team: 'Bullis School (MD)', specialty: 'sprint', pr: '400m 44.20', archetype: 'frontrunner', strength: 0.97, source: 'Athletic.net' },
+    { id: 'keely-hodgkinson', name: 'Keely Hodgkinson', country: 'Great Britain', flag: '🇬🇧', team: 'Great Britain', specialty: 'mid', pr: '800m 1:54.61', archetype: 'frontrunner', strength: 0.975, source: 'Athletic.net' },
+    { id: 'akani-simbine', name: 'Akani Simbine', country: 'South Africa', flag: '🇿🇦', team: 'South Africa', specialty: 'sprint', pr: '100m 9.86', archetype: 'sitkick', strength: 0.98, source: 'Athletic.net' },
+    { id: 'jessica-hull', name: 'Jessica Hull', country: 'Australia', flag: '🇦🇺', team: 'Australia', specialty: 'distance', pr: '5000m 14:30.00', archetype: 'grinder', strength: 0.98, source: 'Athletic.net' },
+    { id: 'anass-essayi', name: 'Anass Essayi', country: 'Morocco', flag: '🇲🇦', team: 'Morocco', specialty: 'mid', pr: '1500m 3:32.00', archetype: 'sitkick', strength: 0.99, source: 'Athletic.net' },
+    { id: 'nadia-battocletti', name: 'Nadia Battocletti', country: 'Italy', flag: '🇮🇹', team: 'Italy', specialty: 'distance', pr: '10000m 30:50.00', archetype: 'grinder', strength: 0.985, source: 'Athletic.net' },
+    { id: 'mujinga-kambundji', name: 'Mujinga Kambundji', country: 'Switzerland', flag: '🇨🇭', team: 'Switzerland', specialty: 'sprint', pr: '200m 22.05', archetype: 'grinder', strength: 0.985, source: 'Athletic.net' },
   ],
   COLLEGE: [
     { id: 'parker-valby', name: 'Parker Valby', country: 'United States', flag: '🇺🇸', team: 'Florida', specialty: 'distance', pr: '10000m 30:50.43', archetype: 'frontrunner', strength: 0.975, source: 'Athletic.net' },
@@ -98,6 +112,12 @@ export const ATHLETE_POOLS: Record<RankId, AthleteDef[]> = {
     { id: 'athing-mu', name: 'Athing Mu', country: 'United States', flag: '🇺🇸', team: 'Texas A&M', specialty: 'mid', pr: '800m 1:57.73', archetype: 'sitkick', strength: 0.975, source: 'Athletic.net' },
     { id: 'parker-wolfe', name: 'Parker Wolfe', country: 'United States', flag: '🇺🇸', team: 'North Carolina', specialty: 'distance', pr: '5000m 13:19.41', archetype: 'grinder', strength: 0.99, source: 'Athletic.net' },
     { id: 'olivia-markezich', name: 'Olivia Markezich', country: 'United States', flag: '🇺🇸', team: 'Notre Dame', specialty: 'steeple', pr: '3000m SC 9:25.40', archetype: 'grinder', strength: 0.995, source: 'Athletic.net' },
+    { id: 'ky-robinson', name: 'Ky Robinson', country: 'Australia', flag: '🇦🇺', team: 'Stanford', specialty: 'distance', pr: '10000m 27:45.00', archetype: 'grinder', strength: 0.98, source: 'Athletic.net' },
+    { id: 'ackera-nugent', name: 'Ackera Nugent', country: 'Jamaica', flag: '🇯🇲', team: 'Arkansas', specialty: 'sprint', pr: '100mH 12.24', archetype: 'frontrunner', strength: 0.98, source: 'Athletic.net' },
+    { id: 'doris-lemngole', name: 'Doris Lemngole', country: 'Kenya', flag: '🇰🇪', team: 'Alabama', specialty: 'steeple', pr: '3000m SC 9:15.00', archetype: 'grinder', strength: 0.985, source: 'Athletic.net' },
+    { id: 'charles-philibert-thiboutot', name: 'Charles Philibert-Thiboutot', country: 'Canada', flag: '🇨🇦', team: 'Canada', specialty: 'mid', pr: '1500m 3:34.00', archetype: 'sitkick', strength: 0.99, source: 'Athletic.net' },
+    { id: 'tatiane-raquel-da-silva', name: 'Tatiane Raquel da Silva', country: 'Brazil', flag: '🇧🇷', team: 'Brazil', specialty: 'steeple', pr: '3000m SC 9:30.00', archetype: 'grinder', strength: 0.995, source: 'Athletic.net' },
+    { id: 'anass-essayi', name: 'Anass Essayi', country: 'Morocco', flag: '🇲🇦', team: 'Morocco', specialty: 'mid', pr: '1500m 3:32.00', archetype: 'sitkick', strength: 0.98, source: 'Athletic.net' },
   ],
   CLUB: [
     { id: 'drew-hunter', name: 'Drew Hunter', country: 'United States', flag: '🇺🇸', team: 'Tinman Elite', specialty: 'mid', pr: '1500m 3:35.81', archetype: 'sitkick', strength: 1.0, source: 'Athletic.net' },
@@ -111,6 +131,13 @@ export const ATHLETE_POOLS: Record<RankId, AthleteDef[]> = {
     { id: 'donavan-brazier', name: 'Donavan Brazier', country: 'United States', flag: '🇺🇸', team: 'Nike', specialty: 'mid', pr: '800m 1:42.34', archetype: 'frontrunner', strength: 0.98, source: 'Athletic.net' },
     { id: 'ajee-wilson', name: "Ajee' Wilson", country: 'United States', flag: '🇺🇸', team: 'adidas', specialty: 'mid', pr: '800m 1:55.61', archetype: 'sitkick', strength: 0.99, source: 'Athletic.net' },
     { id: 'hillary-bor', name: 'Hillary Bor', country: 'United States', flag: '🇺🇸', team: 'HOKA NAZ Elite', specialty: 'steeple', pr: '3000m SC 8:08.41', archetype: 'frontrunner', strength: 0.975, source: 'Athletic.net' },
+    { id: 'keely-hodgkinson', name: 'Keely Hodgkinson', country: 'Great Britain', flag: '🇬🇧', team: 'Great Britain', specialty: 'mid', pr: '800m 1:54.61', archetype: 'frontrunner', strength: 0.97, source: 'Athletic.net' },
+    { id: 'sifan-hassan', name: 'Sifan Hassan', country: 'Netherlands', flag: '🇳🇱', team: 'Netherlands', specialty: 'distance', pr: '10000m 29:06.82', archetype: 'sitkick', strength: 0.975, source: 'Athletic.net' },
+    { id: 'marco-arop', name: 'Marco Arop', country: 'Canada', flag: '🇨🇦', team: 'Canada', specialty: 'mid', pr: '800m 1:41.20', archetype: 'sitkick', strength: 0.975, source: 'Athletic.net' },
+    { id: 'beatrice-chebet', name: 'Beatrice Chebet', country: 'Kenya', flag: '🇰🇪', team: 'Kenya', specialty: 'distance', pr: '5000m 14:03.05', archetype: 'sitkick', strength: 0.97, source: 'Athletic.net' },
+    { id: 'yomif-kejelcha', name: 'Yomif Kejelcha', country: 'Ethiopia', flag: '🇪🇹', team: 'Ethiopia', specialty: 'distance', pr: '10000m 26:31.01', archetype: 'frontrunner', strength: 0.98, source: 'Athletic.net' },
+    { id: 'stewart-mcsweyn', name: 'Stewart McSweyn', country: 'Australia', flag: '🇦🇺', team: 'Australia', specialty: 'distance', pr: '1500m 3:29.51', archetype: 'grinder', strength: 0.985, source: 'Athletic.net' },
+    { id: 'ryuji-miura', name: 'Ryuji Miura', country: 'Japan', flag: '🇯🇵', team: 'Japan', specialty: 'steeple', pr: '3000m SC 8:09.91', archetype: 'frontrunner', strength: 0.985, source: 'Athletic.net' },
   ],
   TRIALS: [
     { id: 'bryce-hoppel', name: 'Bryce Hoppel', country: 'United States', flag: '🇺🇸', team: 'USA National Team', specialty: 'mid', pr: '800m 1:41.67', archetype: 'sitkick', strength: 0.975, source: 'Athletic.net' },
@@ -127,6 +154,13 @@ export const ATHLETE_POOLS: Record<RankId, AthleteDef[]> = {
     { id: 'alexis-holmes', name: 'Alexis Holmes', country: 'United States', flag: '🇺🇸', team: 'USA National Team', specialty: 'sprint', pr: '400m 49.55', archetype: 'frontrunner', strength: 0.98, source: 'Athletic.net' },
     { id: 'trevor-bassitt', name: 'Trevor Bassitt', country: 'United States', flag: '🇺🇸', team: 'USA National Team', specialty: 'steeple', pr: '400mH 47.38', archetype: 'grinder', strength: 0.985, source: 'Athletic.net' },
     { id: 'shamier-little', name: 'Shamier Little', country: 'United States', flag: '🇺🇸', team: 'USA National Team', specialty: 'sprint', pr: '400mH 52.39', archetype: 'sitkick', strength: 0.985, source: 'Athletic.net' },
+    { id: 'josh-kerr', name: 'Josh Kerr', country: 'Great Britain', flag: '🇬🇧', team: 'Great Britain', specialty: 'mid', pr: '1500m 3:27.79', archetype: 'sitkick', strength: 0.97, source: 'Athletic.net' },
+    { id: 'mary-moraa', name: 'Mary Moraa', country: 'Kenya', flag: '🇰🇪', team: 'Kenya', specialty: 'mid', pr: '800m 1:55.85', archetype: 'frontrunner', strength: 0.975, source: 'Athletic.net' },
+    { id: 'femke-bol', name: 'Femke Bol', country: 'Netherlands', flag: '🇳🇱', team: 'Netherlands', specialty: 'sprint', pr: '400m 49.17', archetype: 'grinder', strength: 0.975, source: 'Athletic.net' },
+    { id: 'andre-de-grasse', name: 'Andre De Grasse', country: 'Canada', flag: '🇨🇦', team: 'Canada', specialty: 'sprint', pr: '200m 19.62', archetype: 'sitkick', strength: 0.98, source: 'Athletic.net' },
+    { id: 'shericka-jackson', name: 'Shericka Jackson', country: 'Jamaica', flag: '🇯🇲', team: 'Jamaica', specialty: 'sprint', pr: '200m 21.41', archetype: 'sitkick', strength: 0.98, source: 'Athletic.net' },
+    { id: 'soufiane-el-bakkali', name: 'Soufiane El Bakkali', country: 'Morocco', flag: '🇲🇦', team: 'Morocco', specialty: 'steeple', pr: '3000m SC 8:03.66', archetype: 'sitkick', strength: 0.97, source: 'Athletic.net' },
+    { id: 'sifan-hassan', name: 'Sifan Hassan', country: 'Netherlands', flag: '🇳🇱', team: 'Netherlands', specialty: 'distance', pr: '5000m 14:13.42', archetype: 'sitkick', strength: 0.98, source: 'Athletic.net' },
   ],
   WORLDS: [
     { id: 'jakob-ingebrigtsen', name: 'Jakob Ingebrigtsen', country: 'Norway', flag: '🇳🇴', team: 'Team Ingebrigtsen', specialty: 'mid', pr: '1500m 3:26.73', archetype: 'frontrunner', strength: 0.965, source: 'Athletic.net' },
@@ -210,30 +244,73 @@ function mulberry32(seed: number) {
   };
 }
 
-/** Pick 7 real opponents for a race, ordered so the strongest sit at the front of the pool. */
-export function pickOpponents(rank: RankId, eventId: EventId, seedKey: string, count = 7): AthleteDef[] {
+/**
+ * Pick real opponents for a race, ordered so the strongest sit at the front of the pool.
+ * The field is international: when the player's home country fills most of the first
+ * picks, the weakest home picks are swapped for rated runners from other nations.
+ */
+export function pickOpponents(
+  rank: RankId,
+  eventId: EventId,
+  seedKey: string,
+  count = 7,
+  homeCountryCode = 'USA',
+): AthleteDef[] {
   const pool = ATHLETE_POOLS[rank];
   const fit = SPECIALTY_FIT[eventId];
   const rand = mulberry32(hashSeed(`${rank}:${eventId}:${seedKey}`));
-  const primary = pool.filter((a) => fit.primary.includes(a.specialty));
-  const secondary = pool.filter((a) => !fit.primary.includes(a.specialty) && fit.secondary.includes(a.specialty));
-  const chosen: AthleteDef[] = [];
-  const take = (list: AthleteDef[]) => {
+  const shuffled = (list: AthleteDef[]) => {
     const copy = [...list];
     // Fisher-Yates with seeded rng
     for (let i = copy.length - 1; i > 0; i--) {
       const j = Math.floor(rand() * (i + 1));
       [copy[i], copy[j]] = [copy[j], copy[i]];
     }
-    for (const a of copy) {
+    return copy;
+  };
+  const primary = shuffled(pool.filter((a) => fit.primary.includes(a.specialty)));
+  const secondary = shuffled(
+    pool.filter((a) => !fit.primary.includes(a.specialty) && fit.secondary.includes(a.specialty)),
+  );
+  const chosen: AthleteDef[] = [];
+  const take = (list: AthleteDef[]) => {
+    for (const a of list) {
       if (chosen.length >= count) break;
       if (!chosen.some((c) => c.id === a.id)) chosen.push(a);
     }
   };
   take(primary);
   if (chosen.length < count) take(secondary);
-  if (chosen.length < count) take(pool);
-  // Mix in one standout so each race has a headliner fans know
+  if (chosen.length < count) take(shuffled(pool));
+
+  // International field: about 40% of the pool comes from outside the player's
+  // home country when the pools have enough foreign runners. Swaps prefer
+  // foreign runners who fit the event, so a sprint still lines up sprinters.
+  const isHome = (a: AthleteDef) => athleteCountryCode(a.country) === homeCountryCode;
+  const foreignPool = pool.filter((a) => !isHome(a));
+  const targetForeign = Math.min(foreignPool.length, Math.max(2, Math.ceil(count * 0.4)));
+  let foreignCount = chosen.filter((a) => !isHome(a)).length;
+  const swapCandidates = [
+    ...shuffled(foreignPool.filter((a) => fit.primary.includes(a.specialty))),
+    ...shuffled(foreignPool.filter((a) => !fit.primary.includes(a.specialty) && fit.secondary.includes(a.specialty))),
+    ...shuffled(foreignPool.filter((a) => !fit.primary.includes(a.specialty) && !fit.secondary.includes(a.specialty))),
+  ];
+  for (const incoming of swapCandidates) {
+    if (foreignCount >= targetForeign) break;
+    if (chosen.some((c) => c.id === incoming.id)) continue;
+    // Swap out the lowest-rated home runner for this foreign runner.
+    let weakestHome = -1;
+    for (let i = 0; i < chosen.length; i++) {
+      if (isHome(chosen[i])) {
+        if (weakestHome < 0 || chosen[i].strength > chosen[weakestHome].strength) weakestHome = i;
+      }
+    }
+    if (weakestHome < 0) break;
+    chosen[weakestHome] = incoming;
+    foreignCount++;
+  }
+
+  // Strongest sit at the front of the pool so each race has a headliner fans know.
   chosen.sort((a, b) => a.strength - b.strength);
   return chosen.slice(0, count);
 }

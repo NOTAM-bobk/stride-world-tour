@@ -55,7 +55,7 @@ export type StatKey =
   | 'jump'
   | 'recovery';
 
-export type GearSlot = 'shoes' | 'jersey' | 'socks' | 'shorts';
+export type GearSlot = 'shoes' | 'jersey' | 'socks' | 'shorts' | 'nutrition';
 
 export type VenueMode = 'INDOOR' | 'OUTDOOR' | 'XC';
 
@@ -114,6 +114,7 @@ export interface GearLoadout {
   jerseyId: string;
   socksId: string;
   shortsId: string;
+  nutritionId: string;
 }
 
 export interface GearTiers {
@@ -121,6 +122,7 @@ export interface GearTiers {
   jersey: number;
   socks: number;
   shorts: number;
+  nutrition: number;
 }
 
 export interface MinorInjury {
@@ -595,7 +597,7 @@ export interface Meet {
   championship: boolean;
   olympic: boolean;
   stage: 'MAIN' | 'HEAT' | 'FINAL';
-  /** Rival rematch: open even if you already raced this week (one per week). */
+  /** Rival rematch: one per week, separate from the energy cost of other races. */
   rematch?: boolean;
   travelCost: number;
   purse: number;

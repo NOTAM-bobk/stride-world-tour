@@ -132,6 +132,8 @@ export interface CreateBotsArgs {
   excludeNames: string[];
   /** Competitive rank: decides which real-athlete pool the opponents come from. */
   rank: RankId;
+  /** Player's country: the field mixes in runners from other nations. */
+  homeCountryCode?: string;
 }
 
 export interface CreateBotsResult {
@@ -185,7 +187,9 @@ export function createBots(args: CreateBotsArgs): CreateBotsResult {
   };
   const count = Math.max(0, fieldSize - 1);
   // Real athletes for this rank and event: the field is made of runners fans know.
-  const realPool = pickOpponents(rank, event.id, `${meet.id}:${seed}`, count + 6).filter((a) => !used.has(a.name));
+  const realPool = pickOpponents(rank, event.id, `${meet.id}:${seed}`, count + 6, args.homeCountryCode ?? 'USA').filter(
+    (a) => !used.has(a.name),
+  );
   let cycleIndex = Math.floor(rng() * archetypeCycle.length);
   for (let i = bots.length; i < count; i++) {
     const real = realPool.shift();
