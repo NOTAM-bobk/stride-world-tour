@@ -88,7 +88,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   );
 
   return (
-    <ModalShell title="Settings" eyebrow="Audio · Accessibility · Saves" onClose={onClose} wide headerAccent="#46D4F5">
+    <ModalShell title="Settings" eyebrow="Audio · Accessibility · Saves" onClose={onClose} wide headerAccent="#45D6C4">
       <div className="grid gap-6 md:grid-cols-2">
         {/* Audio */}
         <section>
@@ -256,7 +256,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           </button>
         </div>
         <p className="mt-2.5 text-xs leading-relaxed text-chalk/60">
-          Your career and trophy room save automatically in this browser. Export a JSON backup to move your career to another device or browser.
+          Saves automatically in this browser. Export a backup to move to another device.
         </p>
       </section>
     </ModalShell>

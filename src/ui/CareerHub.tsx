@@ -56,8 +56,8 @@ const ACTION_ICONS: Record<ActionId, IconName> = {
 };
 
 const ACTION_GROUPS: { id: ActionGroup; label: string; blurb: string; color: string }[] = [
-  { id: 'TRAIN', label: 'Run & Strength', blurb: 'Hard sessions that build race fitness.', color: '#46D4F5' },
-  { id: 'RECOVER', label: 'Recovery & Body', blurb: 'Bring strain down and get fresh for race day.', color: '#3FB57C' },
+  { id: 'TRAIN', label: 'Run & Strength', blurb: 'Hard sessions that build race fitness.', color: '#45D6C4' },
+  { id: 'RECOVER', label: 'Recovery & Body', blurb: 'Bring strain down and get fresh for race day.', color: '#4FBF83' },
   { id: 'LIFE', label: 'Life & Career', blurb: 'School, paychecks and the mental game.', color: '#FFC53D' },
 ];
 
@@ -73,7 +73,7 @@ const NEWS_COLOR: Record<string, string> = {
   gold: '#FFC53D',
   good: '#C6F135',
   warn: '#E8552F',
-  info: '#46D4F5',
+  info: '#45D6C4',
 };
 
 function actionDisabledReason(action: WeeklyActionDef, career: NonNullable<ReturnType<typeof useGameStore.getState>['career']>): string | null {
@@ -253,7 +253,7 @@ export function CareerHub() {
 
       <main className="mx-auto max-w-6xl px-3 py-4 sm:px-5 sm:py-6">
         {/* Scoreboard: athlete, condition, wallet */}
-        <section className="overflow-hidden rounded-2xl border-2 border-ink-700 bg-ink-850 shadow-[0_5px_0_rgba(2,6,14,0.55)]">
+        <section className="overflow-hidden rounded-2xl border-2 border-ink-700 bg-ink-850 shadow-[0_5px_0_rgba(12,7,3,0.55)]">
           <div className="flex h-2.5" aria-hidden="true">
             <span className="flex-1" style={{ background: profile.colorPrimary }} />
             <span className="w-1/3" style={{ background: profile.colorSecondary }} />
@@ -353,7 +353,7 @@ export function CareerHub() {
         <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:items-start">
           {/* LEFT COLUMN: this week, training, recent races */}
           <div className="flex min-w-0 flex-col gap-4">
-            <section className="rounded-2xl border-2 border-ink-950 bg-chalk text-ink-950 shadow-[0_5px_0_rgba(2,6,14,0.55)]">
+            <section className="rounded-2xl border-2 border-ink-950 bg-chalk text-ink-950 shadow-[0_5px_0_rgba(12,7,3,0.55)]">
               <div className="p-4 sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -455,13 +455,8 @@ export function CareerHub() {
                       {meets.length} meet{meets.length === 1 ? '' : 's'}
                     </span>{' '}
                     this week · {enterable} open
-                    {defaultRace?.meet && defaultRace.ok ? ` · Quick Race: ${defaultRace.meet.name}` : ''}
                   </span>
-                  <span>
-                    {defaultRace && !defaultRace.ok && defaultRace.reason
-                      ? defaultRace.reason
-                      : 'Advancing restores energy, recovers strain and clears weekly training.'}
-                  </span>
+                  {defaultRace && !defaultRace.ok && defaultRace.reason ? <span>{defaultRace.reason}</span> : null}
                 </div>
               </div>
             </section>
@@ -469,10 +464,7 @@ export function CareerHub() {
             {/* Weekly goals + momentum streak */}
             <section className="panel p-4 sm:p-5">
               <div className="flex flex-wrap items-end justify-between gap-2">
-                <div>
-                  <div className="font-pixel text-xs font-bold uppercase tracking-wide text-gold">This week's goals</div>
-                  <h2 className="h-display text-3xl sm:text-4xl">Weekly Goals</h2>
-                </div>
+                <h2 className="h-display text-3xl sm:text-4xl">Weekly Goals</h2>
                 <div className="flex flex-wrap items-center gap-2">
                   {readyGoals > 0 && (
                     <span className="inline-flex items-center gap-1 rounded-md bg-lime px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-ink-950">
@@ -549,7 +541,7 @@ export function CareerHub() {
                     <span className="font-bold text-lime">+{streakPct}% race XP</span>
                   </span>
                 ) : (
-                  <span className="text-xs text-chalk/65">Race this week to start a streak. Race every week for up to +20% XP.</span>
+                  <span className="text-xs text-chalk/65">Race this week to start a streak.</span>
                 )}
                 <span className="ml-auto text-[11px] font-bold text-chalk/60">
                   {nextStreak
@@ -558,18 +550,12 @@ export function CareerHub() {
                   {momentumBest > 0 ? ` · Best ×${momentumBest}` : ''}
                 </span>
               </div>
-              <p className="mt-2 text-xs text-chalk/55">
-                Goals reset every week. Finish one, then tap Claim reward for XP and cash. Skip a week without a race and the momentum streak resets.
-              </p>
             </section>
 
             {/* Daily goals + streak */}
             <section className="panel p-4 sm:p-5" data-testid="daily-goals">
               <div className="flex flex-wrap items-end justify-between gap-2">
-                <div>
-                  <div className="font-pixel text-xs font-bold uppercase tracking-wide text-cyan">Today · resets at midnight</div>
-                  <h2 className="h-display text-3xl sm:text-4xl">Daily Goals</h2>
-                </div>
+                <h2 className="h-display text-3xl sm:text-4xl">Daily Goals</h2>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1 rounded-md border-2 border-gold/40 bg-gold/10 px-2.5 py-1 font-display text-lg leading-none text-gold">
                     <Icon name="zap" className="h-4 w-4" /> {dailyInfo.streak}-day streak
@@ -642,10 +628,6 @@ export function CareerHub() {
                   </div>
                 ))}
               </div>
-              <p className="mt-2 text-xs text-chalk/55">
-                Daily goals use your real calendar day, not the career week. Claim both in one day to build the streak. Milestones
-                pay bonus cash and XP at 3, 7, 14 and 30 days.
-              </p>
             </section>
 
             {/* Weekly training */}
@@ -653,7 +635,7 @@ export function CareerHub() {
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
                   <h2 className="h-display text-3xl sm:text-4xl">Weekly Training</h2>
-                  <p className="text-sm text-chalk/60">Pick each action once per week. Watch energy and strain.</p>
+                  <p className="text-sm text-chalk/60">Pick each action once per week.</p>
                 </div>
                 <span className="font-display text-3xl leading-none text-gold">
                   {career.weekly.usedActions.length}
@@ -696,7 +678,7 @@ export function CareerHub() {
                             >
                               <span
                                 className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border-2"
-                                style={{ background: `${a.color}1F`, borderColor: used ? '#3FB57C' : `${a.color}66`, color: a.color }}
+                                style={{ background: `${a.color}1F`, borderColor: used ? '#4FBF83' : `${a.color}66`, color: a.color }}
                               >
                                 <Icon name={used ? 'check' : ACTION_ICONS[a.id]} className="h-5 w-5" />
                               </span>
@@ -728,32 +710,7 @@ export function CareerHub() {
                   );
                 })}
               </div>
-              <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-chalk/65">
-                <Icon name="heart" className="h-4 w-4 text-berry" />
-                <span>More to do off the track? Date nights, getaways and big purchases live in</span>
-                <button
-                  type="button"
-                  className="font-pixel text-sm font-bold uppercase tracking-wide text-gold hover:text-chalk"
-                  onClick={() => navigate('life')}
-                >
-                  Life →
-                </button>
-              </div>
-              <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-chalk/65">
-                <Icon name="users" className="h-4 w-4" />
-                <span>
-                  Coach <span className="font-bold text-chalk/80">{coach.name}</span> · +{Math.round(coach.xpBonus * 100)}% XP · −
-                  {Math.round((1 - coach.strainFactor) * 100)}% strain
-                </span>
-                <button
-                  type="button"
-                  className="ml-auto font-pixel text-sm font-bold uppercase tracking-wide text-gold hover:text-chalk"
-                  onClick={() => navigate('team')}
-                >
-                  Manage team →
-                </button>
-              </div>
-            </section>
+                          </section>
 
             {/* Recent races */}
             <section className="panel p-4 sm:p-5">
@@ -940,7 +897,7 @@ export function CareerHub() {
                     <span className="font-display text-2xl leading-none text-berry">{Math.round(life.happiness)}</span>
                   </div>
                   <div className="meter mt-1 h-2.5">
-                    <span style={{ width: `${life.happiness}%`, background: '#E23D6D' }} />
+                    <span style={{ width: `${life.happiness}%`, background: '#F25F6B' }} />
                   </div>
                 </div>
                 <div>
@@ -951,7 +908,7 @@ export function CareerHub() {
                     <span className="font-display text-2xl leading-none text-cyan">{Math.round(life.fame)}</span>
                   </div>
                   <div className="meter mt-1 h-2.5">
-                    <span style={{ width: `${life.fame}%`, background: '#46D4F5' }} />
+                    <span style={{ width: `${life.fame}%`, background: '#45D6C4' }} />
                   </div>
                 </div>
               </div>
@@ -959,7 +916,6 @@ export function CareerHub() {
                 {life.owned.length} lifestyle item{life.owned.length === 1 ? '' : 's'} owned ·{' '}
                 {LIFE_ACTIVITIES.filter((a) => !life.usedThisWeek.includes(a.id)).length} of {LIFE_ACTIVITIES.length} activities left this week.
               </p>
-              <p className="mt-1 text-xs text-chalk/55">Date nights, family dinners, getaways, charity and big buys all shape your athlete's life.</p>
             </section>
 
             <section className="panel p-4 sm:p-5">

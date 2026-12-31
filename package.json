@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "STRIDE: World Tour — a bright arcade 3D career running game for the web.",
+  "description": "Road to Olympics: World Tour — a pixel arcade 3D career running game for the web.",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 3000",
     "build": "tsc --noEmit && vite build",
@@ -13,7 +13,6 @@
     "deploy:dry": "npm run build && wrangler deploy --dry-run"
   },
   "dependencies": {
-    "@fontsource/barlow": "^5.1.0",
     "@fontsource/jersey-15": "^6.0.0",
     "@fontsource/pixelify-sans": "^6.0.0",
     "@react-three/drei": "^9.114.3",

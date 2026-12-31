@@ -212,7 +212,7 @@ export function parseSaveFile(text: string): ParsedSave {
   } catch {
     throw new Error('That file is not valid JSON.');
   }
-  if (!raw || typeof raw !== 'object') throw new Error('That file does not contain a STRIDE save.');
+  if (!raw || typeof raw !== 'object') throw new Error('That file does not contain a Road to Olympics save.');
   const obj = raw as Partial<SaveFile> & { career?: Partial<CareerState> };
   const career = obj.career;
   if (!career || typeof career !== 'object') throw new Error('The save is missing its career data.');

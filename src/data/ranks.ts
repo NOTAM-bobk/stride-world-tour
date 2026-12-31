@@ -60,7 +60,7 @@ export const RANKS: Record<RankId, RankDef> = {
     championshipVenueId: 'eugene',
     championshipEvents: { XC: 'XC_8K', INDOOR: '5000m', OUTDOOR: '5000m' },
     criteria: { races: 3, rating: 22, championships: 1, championshipBest: null },
-    color: '#46D4F5',
+    color: '#45D6C4',
     perks: ['80% travel budget', '10,000m unlocked', 'Part-time job pays $40'],
   },
   CLUB: {
@@ -98,7 +98,7 @@ export const RANKS: Record<RankId, RankDef> = {
     championshipVenueId: 'london',
     championshipEvents: { XC: 'XC_10K', INDOOR: '5000m', OUTDOOR: '1500m' },
     criteria: { races: 4, rating: 26, championships: 1, championshipBest: 5 },
-    color: '#7B5BE8',
+    color: '#F25F6B',
     perks: ['World-class venues', '10K cross country', 'No side jobs — full focus'],
   },
   WORLDS: {

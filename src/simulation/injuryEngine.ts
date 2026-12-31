@@ -63,7 +63,7 @@ export function injuryBlurb(injury: MinorInjury): string {
 }
 
 export function strainStatus(strain: number): { label: string; color: string } {
-  if (strain < 35) return { label: 'Fresh', color: '#3FB57C' };
+  if (strain < 35) return { label: 'Fresh', color: '#4FBF83' };
   if (strain < 60) return { label: 'Working', color: '#C6F135' };
   if (strain < 82) return { label: 'Loaded', color: '#FFC53D' };
   return { label: 'Injury risk', color: '#E8552F' };

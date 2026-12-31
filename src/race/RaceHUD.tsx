@@ -34,8 +34,8 @@ function Minimap({ course, hud }: { course: Course; hud: HudSnapshot }) {
     <svg viewBox="0 0 200 132" className="w-[13.5rem] xl:w-[15rem] block" role="img" aria-label="Course minimap">
       <defs>
         <radialGradient id="mm-bg" cx="50%" cy="50%" r="65%">
-          <stop offset="0%" stopColor="#12233B" />
-          <stop offset="100%" stopColor="#081221" />
+          <stop offset="0%" stopColor="#34291F" />
+          <stop offset="100%" stopColor="#1E1712" />
         </radialGradient>
       </defs>
       <rect x="0" y="0" width="200" height="132" rx="6" fill="url(#mm-bg)" />
@@ -51,8 +51,8 @@ function Minimap({ course, hud }: { course: Course; hud: HudSnapshot }) {
         if (p.kind === 'band') {
           return (
             <g key={i}>
-              <path d={d} fill="none" stroke={isXc ? '#1F5A45' : '#2A4A72'} strokeWidth={isXc ? 8 : 14} strokeLinejoin="round" />
-              <path d={d} fill="none" stroke={isXc ? '#3FB57C' : '#4A76B0'} strokeWidth="1.2" strokeLinejoin="round" opacity="0.8" />
+              <path d={d} fill="none" stroke={isXc ? '#1F5A45' : '#66513A'} strokeWidth={isXc ? 8 : 14} strokeLinejoin="round" />
+              <path d={d} fill="none" stroke={isXc ? '#4FBF83' : '#B99B6B'} strokeWidth="1.2" strokeLinejoin="round" opacity="0.8" />
             </g>
           );
         }
@@ -61,7 +61,7 @@ function Minimap({ course, hud }: { course: Course; hud: HudSnapshot }) {
             key={i}
             d={d}
             fill="none"
-            stroke={isXc ? '#C6F135' : '#6E93C4'}
+            stroke={isXc ? '#C6F135' : '#D9C8A0'}
             strokeWidth={isXc ? 1.3 : 1.2}
             strokeDasharray={isXc ? '3 4' : undefined}
             strokeLinejoin="round"
@@ -105,7 +105,7 @@ function Minimap({ course, hud }: { course: Course; hud: HudSnapshot }) {
           return (
             <g key={d.id}>
               <circle cx={x} cy={y} r="8" fill="rgba(255,255,255,0.16)" />
-              <circle cx={x} cy={y} r="4.4" fill="#FFFFFF" stroke="#0A1322" strokeWidth="1.6" />
+              <circle cx={x} cy={y} r="4.4" fill="#FFFFFF" stroke="#1E1712" strokeWidth="1.6" />
             </g>
           );
         })}

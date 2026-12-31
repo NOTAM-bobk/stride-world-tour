@@ -66,17 +66,13 @@ export function TrainScreen() {
       <GameHeader active="train" />
       <main className="mx-auto max-w-5xl px-3 py-5 sm:px-5 sm:py-7">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <div className="font-pixel text-sm font-bold uppercase tracking-wide text-gold">Athlete</div>
-            <h1 className="h-display text-4xl sm:text-5xl">Athlete</h1>
-            <p className="mt-1 text-sm text-chalk/60">Your athlete, career stats, attributes and kit locker in one place.</p>
-          </div>
+          <h1 className="h-display text-4xl sm:text-5xl">Athlete</h1>
           <div className="flex gap-2">
-            <div className="rounded-xl border-2 border-ink-700 bg-ink-850 px-3.5 py-2 shadow-[0_4px_0_rgba(2,6,14,0.45)]">
+            <div className="rounded-xl border-2 border-ink-700 bg-ink-850 px-3.5 py-2 shadow-[0_4px_0_rgba(12,7,3,0.45)]">
               <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/65">XP available</div>
               <div className="font-display text-2xl leading-none text-cyan">{formatXp(career.xp)}</div>
             </div>
-            <div className="rounded-xl border-2 border-ink-700 bg-ink-850 px-3.5 py-2 shadow-[0_4px_0_rgba(2,6,14,0.45)]">
+            <div className="rounded-xl border-2 border-ink-700 bg-ink-850 px-3.5 py-2 shadow-[0_4px_0_rgba(12,7,3,0.45)]">
               <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/65">Cash</div>
               <div className="font-display text-2xl leading-none text-gold">{formatMoney(career.money)}</div>
             </div>
@@ -99,7 +95,7 @@ export function TrainScreen() {
               className={`inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 font-pixel text-base font-bold uppercase tracking-wide transition-[background-color,box-shadow,transform] duration-100 sm:text-lg ${
                 tab === t.id
                   ? 'border-ink-950 bg-gold text-ink-950 shadow-[0_4px_0_#8a6412]'
-                  : 'border-ink-600 bg-ink-800 text-chalk shadow-[0_4px_0_rgba(2,6,14,0.5)] hover:bg-ink-700'
+                  : 'border-ink-600 bg-ink-800 text-chalk shadow-[0_4px_0_rgba(12,7,3,0.5)] hover:bg-ink-700'
               }`}
             >
               <Icon name={t.icon} className="h-4 w-4" /> {t.label}
@@ -155,9 +151,7 @@ export function TrainScreen() {
                 <div className="flex flex-wrap items-end justify-between gap-2">
                   <div>
                     <h2 className="h-display text-3xl">Attributes</h2>
-                    <p className="text-xs text-chalk/60">
-                      Race-ready stats{totalGearBonus > 0 ? ` (includes +${totalGearBonus} from gear)` : ''}.
-                    </p>
+                    {totalGearBonus > 0 && <p className="text-xs text-chalk/60">Includes +{totalGearBonus} from gear.</p>}
                   </div>
                   <button
                     type="button"
@@ -283,7 +277,7 @@ export function TrainScreen() {
               const maxed = base >= MAX_STAT;
               const canAfford = career.xp >= cost;
               return (
-                <div key={key} className="rounded-xl border-2 border-ink-700 bg-ink-850 p-3.5 shadow-[0_4px_0_rgba(2,6,14,0.45)]">
+                <div key={key} className="rounded-xl border-2 border-ink-700 bg-ink-850 p-3.5 shadow-[0_4px_0_rgba(12,7,3,0.45)]">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
@@ -318,7 +312,7 @@ export function TrainScreen() {
               );
             })}
             <p className="text-xs text-chalk/65 sm:col-span-2">
-              XP comes from races and weekly training. Some weekly sessions (Weight Room, Altitude Camp, Yoga, Mind Coach) also add +1 to a stat.
+              XP comes from races and training. Some weekly sessions also add +1 to a stat.
             </p>
           </div>
         )}
@@ -329,7 +323,7 @@ export function TrainScreen() {
               const current = tiers[slotDef.slot];
               const next = slotDef.tiers[current + 1];
               return (
-                <div key={slotDef.slot} className="rounded-xl border-2 border-ink-700 bg-ink-850 p-4 shadow-[0_4px_0_rgba(2,6,14,0.45)]">
+                <div key={slotDef.slot} className="rounded-xl border-2 border-ink-700 bg-ink-850 p-4 shadow-[0_4px_0_rgba(12,7,3,0.45)]">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <span className="grid h-11 w-11 place-items-center rounded-lg border-2 border-ink-600 bg-ink-900">
@@ -395,9 +389,6 @@ export function TrainScreen() {
                 </div>
               );
             })}
-            <p className="text-xs text-chalk/65">
-              Better gear changes how your runner looks on the start line: singlets, split shorts, socks and super spikes.
-            </p>
           </div>
         )}
       </main>

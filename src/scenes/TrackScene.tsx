@@ -55,7 +55,7 @@ function CrowdInstances({ layout, baseLat, tiers, tierDepth, rise, firstY, count
     const rng = mulberry32(indoor ? 77123 : 44217);
     const dummy = new THREE.Object3D();
     const color = new THREE.Color();
-    const palette = ['#E8552F', '#FFC53D', '#46D4F5', '#C6F135', '#F5F1E6', '#E23D6D', '#7B5BE8', '#2D7FF9', '#3FB57C', '#FF7A4D', '#94A3B8', '#F97316'];
+    const palette = ['#E8552F', '#FFC53D', '#45D6C4', '#C6F135', '#F7EDD3', '#F25F6B', '#E8B06A', '#FFD86B', '#4FBF83', '#FF7E52', '#B8AD9A', '#F97316'];
     const seats: CrowdSeat[] = [];
     for (let i = 0; i < count; i++) {
       const tier = Math.min(tiers - 1, Math.floor(rng() * tiers));
@@ -141,7 +141,7 @@ function SteepleBarriers({ course, width }: { course: Course; width: number }) {
             {/* rounded barrier rail (capsule) wrapped with red tape stripes */}
             <mesh position={[0, 0.88, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
               <capsuleGeometry args={[0.07, barLen - 0.14, 8, 20]} />
-              <meshStandardMaterial color="#F5F1E6" roughness={0.55} />
+              <meshStandardMaterial color="#F7EDD3" roughness={0.55} />
             </mesh>
             {Array.from({ length: stripeCount }).map((_, i) => (
               <mesh
@@ -150,7 +150,7 @@ function SteepleBarriers({ course, width }: { course: Course; width: number }) {
                 rotation={[0, Math.PI / 2, 0]}
               >
                 <torusGeometry args={[0.073, 0.026, 12, 22]} />
-                <meshStandardMaterial color="#C53F1D" roughness={0.6} />
+                <meshStandardMaterial color="#B93E1B" roughness={0.6} />
               </mesh>
             ))}
             {/* posts with rounded feet */}
@@ -158,11 +158,11 @@ function SteepleBarriers({ course, width }: { course: Course; width: number }) {
               <group key={i} position={[x, 0, 0]}>
                 <mesh position={[0, 0.45, 0]} castShadow>
                   <cylinderGeometry args={[0.042, 0.052, 0.9, 18]} />
-                  <meshStandardMaterial color="#0A1322" roughness={0.55} />
+                  <meshStandardMaterial color="#1E1712" roughness={0.55} />
                 </mesh>
                 <mesh position={[0, 0.045, 0]} scale={[1, 1, 1.5]}>
                   <cylinderGeometry args={[0.2, 0.25, 0.09, 22]} />
-                  <meshStandardMaterial color="#F5F1E6" roughness={0.65} />
+                  <meshStandardMaterial color="#F7EDD3" roughness={0.65} />
                 </mesh>
               </group>
             ))}
@@ -173,7 +173,7 @@ function SteepleBarriers({ course, width }: { course: Course; width: number }) {
                   <planeGeometry args={[3.4, 3.8]} />
                   <meshStandardMaterial
                     color="#2DB8E8"
-                    emissive="#1670A8"
+                    emissive="#B9552A"
                     emissiveIntensity={0.55}
                     roughness={0.2}
                     metalness={0.15}
@@ -184,19 +184,19 @@ function SteepleBarriers({ course, width }: { course: Course; width: number }) {
                 {/* rounded rim tubes */}
                 <mesh position={[-1.85, 0.07, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
                   <capsuleGeometry args={[0.075, 4.1, 8, 18]} />
-                  <meshStandardMaterial color="#F5F1E6" roughness={0.65} />
+                  <meshStandardMaterial color="#F7EDD3" roughness={0.65} />
                 </mesh>
                 <mesh position={[1.85, 0.07, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
                   <capsuleGeometry args={[0.075, 4.1, 8, 18]} />
-                  <meshStandardMaterial color="#F5F1E6" roughness={0.65} />
+                  <meshStandardMaterial color="#F7EDD3" roughness={0.65} />
                 </mesh>
                 <mesh position={[0, 0.07, 2.05]} rotation={[0, 0, Math.PI / 2]} castShadow>
                   <capsuleGeometry args={[0.075, 3.7, 8, 18]} />
-                  <meshStandardMaterial color="#F5F1E6" roughness={0.65} />
+                  <meshStandardMaterial color="#F7EDD3" roughness={0.65} />
                 </mesh>
                 <mesh position={[0, 0.07, -2.05]} rotation={[0, 0, Math.PI / 2]} castShadow>
                   <capsuleGeometry args={[0.075, 3.7, 8, 18]} />
-                  <meshStandardMaterial color="#F5F1E6" roughness={0.65} />
+                  <meshStandardMaterial color="#F7EDD3" roughness={0.65} />
                 </mesh>
               </group>
             )}
@@ -217,7 +217,7 @@ function FloodTower({ position, accent }: { position: [number, number, number]; 
     <group position={[x, 0, z]}>
       <mesh position={[0, height / 2, 0]} castShadow>
         <cylinderGeometry args={[0.32, 0.55, height, 20]} />
-        <meshStandardMaterial color="#27364F" roughness={0.6} metalness={0.3} />
+        <meshStandardMaterial color="#33281E" roughness={0.6} metalness={0.3} />
       </mesh>
       <mesh position={[0, height * 0.55, 0]}>
         <torusGeometry args={[0.37, 0.07, 12, 24]} />
@@ -226,7 +226,7 @@ function FloodTower({ position, accent }: { position: [number, number, number]; 
       <group position={[0, height + 0.4, 0]} rotation={[0.28, rotY, 0]}>
         <mesh castShadow>
           <boxGeometry args={[5.6, 2.4, 0.45]} />
-          <meshStandardMaterial color="#16233A" roughness={0.6} />
+          <meshStandardMaterial color="#34291F" roughness={0.6} />
         </mesh>
         {[-1.7, 0, 1.7].map((px) =>
           [-0.55, 0.55].map((py) => (
@@ -264,7 +264,7 @@ export function TrackScene({ setup, course, chevronColor = '#C6F135', getWeather
   const preset = LIGHTING_PRESETS[lighting];
   const baseFog = heightFogColor(lighting, preset.fogColor, indoor ? 'arena' : 'track');
   const baseFogDensity = heightFogDensity(lighting, indoor ? 'arena' : 'track');
-  const baseBackground = indoor ? '#060D1B' : preset.top;
+  const baseBackground = indoor ? '#120D09' : preset.top;
 
   const dims = useMemo(() => {
     const tiers = indoor ? 5 : 7;
@@ -295,7 +295,7 @@ export function TrackScene({ setup, course, chevronColor = '#C6F135', getWeather
         top: ovalRibbon(layout, lat0, y, lat1, y, 160),
         riser: ovalRibbon(layout, lat0, y - dims.rise, lat0, y, 160),
         trim: ovalRibbon(layout, lat0 - 0.07, y + 0.012, lat0 + 0.07, y + 0.012, 160),
-        color: i % 2 === 0 ? '#294067' : '#22375B',
+        color: i % 2 === 0 ? '#3E2F22' : '#34281D',
       });
     }
     const backWall = ovalRibbon(layout, dims.outerLat, 0, dims.outerLat, dims.firstY + dims.tiers * dims.rise + 1.4, 160);
@@ -338,7 +338,7 @@ export function TrackScene({ setup, course, chevronColor = '#C6F135', getWeather
   const standEdgeZ = layout.centerRadius + dims.outerLat;
   const topY = dims.firstY + dims.tiers * dims.rise;
 
-  const laneColor = indoor ? '#EAF3FF' : '#F8F4E8';
+  const laneColor = '#F7EDD3';
 
   // Photoreal-style surface textures (colour + bump + roughness), cached per scene kind.
   const world = useMemo(
@@ -365,7 +365,7 @@ export function TrackScene({ setup, course, chevronColor = '#C6F135', getWeather
       <SceneLights lighting={lighting} shadowRadius={indoor ? 80 : 112} getWeather={indoor ? undefined : getWeather} />
       {!indoor && (
         <Clouds
-          tint={lighting === 'DUSK' ? '#FFD9C2' : lighting === 'TWILIGHT' ? '#D9C8F5' : '#FFFFFF'}
+          tint={lighting === 'DUSK' ? '#FFD9C2' : lighting === 'TWILIGHT' ? '#F5C9A0' : '#FFFFFF'}
           getWeather={getWeather}
         />
       )}
@@ -404,7 +404,7 @@ export function TrackScene({ setup, course, chevronColor = '#C6F135', getWeather
           bumpScale={0.02}
           roughnessMap={world.track.rough}
           roughness={1}
-          color={indoor ? '#DDE3F2' : '#EBE2DA'}
+          color={indoor ? '#E8DCC4' : '#EBE2DA'}
         />
       </mesh>
 
@@ -461,7 +461,7 @@ export function TrackScene({ setup, course, chevronColor = '#C6F135', getWeather
             >
               <planeGeometry args={[0.56, layout.laneWidth]} />
               <meshBasicMaterial
-                color={(lane + col) % 2 === 0 ? '#F8F4E8' : '#16233A'}
+                color={(lane + col) % 2 === 0 ? '#F7EDD3' : '#34291F'}
                 toneMapped={false}
                 polygonOffset
                 polygonOffsetFactor={-1}
@@ -494,7 +494,7 @@ export function TrackScene({ setup, course, chevronColor = '#C6F135', getWeather
             </mesh>
             <mesh geometry={t.riser}>
               <meshStandardMaterial
-                color="#162744"
+                color="#2A2018"
                 map={world.concTier.map}
                 bumpMap={world.concTier.bump}
                 bumpScale={0.05}
@@ -505,13 +505,13 @@ export function TrackScene({ setup, course, chevronColor = '#C6F135', getWeather
             </mesh>
             {/* tier front trim */}
             <mesh geometry={t.trim}>
-              <meshBasicMaterial color={i === 0 ? setup.venue.accent : '#334A6B'} toneMapped={false} />
+              <meshBasicMaterial color={i === 0 ? setup.venue.accent : '#4A3A2A'} toneMapped={false} />
             </mesh>
           </group>
         ))}
         <mesh geometry={geos.backWall}>
           <meshStandardMaterial
-            color={indoor ? '#0E1D34' : '#1B2E54'}
+            color={indoor ? '#1E1712' : '#34291F'}
             map={world.concWall.map}
             bumpMap={world.concWall.bump}
             bumpScale={0.09}
@@ -548,7 +548,7 @@ export function TrackScene({ setup, course, chevronColor = '#C6F135', getWeather
         <group>
           <mesh position={[0, topY + 5.0, standEdgeZ - 4.6]} castShadow>
             <boxGeometry args={[layout.straight + 46, 0.55, 9.6]} />
-            <meshStandardMaterial color="#16243D" roughness={0.7} metalness={0.15} />
+            <meshStandardMaterial color="#282019" roughness={0.7} metalness={0.15} />
           </mesh>
           <mesh position={[0, topY + 4.7, standEdgeZ - 9.42]}>
             <boxGeometry args={[layout.straight + 46, 0.22, 0.12]} />
@@ -558,13 +558,13 @@ export function TrackScene({ setup, course, chevronColor = '#C6F135', getWeather
             [layout.straight / 2 + 8, layout.straight / 2 + 30].map((dx) => (
               <mesh key={`${sx}-${dx}`} position={[sx * dx, (topY + 5.0) / 2, standEdgeZ - 0.8]} castShadow>
                 <cylinderGeometry args={[0.35, 0.45, topY + 5.0, 8]} />
-                <meshStandardMaterial color="#22324F" roughness={0.6} metalness={0.2} />
+                <meshStandardMaterial color="#3A2C20" roughness={0.6} metalness={0.2} />
               </mesh>
             )),
           )}
           {/* bunting flags under the roof */}
           {Array.from({ length: 22 }).map((_, i) => {
-            const colors = ['#E8552F', '#FFC53D', '#46D4F5', '#C6F135', '#F5F1E6', '#E23D6D', '#7B5BE8'];
+            const colors = ['#E8552F', '#FFC53D', '#45D6C4', '#C6F135', '#F7EDD3', '#F25F6B', '#E8B06A'];
             const x = -layout.straight / 2 - 18 + (i * (layout.straight + 36)) / 21;
             return (
               <mesh key={i} position={[x, topY + 4.05 - Math.sin((i / 21) * Math.PI) * 0.35, standEdgeZ - 9.2]} rotation={[0, 0, Math.PI]}>
@@ -581,7 +581,7 @@ export function TrackScene({ setup, course, chevronColor = '#C6F135', getWeather
         <group>
           <mesh position={[0, 15.4, 0]}>
             <boxGeometry args={[150, 0.6, 86]} />
-            <meshStandardMaterial color="#070F1D" roughness={0.9} />
+            <meshStandardMaterial color="#120D09" roughness={0.9} />
           </mesh>
           {[-24, -8, 8, 24].map((z) =>
             [-30, 0, 30].map((x) => (
@@ -595,7 +595,7 @@ export function TrackScene({ setup, course, chevronColor = '#C6F135', getWeather
           {[-36, -24, 24, 36].map((x, i) => (
             <mesh key={i} position={[x, 10.5, standEdgeZ - 0.4]}>
               <boxGeometry args={[7, 3.2, 0.14]} />
-              <meshStandardMaterial color={i % 2 === 0 ? setup.venue.accent : '#F5F1E6'} roughness={0.7} />
+              <meshStandardMaterial color={i % 2 === 0 ? setup.venue.accent : '#F7EDD3'} roughness={0.7} />
             </mesh>
           ))}
         </group>
@@ -605,7 +605,7 @@ export function TrackScene({ setup, course, chevronColor = '#C6F135', getWeather
       <group position={[-(outerHalfX + 9), topY + 4.4, 0]} rotation={[0, Math.PI / 2, 0]}>
         <mesh castShadow>
           <boxGeometry args={[21, 11.2, 0.8]} />
-          <meshStandardMaterial color="#0A1322" roughness={0.6} />
+          <meshStandardMaterial color="#1E1712" roughness={0.6} />
         </mesh>
         {scoreTex && (
           <mesh position={[0, 0, 0.43]}>
@@ -616,7 +616,7 @@ export function TrackScene({ setup, course, chevronColor = '#C6F135', getWeather
         {[-7, 7].map((x) => (
           <mesh key={x} position={[x, -topY - 2.2, -0.5]} castShadow>
             <boxGeometry args={[0.8, topY + 3, 0.8]} />
-            <meshStandardMaterial color="#1B2A44" roughness={0.7} />
+            <meshStandardMaterial color="#2A2018" roughness={0.7} />
           </mesh>
         ))}
       </group>

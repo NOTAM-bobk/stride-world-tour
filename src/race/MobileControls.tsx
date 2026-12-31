@@ -286,7 +286,7 @@ function VirtualStick({ onSteer, onEffort, resetToken = 0 }: VirtualStickProps) 
     effort === 'surge'
       ? 'border-gold shadow-[0_0_0_3px_rgba(255,197,61,0.35)]'
       : effort === 'tuck'
-        ? 'border-cyan shadow-[0_0_0_3px_rgba(70,212,245,0.35)]'
+        ? 'border-cyan shadow-[0_0_0_3px_rgba(69,214,196,0.35)]'
         : active
           ? 'border-lime shadow-[0_0_0_3px_rgba(198,241,53,0.3)]'
           : 'border-ink-950/30 shadow-[0_4px_10px_rgba(0,0,0,0.45)]';

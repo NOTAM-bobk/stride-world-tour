@@ -209,7 +209,7 @@ export function SteepleFX({ engine }: { engine: RaceEngine }) {
           <ringGeometry args={[1.0, 1.16, 64]} />
           <meshBasicMaterial
             ref={baseRingMat}
-            color="#46D4F5"
+            color="#45D6C4"
             transparent
             opacity={0.8}
             depthWrite={false}
@@ -221,7 +221,7 @@ export function SteepleFX({ engine }: { engine: RaceEngine }) {
           <ringGeometry args={[0.9, 1.02, 64]} />
           <meshBasicMaterial
             ref={pulseRingMat}
-            color="#46D4F5"
+            color="#45D6C4"
             transparent
             opacity={0.5}
             depthWrite={false}

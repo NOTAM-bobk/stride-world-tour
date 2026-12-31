@@ -16,7 +16,7 @@ export function makeBannerTexture(main: string, sub: string, accent = '#FFC53D')
   const c = makeCanvas(768, 128);
   if (!c) return null;
   const { canvas, ctx } = c;
-  ctx.fillStyle = '#0A1322';
+  ctx.fillStyle = '#1E1712';
   ctx.fillRect(0, 0, 768, 128);
   // Accent stripes at both ends
   ctx.fillStyle = accent;
@@ -34,7 +34,7 @@ export function makeBannerTexture(main: string, sub: string, accent = '#FFC53D')
   ctx.lineTo(768, 128);
   ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = '#F5F1E6';
+  ctx.fillStyle = '#F7EDD3';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = '900 72px "Arial Narrow", Arial, sans-serif';
@@ -53,8 +53,8 @@ export function makeScoreboardTexture(title: string, line1: string, line2: strin
   if (!c) return null;
   const { canvas, ctx } = c;
   const grad = ctx.createLinearGradient(0, 0, 768, 384);
-  grad.addColorStop(0, '#0A1322');
-  grad.addColorStop(1, '#12253F');
+  grad.addColorStop(0, '#1E1712');
+  grad.addColorStop(1, '#2E2319');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 768, 384);
   // border
@@ -64,13 +64,13 @@ export function makeScoreboardTexture(title: string, line1: string, line2: strin
   // top band
   ctx.fillStyle = accent;
   ctx.fillRect(10, 10, 748, 44);
-  ctx.fillStyle = '#0A1322';
+  ctx.fillStyle = '#1E1712';
   ctx.font = '800 28px "Arial Narrow", Arial, sans-serif';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText('STRIDE · WORLD TOUR', 34, 33);
+  ctx.fillText('ROAD TO OLYMPICS · WORLD TOUR', 34, 33);
   // main event
-  ctx.fillStyle = '#F5F1E6';
+  ctx.fillStyle = '#F7EDD3';
   ctx.textAlign = 'center';
   ctx.font = '900 150px "Arial Narrow", Arial, sans-serif';
   ctx.fillText(title.toUpperCase(), 384, 190);

@@ -93,12 +93,8 @@ export function TeamScreen() {
       <GameHeader active="team" />
       <main className="mx-auto max-w-5xl px-3 py-5 sm:px-5 sm:py-7">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <div className="font-pixel text-sm font-bold uppercase tracking-wide text-gold">Team</div>
-            <h1 className="h-display text-4xl sm:text-5xl">Your Team</h1>
-            <p className="mt-1 text-sm text-chalk/60">Coaches, sponsors and rivals.</p>
-          </div>
-          <div className="rounded-xl border-2 border-ink-700 bg-ink-850 px-3.5 py-2 shadow-[0_4px_0_rgba(2,6,14,0.45)]">
+          <h1 className="h-display text-4xl sm:text-5xl">Your Team</h1>
+          <div className="rounded-xl border-2 border-ink-700 bg-ink-850 px-3.5 py-2 shadow-[0_4px_0_rgba(12,7,3,0.45)]">
             <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/65">Cash</div>
             <div className="font-display text-2xl leading-none text-gold">{formatMoney(career.money)}</div>
           </div>
@@ -108,8 +104,8 @@ export function TeamScreen() {
         <section className="panel mt-4 p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="label text-cyan">Team Room · Free every week</div>
-              <h2 className="h-display text-2xl sm:text-3xl">Something useful to do now</h2>
+              <div className="label text-cyan">Free every week</div>
+              <h2 className="h-display text-2xl sm:text-3xl">Team Room</h2>
             </div>
             <span className="chip bg-white/10 text-chalk/70 num">
               {teamDone.length}/{TEAM_TASKS.length} done this week
@@ -122,14 +118,14 @@ export function TeamScreen() {
               return (
                 <div
                   key={t.id}
-                  className={`flex flex-col rounded-xl border-2 p-3.5 shadow-[0_4px_0_rgba(2,6,14,0.45)] ${
+                  className={`flex flex-col rounded-xl border-2 p-3.5 shadow-[0_4px_0_rgba(12,7,3,0.45)] ${
                     done ? 'border-lime/50 bg-lime/[0.06]' : 'border-ink-700 bg-ink-850'
                   }`}
                 >
                   <div className="flex items-start gap-3">
                     <span
                       className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border-2"
-                      style={{ background: `${t.color}1F`, borderColor: done ? '#3FB57C' : `${t.color}66`, color: t.color }}
+                      style={{ background: `${t.color}1F`, borderColor: done ? '#4FBF83' : `${t.color}66`, color: t.color }}
                     >
                       <Icon name={(done ? 'check' : (t.icon as IconName))} className="h-5 w-5" />
                     </span>
@@ -150,7 +146,7 @@ export function TeamScreen() {
                   </div>
                   <div className="mt-3 flex items-center justify-between gap-2">
                     <span className="text-[11px] text-chalk/60">
-                      {done ? 'Back next week.' : lowEnergy ? 'Not enough energy — try the pep talk first.' : 'Free. Does not use a training slot.'}
+                      {done ? 'Back next week.' : lowEnergy ? 'Not enough energy.' : 'Does not use a training slot.'}
                     </span>
                     <button
                       type="button"
@@ -184,7 +180,7 @@ export function TeamScreen() {
               className={`inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 font-pixel text-base font-bold uppercase tracking-wide transition-[background-color,box-shadow,transform] duration-100 sm:text-lg ${
                 tab === t.id
                   ? 'border-ink-950 bg-gold text-ink-950 shadow-[0_4px_0_#8a6412]'
-                  : 'border-ink-600 bg-ink-800 text-chalk shadow-[0_4px_0_rgba(2,6,14,0.5)] hover:bg-ink-700'
+                  : 'border-ink-600 bg-ink-800 text-chalk shadow-[0_4px_0_rgba(12,7,3,0.5)] hover:bg-ink-700'
               }`}
             >
               <Icon name={t.icon} className="h-4 w-4" /> {t.label}
@@ -201,7 +197,7 @@ export function TeamScreen() {
               return (
                 <div
                   key={coach.id}
-                  className={`rounded-xl border-2 p-4 shadow-[0_4px_0_rgba(2,6,14,0.45)] ${
+                  className={`rounded-xl border-2 p-4 shadow-[0_4px_0_rgba(12,7,3,0.45)] ${
                     current ? 'border-lime/60 bg-lime/[0.07]' : locked ? 'border-ink-700 bg-ink-900/50 opacity-70' : 'border-ink-700 bg-ink-850'
                   }`}
                 >
@@ -241,16 +237,13 @@ export function TeamScreen() {
                 </div>
               );
             })}
-            <p className="text-xs text-chalk/65">
-              Coaches are paid once and stay in your corner. Current coach: <span className="font-bold text-chalk/75">{currentCoach.name}</span>.
-            </p>
           </div>
         )}
 
         {tab === 'sponsors' && (
           <div className="mt-4 flex flex-col gap-3">
             {activeSponsor && career.sponsor && (
-              <div className="rounded-xl border-2 border-cyan/50 bg-cyan/[0.07] p-4 shadow-[0_4px_0_rgba(2,6,14,0.45)]">
+              <div className="rounded-xl border-2 border-cyan/50 bg-cyan/[0.07] p-4 shadow-[0_4px_0_rgba(12,7,3,0.45)]">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div>
                     <div className="text-[11px] font-bold uppercase tracking-wide text-cyan">Active contract</div>
@@ -286,7 +279,7 @@ export function TeamScreen() {
               return (
                 <div
                   key={s.id}
-                  className={`rounded-xl border-2 p-4 shadow-[0_4px_0_rgba(2,6,14,0.45)] ${
+                  className={`rounded-xl border-2 p-4 shadow-[0_4px_0_rgba(12,7,3,0.45)] ${
                     isActive ? 'border-cyan/50 bg-cyan/[0.07]' : locked ? 'border-ink-700 bg-ink-900/50 opacity-70' : 'border-ink-700 bg-ink-850'
                   }`}
                 >
@@ -331,8 +324,7 @@ export function TeamScreen() {
         {tab === 'rivals' && (
           <div className="mt-4 flex flex-col gap-3">
             <p className="text-xs leading-relaxed text-chalk/60">
-              Rivals talk trash after every race and remember who beat who. Every head-to-head turns up the heat. Run a free
-              rematch (one per week, no travel cost) and win it to settle the feud and claim the cash + XP payoff.
+              One free rematch per week (no travel cost). Win it to settle the feud and claim the cash + XP payoff.
             </p>
             {career.rivals.length === 0 && <p className="text-sm text-chalk/55">No rivals yet. Keep racing and one will emerge.</p>}
             {career.rivals.map((r) => {
@@ -343,7 +335,7 @@ export function TeamScreen() {
               const rematchMeet = buildRematchMeet(career, r.id, r.lastMeet ?? undefined);
               const rematchCheck = rematchMeet ? canEnterMeet(career, rematchMeet) : null;
               return (
-                <div key={r.id} className="rounded-xl border-2 border-ink-700 bg-ink-850 p-4 shadow-[0_4px_0_rgba(2,6,14,0.45)]" data-testid={`rival-card-${r.id}`}>
+                <div key={r.id} className="rounded-xl border-2 border-ink-700 bg-ink-850 p-4 shadow-[0_4px_0_rgba(12,7,3,0.45)]" data-testid={`rival-card-${r.id}`}>
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <Flag code={r.countryCode} className="h-6 w-9" />

@@ -40,7 +40,7 @@ function Checklist({ checks, boxed = false }: { checks: PromotionCheck[]; boxed?
             <span className={`font-display text-lg leading-none ${c.done ? 'text-lime' : 'text-chalk/65'}`}>{c.value}</span>
           </div>
           <div className="meter mt-1.5 ml-7 h-1.5">
-            <span style={{ width: `${c.pct}%`, background: c.done ? '#C6F135' : '#46D4F5' }} />
+            <span style={{ width: `${c.pct}%`, background: c.done ? '#C6F135' : '#45D6C4' }} />
           </div>
         </div>
       ))}
@@ -90,9 +90,8 @@ export function RanksScreen() {
       <main className="mx-auto max-w-4xl px-3 py-5 sm:px-5 sm:py-7">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <div className="font-pixel text-sm font-bold uppercase tracking-wide text-gold">Rank Ladder</div>
             <h1 className="h-display text-4xl sm:text-5xl">Road to the Top</h1>
-            <p className="mt-1 text-sm text-chalk/60">Seven ranks from high school JV to the Olympic Games. Meet the criteria to move up.</p>
+            <p className="mt-1 text-sm text-chalk/60">Seven ranks from high school JV to the Olympics. Meet the criteria to move up.</p>
           </div>
           <button type="button" className="btn-ghost !px-3.5 !py-2 !text-xs" onClick={() => navigate('hub')}>
             <Icon name="home" className="h-4 w-4" /> Home
@@ -115,7 +114,7 @@ export function RanksScreen() {
             >
               <div
                 className="h-full rounded-full transition-[width] duration-500"
-                style={{ width: `${ladderPct}%`, background: 'linear-gradient(90deg, #3FB57C, #C6F135 55%, #FFC53D)' }}
+                style={{ width: `${ladderPct}%`, background: 'linear-gradient(90deg, #4FBF83, #C6F135 55%, #FFC53D)' }}
               />
             </div>
             <div className="relative grid grid-cols-7 gap-1">
@@ -311,7 +310,7 @@ export function RanksScreen() {
 
                 {/* Card */}
                 <div
-                  className={`min-w-0 flex-1 overflow-hidden rounded-2xl border-2 shadow-[0_4px_0_rgba(2,6,14,0.45)] ${
+                  className={`min-w-0 flex-1 overflow-hidden rounded-2xl border-2 shadow-[0_4px_0_rgba(12,7,3,0.45)] ${
                     isCurrent
                       ? 'border-gold/70 bg-ink-850'
                       : isNext

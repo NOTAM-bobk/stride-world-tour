@@ -93,21 +93,20 @@ export function LifeScreen() {
       <main className="mx-auto max-w-5xl px-3 py-5 sm:px-5 sm:py-7">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <div className="font-pixel text-sm font-bold uppercase tracking-wide text-gold">Life</div>
             <h1 className="h-display text-4xl sm:text-5xl">Life Off the Track</h1>
             <p className="mt-1 text-sm text-chalk/60">
-              {career.profile.name} · age {career.age} · {rank.name}. Keep the person happy while the athlete chases gold.
+              {career.profile.name} · Age {career.age} · {rank.name}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" className="btn-ghost !px-3.5 !py-2 !text-xs" onClick={() => navigate('hub')}>
               <Icon name="home" className="h-4 w-4" /> Home
             </button>
-            <div className="rounded-xl border-2 border-ink-700 bg-ink-850 px-3.5 py-2 shadow-[0_4px_0_rgba(2,6,14,0.45)]">
+            <div className="rounded-xl border-2 border-ink-700 bg-ink-850 px-3.5 py-2 shadow-[0_4px_0_rgba(12,7,3,0.45)]">
               <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/65">Energy</div>
               <div className="font-display text-2xl leading-none text-lime">{Math.round(career.energy)}%</div>
             </div>
-            <div className="rounded-xl border-2 border-ink-700 bg-ink-850 px-3.5 py-2 shadow-[0_4px_0_rgba(2,6,14,0.45)]">
+            <div className="rounded-xl border-2 border-ink-700 bg-ink-850 px-3.5 py-2 shadow-[0_4px_0_rgba(12,7,3,0.45)]">
               <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/65">Cash</div>
               <div className="font-display text-2xl leading-none text-gold">{formatMoney(career.money)}</div>
             </div>
@@ -128,10 +127,10 @@ export function LifeScreen() {
                 </span>
               </div>
               <div className="meter h-3.5">
-                <span style={{ width: `${life.happiness}%`, background: '#E23D6D' }} />
+                <span style={{ width: `${life.happiness}%`, background: '#F25F6B' }} />
               </div>
               <p className="mt-1.5 text-xs text-chalk/60">
-                Mood nudges race and training XP by <span className="font-bold text-chalk/80">{happyXp >= 0 ? '+' : ''}{happyXp}%</span>. Date nights, family and getaways keep it high.
+                Mood changes race and training XP by <span className="font-bold text-chalk/80">{happyXp >= 0 ? '+' : ''}{happyXp}%</span>.
               </p>
             </div>
             <div>
@@ -145,11 +144,8 @@ export function LifeScreen() {
                 </span>
               </div>
               <div className="meter h-3.5">
-                <span style={{ width: `${life.fame}%`, background: '#46D4F5' }} />
+                <span style={{ width: `${life.fame}%`, background: '#45D6C4' }} />
               </div>
-              <p className="mt-1.5 text-xs text-chalk/60">
-                Social posts, parties, charity runs and big purchases grow your name beyond the track.
-              </p>
             </div>
           </div>
           <div className="mt-4 flex flex-wrap gap-1.5 border-t-2 border-ink-800 pt-3 text-[11px] font-bold">
@@ -178,14 +174,14 @@ export function LifeScreen() {
               className={`inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 font-pixel text-base font-bold uppercase tracking-wide transition-[background-color,box-shadow,transform] duration-100 sm:text-lg ${
                 tab === t.id
                   ? 'border-ink-950 bg-gold text-ink-950 shadow-[0_4px_0_#8a6412]'
-                  : 'border-ink-600 bg-ink-800 text-chalk shadow-[0_4px_0_rgba(2,6,14,0.5)] hover:bg-ink-700'
+                  : 'border-ink-600 bg-ink-800 text-chalk shadow-[0_4px_0_rgba(12,7,3,0.5)] hover:bg-ink-700'
               }`}
             >
               <Icon name={t.icon} className="h-4 w-4" /> {t.label}
             </button>
           ))}
           <span className="ml-auto self-center text-xs text-chalk/60">
-            {tab === 'activities' ? 'Each activity can be done once per week.' : 'One-time buys. Yours for the whole career.'}
+            {tab === 'activities' ? 'Once per week.' : 'One-time buys.'}
           </span>
         </div>
 
@@ -197,14 +193,14 @@ export function LifeScreen() {
               return (
                 <div
                   key={def.id}
-                  className={`flex flex-col rounded-xl border-2 p-3.5 shadow-[0_4px_0_rgba(2,6,14,0.45)] ${
+                  className={`flex flex-col rounded-xl border-2 p-3.5 shadow-[0_4px_0_rgba(12,7,3,0.45)] ${
                     used ? 'border-lime/50 bg-lime/[0.06]' : reason ? 'border-ink-700 bg-ink-900/50 opacity-70' : 'border-ink-700 bg-ink-850'
                   }`}
                 >
                   <div className="flex items-start gap-3">
                     <span
                       className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border-2"
-                      style={{ background: `${def.color}1F`, borderColor: used ? '#3FB57C' : `${def.color}66`, color: def.color }}
+                      style={{ background: `${def.color}1F`, borderColor: used ? '#4FBF83' : `${def.color}66`, color: def.color }}
                     >
                       <Icon name={(used ? 'check' : def.icon) as IconName} className="h-5 w-5" />
                     </span>
@@ -232,7 +228,7 @@ export function LifeScreen() {
                   </div>
                   <div className="mt-3 flex items-center justify-between gap-2">
                     <span className="text-xs text-chalk/60">
-                      {used ? 'Come back next week for more.' : reason ?? 'Ready when you are.'}
+                      {used ? 'Done this week.' : reason ?? ''}
                     </span>
                     <button
                       type="button"
@@ -259,14 +255,14 @@ export function LifeScreen() {
               return (
                 <div
                   key={def.id}
-                  className={`flex flex-col rounded-xl border-2 p-3.5 shadow-[0_4px_0_rgba(2,6,14,0.45)] ${
+                  className={`flex flex-col rounded-xl border-2 p-3.5 shadow-[0_4px_0_rgba(12,7,3,0.45)] ${
                     owned ? 'border-lime/50 bg-lime/[0.06]' : reason ? 'border-ink-700 bg-ink-900/50 opacity-75' : 'border-ink-700 bg-ink-850'
                   }`}
                 >
                   <div className="flex items-start gap-3">
                     <span
                       className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border-2"
-                      style={{ background: `${def.color}1F`, borderColor: owned ? '#3FB57C' : `${def.color}66`, color: def.color }}
+                      style={{ background: `${def.color}1F`, borderColor: owned ? '#4FBF83' : `${def.color}66`, color: def.color }}
                     >
                       <Icon name={(owned ? 'check' : def.icon) as IconName} className="h-5 w-5" />
                     </span>
@@ -289,7 +285,7 @@ export function LifeScreen() {
                   )}
                   <div className="mt-3 flex items-center justify-between gap-2">
                     <span className="text-xs text-chalk/60">
-                      {owned ? 'Owned — perk active.' : reason ?? 'Available now.'}
+                      {owned ? 'Perk active.' : reason ?? ''}
                     </span>
                     {owned ? (
                       <span className="rounded-md bg-lime px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-ink-950">Owned</span>
@@ -310,9 +306,6 @@ export function LifeScreen() {
           </div>
         )}
 
-        <footer className="mt-6 border-t-2 border-ink-800 pb-4 pt-4 text-xs text-chalk/60">
-          Weekly activities reset when you advance the week. Lifestyle items stay with you and stack their perks.
-        </footer>
       </main>
     </div>
   );

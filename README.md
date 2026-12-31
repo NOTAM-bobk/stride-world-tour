@@ -1,6 +1,6 @@
-# STRIDE: World Tour
+# Road to Olympics: World Tour
 
-**Live the life of a distance runner.** STRIDE: World Tour is a 3D arcade career running game for the web. Build a runner from high-school JV, race from 400 m to the 10,000 m and cross country, cross the globe for meets, outkick rivals, and turn a 52-week calendar into a Hall of Fame career.
+**Live the life of a distance runner.** Road to Olympics: World Tour is a pixel-styled 3D arcade career running game for the web. Build a runner from high-school JV, race from 400 m to the 10,000 m and cross country, cross the globe for meets, outkick rivals, and turn a 52-week calendar into a Hall of Fame career.
 
 Built with **React + Vite + TypeScript**, **Three.js** (React Three Fiber / drei), **Zustand** and **Tailwind CSS**. No backend — the career autosaves to the browser. Ships as a static site, ready for **Cloudflare**.
 

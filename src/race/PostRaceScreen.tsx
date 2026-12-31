@@ -18,7 +18,7 @@ interface PostRaceScreenProps {
   onOlympicFinal: () => void;
 }
 
-const CONFETTI_COLORS = ['#FFC53D', '#E8552F', '#46D4F5', '#C6F135', '#F5F1E6', '#7B5BE8', '#E23D6D'];
+const CONFETTI_COLORS = ['#FFC53D', '#E8552F', '#45D6C4', '#C6F135', '#F7EDD3', '#E8B06A', '#F25F6B'];
 
 interface ConfettiPiece {
   left: number;
@@ -160,7 +160,7 @@ function WhatChanged({ summary, setup }: { summary: RaceRewardSummary; setup: Ra
     {
       key: 'xp',
       label: 'XP',
-      value: `+${ch.xp} XP`,
+      value: `+${ch.xp}`,
       sub: 'Earned this race',
       tone: 'text-cyan',
       icon: 'sparkle',
@@ -285,7 +285,7 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
         <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
           <div className="min-w-0">
             <div className="label text-cyan mb-1">
-              Race Complete · {setup.meet.name} · {setup.venue.city}
+              {setup.meet.name} · {setup.venue.city}
             </div>
             <h1 className="h-display text-5xl sm:text-7xl">
               {summary.placement === 1 ? 'Victory' : summary.placement <= 3 ? 'Podium' : 'Race Complete'}
@@ -443,7 +443,7 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
                   <Icon name="medal" className="h-4 w-4" /> Olympic Games
                 </div>
                 <div className="h-display text-2xl sm:text-3xl mt-0.5">You made the final!</div>
-                <p className="text-sm text-chalk/75 mt-1">A top-six finish books your lane in the medal final. Rest up, then line up again.</p>
+                <p className="text-sm text-chalk/75 mt-1">You booked a lane in the medal final.</p>
               </div>
             )}
 
@@ -502,11 +502,11 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
             </div>
 
             {(summary.sponsorProgress !== null || summary.sponsorCompleted || summary.gearReward) && (
-              <div className="panel glass border-l-4 border-l-violet p-4">
-                <div className="label text-violet mb-1">Sponsor</div>
+              <div className="panel glass border-l-4 border-l-cyan p-4">
+                <div className="label text-cyan mb-1">Sponsor</div>
                 {summary.sponsorCompleted ? (
                   <p className="text-sm font-semibold text-chalk">
-                    <span className="text-violet">{summary.sponsorCompleted}</span> objective complete — bonus paid!
+                    <span className="text-cyan">{summary.sponsorCompleted}</span> objective complete — bonus paid!
                   </p>
                 ) : summary.sponsorProgress !== null ? (
                   <p className="text-sm text-chalk/80">
@@ -514,7 +514,7 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
                   </p>
                 ) : null}
                 {summary.gearReward && (
-                  <div className="mt-1.5 chip bg-violet/25 text-violet">
+                  <div className="mt-1.5 chip bg-cyan/25 text-cyan">
                     <Icon name="shoe" className="h-3.5 w-3.5" /> Gear unlocked: {summary.gearReward}
                   </div>
                 )}
@@ -527,10 +527,8 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
                 {rematchInfo.ok ? (
                   <>
                     <p className="text-sm text-chalk/80 leading-snug">
-                      {rivalStory?.rivalName} wants another go. A rematch is free to enter and does not use up your weekly race.
-                      {rivalStory?.payoffPaid
-                        ? ' The feud is settled, but pride is still on the line.'
-                        : ' Beat them in a rematch to settle the feud and claim the payoff.'}
+                      Free rematch: no travel cost and it does not use your weekly race.
+                      {rivalStory?.payoffPaid ? ' The feud is settled — this one is for pride.' : ' Win it to claim the payoff.'}
                     </p>
                     <button type="button" className="btn-lime mt-3 w-full !py-3 !text-sm" onClick={startRematch} data-testid="rematch-button">
                       <Icon name="target" className="h-4 w-4" /> Rematch {rivalStory?.rivalName}

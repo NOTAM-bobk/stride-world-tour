@@ -34,9 +34,9 @@ export function seasonForWeek(week: number): Season {
 }
 
 export const SEASON_META: Record<Season, { label: string; phase: string; color: string; icon: string }> = {
-  XC: { label: 'Cross Country', phase: 'Fall Cross Country', color: '#3FB57C', icon: 'mountain' },
+  XC: { label: 'Cross Country', phase: 'Fall Cross Country', color: '#4FBF83', icon: 'mountain' },
   BREAK: { label: 'Off-Season', phase: 'Transition & Recovery', color: '#94A3B8', icon: 'moon' },
-  INDOOR: { label: 'Indoor Track', phase: 'Winter Indoor Track', color: '#46D4F5', icon: 'arena' },
+  INDOOR: { label: 'Indoor Track', phase: 'Winter Indoor Track', color: '#45D6C4', icon: 'arena' },
   OUTDOOR: { label: 'Outdoor Track', phase: 'Spring & Summer Track', color: '#E8552F', icon: 'sun' },
 };
 
@@ -206,7 +206,7 @@ export const MEET_DIFFICULTY_META: Record<
     blurb: 'A balanced field that matches your level.',
     powerDelta: 0,
     rewardMul: 1,
-    color: '#46D4F5',
+    color: '#45D6C4',
     tone: 'bg-cyan/15 text-cyan',
   },
   HARD: {

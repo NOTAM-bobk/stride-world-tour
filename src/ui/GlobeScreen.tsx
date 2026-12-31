@@ -371,9 +371,7 @@ export function GlobeScreen() {
             </div>
           </div>
           <p className="mt-3 text-sm leading-snug text-chalk/70">
-            {lockRank
-              ? `This stop unlocks at ${lockRank.name}. Keep climbing the rank ladder to race here.`
-              : 'No meet runs here this week. Venues rotate every week — spin the globe or choose another pin.'}
+            {lockRank ? `Unlocks at ${lockRank.name}.` : 'No meet here this week. Pick another pin.'}
           </p>
           {nextMeet && (
             <button
@@ -390,9 +388,8 @@ export function GlobeScreen() {
     if (!meet) {
       return (
         <div className="panel p-4">
-          <div className="font-pixel text-xs font-bold uppercase tracking-wide text-gold">World Tour</div>
-          <div className="h-display mt-1 text-2xl">Pick a destination</div>
-          <p className="mt-1.5 text-sm text-chalk/60">Select a glowing pin or a meet to see the event, weather and entry requirements.</p>
+          <div className="h-display text-2xl">Pick a destination</div>
+          <p className="mt-1.5 text-sm text-chalk/60">Select a pin or a meet to see the event and entry requirements.</p>
         </div>
       );
     }
@@ -448,7 +445,7 @@ export function GlobeScreen() {
           <span className="font-bold uppercase tracking-wide" style={{ color: MEET_DIFFICULTY_META[meetDifficulty(meet)].color }}>
             {MEET_DIFFICULTY_META[meetDifficulty(meet)].label} field:
           </span>{' '}
-          {MEET_DIFFICULTY_META[meetDifficulty(meet)].blurb} Purse and XP are scaled by difficulty.
+          {MEET_DIFFICULTY_META[meetDifficulty(meet)].blurb}
         </p>
 
         {!compact && (
@@ -505,9 +502,7 @@ export function GlobeScreen() {
             <p className="mt-2 text-[11px] text-chalk/60">Finish in the top 6 to unlock the Olympic medal final in the same week.</p>
           )}
           {entry.ok && meet.stage !== 'FINAL' && (
-            <p className="mt-2 text-[11px] text-chalk/60">
-              Travel is paid when you finish the race. One meet per week — then train or advance the week.
-            </p>
+            <p className="mt-2 text-[11px] text-chalk/60">Travel is paid after the race. One meet per week.</p>
           )}
         </div>
       </div>
@@ -515,9 +510,9 @@ export function GlobeScreen() {
   };
 
   return (
-    <div className="fixed inset-0 z-0 overflow-hidden bg-[#040912]">
+    <div className="fixed inset-0 z-0 overflow-hidden bg-[#120D09]">
       {/* deep space backdrop */}
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,#12305A_0%,#081627_45%,#03060D_100%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,#3E2B1B_0%,#1E1712_45%,#0C0805_100%)]" />
       <div className="pointer-events-none absolute inset-0">
         {stars.map((s, i) => (
           <span
@@ -565,7 +560,7 @@ export function GlobeScreen() {
               btn.run();
               audioEngine.playUI('click');
             }}
-            className="grid h-10 w-10 place-items-center rounded-xl border-2 border-ink-600 bg-ink-900/90 text-chalk shadow-[0_3px_0_rgba(2,6,14,0.55)] backdrop-blur-sm transition-colors hover:bg-ink-700 active:translate-y-[2px] active:shadow-none"
+            className="grid h-10 w-10 place-items-center rounded-xl border-2 border-ink-600 bg-ink-900/90 text-chalk shadow-[0_3px_0_rgba(12,7,3,0.55)] backdrop-blur-sm transition-colors hover:bg-ink-700 active:translate-y-[2px] active:shadow-none"
           >
             {btn.icon === 'plus' ? (
               <span className="font-display text-3xl leading-none">+</span>
@@ -606,16 +601,6 @@ export function GlobeScreen() {
             <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: PIN_COLORS.world }} /> World</span>
             <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: PIN_COLORS.xc }} /> Cross Country</span>
           </div>
-          <button
-            type="button"
-            className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-chalk/55 hover:text-chalk"
-            onClick={() => {
-              resetGlobe(control.current, home);
-              audioEngine.playUI('click');
-            }}
-          >
-            <Icon name="refresh" className="h-3.5 w-3.5" /> Reset globe view
-          </button>
         </div>
         {meets.map((m) => {
           const venue = resolveVenue(VENUES.find((v) => v.id === m.venueId) ?? VENUES[0], homeCode);
@@ -634,7 +619,7 @@ export function GlobeScreen() {
           );
         })}
         <div className="panel-sm px-3 py-2 text-[11px] leading-snug text-chalk/60">
-          Drag the globe to spin (or use arrow keys) · scroll, pinch or +/− to zoom · click a pin or label to inspect a venue.
+          Drag to spin · scroll or pinch to zoom · click a pin.
         </div>
       </aside>
 

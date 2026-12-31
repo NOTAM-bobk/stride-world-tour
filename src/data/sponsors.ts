@@ -39,7 +39,7 @@ export const SPONSORS: SponsorDef[] = [
     objective: { type: 'TOP3', count: 2, label: 'Place in the top 3 in 2 meets' },
     gearReward: { slot: 'jersey', tiers: 1 },
     blurb: 'A tech apparel brand that upgrades your kit one tier when you deliver podiums.',
-    color: '#46D4F5',
+    color: '#45D6C4',
   },
   {
     id: 'aerostride',
@@ -65,7 +65,7 @@ export const SPONSORS: SponsorDef[] = [
     discount: 0.7,
     objective: { type: 'CHAMPIONSHIP', count: 1, label: 'Finish a championship final in the top half' },
     blurb: 'A global title sponsor. The contract pays out for championship performances.',
-    color: '#7B5BE8',
+    color: '#45D6C4',
   },
 ];
 

@@ -317,7 +317,7 @@ function Mountains() {
 }
 
 function ChuteFlags({ course }: { course: Course }) {
-  const colors = ['#E8552F', '#FFC53D', '#46D4F5', '#C6F135', '#F5F1E6', '#E23D6D', '#7B5BE8'];
+  const colors = ['#E8552F', '#FFC53D', '#45D6C4', '#C6F135', '#F7EDD3', '#F25F6B', '#E8B06A'];
   const flags: { pos: [number, number, number]; rotY: number; color: string }[] = [];
   for (let s = 6; s <= course.loopMeters - 12; s += 18) {
     const p = course.poseAt(s, 4.0);
@@ -331,7 +331,7 @@ function ChuteFlags({ course }: { course: Course }) {
         <group key={i} position={f.pos} rotation={[0, f.rotY, 0]}>
           <mesh position={[0, 1.5, 0]} castShadow>
             <cylinderGeometry args={[0.045, 0.055, 3.0, 16]} />
-            <meshStandardMaterial color="#F5F1E6" roughness={0.6} />
+            <meshStandardMaterial color="#F7EDD3" roughness={0.6} />
           </mesh>
           <mesh position={[0.42, 2.72, 0]} rotation={[0, 0, -Math.PI / 2]}>
             <coneGeometry args={[0.4, 0.9, 3]} />
@@ -421,7 +421,7 @@ export function CrossCountryScene({ setup, course, chevronColor = '#C6F135', get
         </mesh>
       ))}
       <mesh geometry={ribbons.startLine}>
-        <meshBasicMaterial color="#F8F4E8" toneMapped={false} />
+        <meshBasicMaterial color="#F7EDD3" toneMapped={false} />
       </mesh>
 
       <ChevronTrail chevrons={course.chevrons.map((c) => ({ ...c, y: c.y + 0.04 }))} color={chevronColor} />

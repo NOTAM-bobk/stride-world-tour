@@ -41,7 +41,7 @@ export const COACHES: CoachDef[] = [
     pacingAid: false,
     kickBonus: 0.03,
     recoveryBonus: 2,
-    color: '#46D4F5',
+    color: '#45D6C4',
   },
   {
     id: 'distance',
@@ -89,7 +89,7 @@ export const WEEKLY_ACTIONS: WeeklyActionDef[] = [
     moneyGain: 0,
     blurb: 'Hard reps at race pace. Builds speed and a deadly kick.',
     focus: 'Speed & Kick',
-    color: '#46D4F5',
+    color: '#45D6C4',
   },
   {
     id: 'tempo',
@@ -131,7 +131,7 @@ export const WEEKLY_ACTIONS: WeeklyActionDef[] = [
     moneyGain: 0,
     blurb: 'Easy miles on tired legs. Builds the engine for long events.',
     focus: 'Endurance & Recovery',
-    color: '#3FB57C',
+    color: '#4FBF83',
   },
   {
     id: 'strides',
@@ -145,7 +145,7 @@ export const WEEKLY_ACTIONS: WeeklyActionDef[] = [
     moneyGain: 0,
     blurb: 'Crisp relaxed accelerations. Sharper form for less strain.',
     focus: 'Efficiency',
-    color: '#7B5BE8',
+    color: '#E8B06A',
   },
   {
     id: 'gym',
@@ -174,7 +174,7 @@ export const WEEKLY_ACTIONS: WeeklyActionDef[] = [
     moneyGain: 0,
     blurb: 'A week at thin air. Expensive, exhausting and brilliant for your engine.',
     focus: 'Aerobic Base',
-    color: '#3FB57C',
+    color: '#4FBF83',
     minRank: 3,
     statGain: { stamina: 1 },
   },
@@ -206,7 +206,7 @@ export const WEEKLY_ACTIONS: WeeklyActionDef[] = [
     moneyGain: 0,
     blurb: 'Cold plunge and a deep-tissue massage. Resets tired legs.',
     focus: 'Recovery',
-    color: '#46D4F5',
+    color: '#45D6C4',
   },
   {
     id: 'therapy',
@@ -234,7 +234,7 @@ export const WEEKLY_ACTIONS: WeeklyActionDef[] = [
     moneyGain: 0,
     blurb: 'Deep-water running and laps. Cardio work with zero pounding on the legs.',
     focus: 'Low-Impact Recovery',
-    color: '#46D4F5',
+    color: '#45D6C4',
   },
   {
     id: 'yoga',
@@ -248,7 +248,7 @@ export const WEEKLY_ACTIONS: WeeklyActionDef[] = [
     moneyGain: 0,
     blurb: 'Stretch, breathe and roll out. Keeps the joints loose for the next block.',
     focus: 'Mobility',
-    color: '#7B5BE8',
+    color: '#4FBF83',
     statGain: { recovery: 1 },
   },
   {
@@ -293,7 +293,7 @@ export const WEEKLY_ACTIONS: WeeklyActionDef[] = [
     moneyGain: 0,
     blurb: 'Pick up a shift. Pays for travel and gear at the cost of energy.',
     focus: 'Paycheck',
-    color: '#3FB57C',
+    color: '#4FBF83',
   },
   {
     id: 'psych',

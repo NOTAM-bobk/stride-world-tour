@@ -81,16 +81,16 @@ function AthleteStage({
         shadow-bias={-0.0005}
       />
       <pointLight position={[-2.6, 1.9, -1.8]} intensity={18} color={profile.colorPrimary} distance={9} />
-      <pointLight position={[2.6, 1.5, -1.8]} intensity={14} color="#46D4F5" distance={9} />
+      <pointLight position={[2.6, 1.5, -1.8]} intensity={14} color="#45D6C4" distance={9} />
 
       {/* Pedestal */}
       <mesh position={[0, -0.04, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <circleGeometry args={[1.3, 48]} />
-        <meshStandardMaterial color="#0B1729" roughness={0.7} metalness={0.2} />
+        <meshStandardMaterial color="#2A2018" roughness={0.7} metalness={0.2} />
       </mesh>
       <mesh position={[0, 0.0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[0.9, 44]} />
-        <meshStandardMaterial color="#10233C" roughness={0.55} metalness={0.3} />
+        <meshStandardMaterial color="#34291F" roughness={0.55} metalness={0.3} />
       </mesh>
       <mesh position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[0.76, 0.83, 56]} />
@@ -102,7 +102,7 @@ function AthleteStage({
       </mesh>
       <mesh position={[0, 0.006, 0.08]} rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[0.42, 24]} />
-        <meshBasicMaterial color="#04080F" transparent opacity={0.45} />
+        <meshBasicMaterial color="#080503" transparent opacity={0.45} />
       </mesh>
 
       <group ref={rig} position={[0, 0, 0]}>
@@ -178,7 +178,7 @@ export function AthleteViewer({ profile, gear }: AthleteViewerProps) {
 
   return (
     <div
-      className="relative h-[330px] cursor-grab touch-none select-none overflow-hidden rounded-2xl border-2 border-ink-700 bg-[radial-gradient(ellipse_at_50%_35%,#1B3A60_0%,#0C1B31_55%,#071120_100%)] shadow-[0_5px_0_rgba(2,6,14,0.55)] active:cursor-grabbing sm:h-[430px]"
+      className="relative h-[330px] cursor-grab touch-none select-none overflow-hidden rounded-2xl border-2 border-ink-700 bg-[radial-gradient(ellipse_at_50%_35%,#4A3220_0%,#251B13_55%,#120D09_100%)] shadow-[0_5px_0_rgba(12,7,3,0.55)] active:cursor-grabbing sm:h-[430px]"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}

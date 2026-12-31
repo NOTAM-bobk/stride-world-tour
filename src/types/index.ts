@@ -1,5 +1,5 @@
 /* ------------------------------------------------------------------ *
- * STRIDE: World Tour — shared domain types
+ * Road to Olympics: World Tour — shared domain types
  * ------------------------------------------------------------------ */
 
 export type Season = 'XC' | 'INDOOR' | 'OUTDOOR' | 'BREAK';

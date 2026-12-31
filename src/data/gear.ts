@@ -27,7 +27,7 @@ export const GEAR_SLOTS: GearSlotDef[] = [
         cost: 120,
         bonus: { topSpeed: 2, acceleration: 2 },
         blurb: 'Your first pair of pins. Instant grip on the track.',
-        swatch: '#F5F1E6',
+        swatch: '#F7EDD3',
       },
       {
         id: 'shoes_2',
@@ -43,7 +43,7 @@ export const GEAR_SLOTS: GearSlotDef[] = [
         cost: 1100,
         bonus: { topSpeed: 8, acceleration: 6, kick: 3, jump: 2 },
         blurb: 'Top-shelf propulsion with aggressive mud lugs.',
-        swatch: '#46D4F5',
+        swatch: '#45D6C4',
       },
     ],
   },
@@ -66,7 +66,7 @@ export const GEAR_SLOTS: GearSlotDef[] = [
         cost: 100,
         bonus: { form: 2 },
         blurb: 'Light team singlet in your school colors.',
-        swatch: '#F5F1E6',
+        swatch: '#F7EDD3',
       },
       {
         id: 'jersey_2',
@@ -74,7 +74,7 @@ export const GEAR_SLOTS: GearSlotDef[] = [
         cost: 380,
         bonus: { form: 4, stamina: 2 },
         blurb: 'Breathable mesh panels keep you cool and efficient.',
-        swatch: '#46D4F5',
+        swatch: '#45D6C4',
       },
       {
         id: 'jersey_3',
@@ -105,7 +105,7 @@ export const GEAR_SLOTS: GearSlotDef[] = [
         cost: 60,
         bonus: { recovery: 2 },
         blurb: 'Light quarter socks with a touch more support.',
-        swatch: '#F5F1E6',
+        swatch: '#F7EDD3',
       },
       {
         id: 'socks_2',
@@ -121,7 +121,7 @@ export const GEAR_SLOTS: GearSlotDef[] = [
         cost: 600,
         bonus: { recovery: 6, kick: 4, form: 2 },
         blurb: 'Feather-light weave tuned for fast finishes.',
-        swatch: '#7B5BE8',
+        swatch: '#45D6C4',
       },
     ],
   },
@@ -144,7 +144,7 @@ export const GEAR_SLOTS: GearSlotDef[] = [
         cost: 90,
         bonus: { stamina: 2 },
         blurb: 'Classic racing splits. Freedom to stride.',
-        swatch: '#0A1322',
+        swatch: '#1E1712',
       },
       {
         id: 'shorts_2',
@@ -152,7 +152,7 @@ export const GEAR_SLOTS: GearSlotDef[] = [
         cost: 340,
         bonus: { stamina: 4, form: 2 },
         blurb: 'Compression tights that reduce muscle wobble.',
-        swatch: '#1D4ED8',
+        swatch: '#2B955C',
       },
       {
         id: 'shorts_3',
@@ -215,8 +215,8 @@ export interface OutfitVisuals {
 
 export function getOutfitVisuals(loadout: GearLoadout, primary: string, secondary: string): OutfitVisuals {
   const t = getGearTiers(loadout);
-  const shoeColors = ['#CBD5E1', '#F8FAFC', '#C6F135', '#46D4F5'];
-  const sockColors = ['#F1F5F9', '#F5F1E6', '#C6F135', '#7B5BE8'];
+  const shoeColors = ['#CBD5E1', '#F8FAFC', '#C6F135', '#45D6C4'];
+  const sockColors = ['#F1F5F9', '#F7EDD3', '#C6F135', '#45D6C4'];
   const sockHeights = [0.26, 0.2, 0.34, 0.22];
   return {
     shoes: shoeColors[t.shoes],

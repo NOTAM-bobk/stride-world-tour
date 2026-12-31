@@ -9,7 +9,7 @@ export function createGhostSpecs(career: CareerState, event: EventDef): GhostSpe
   const out: GhostSpec[] = [];
   const pr = career.ghostPR[event.id];
   if (pr && pr.samples.length > 1) {
-    out.push({ kind: 'PR', label: `PR ${formatTime(pr.time)}`, time: pr.time, samples: pr.samples, color: '#46D4F5' });
+    out.push({ kind: 'PR', label: `PR ${formatTime(pr.time)}`, time: pr.time, samples: pr.samples, color: '#45D6C4' });
   }
   const sb = career.ghostSB[event.id];
   if (sb && sb.samples.length > 1 && (!pr || Math.abs(sb.time - pr.time) > 0.01)) {

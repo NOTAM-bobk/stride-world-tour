@@ -232,7 +232,7 @@ export class RaceEngine {
     const mkRunner = (partial: Partial<SimRunner> & Pick<SimRunner, 'id' | 'name' | 'countryCode' | 'isPlayer' | 'archetype'>): SimRunner => ({
       isRival: false,
       colorPrimary: '#E8552F',
-      colorSecondary: '#0A1322',
+      colorSecondary: '#1E1712',
       skinTone: 2,
       hairColor: '#2B1B12',
       s: 0,

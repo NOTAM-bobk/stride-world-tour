@@ -29,7 +29,7 @@ export const STAT_META: Record<StatKey, { label: string; short: string; blurb: s
     label: 'Acceleration',
     short: 'ACC',
     blurb: 'Sharper start burst, faster surge response and quicker exits from bends.',
-    color: '#FF7A4D',
+    color: '#FF7E52',
   },
   stamina: {
     label: 'Stamina',
@@ -41,13 +41,13 @@ export const STAT_META: Record<StatKey, { label: string; short: string; blurb: s
     label: 'Form',
     short: 'FRM',
     blurb: 'Makes cruise pace cheaper, improves drafting and helps at altitude.',
-    color: '#46D4F5',
+    color: '#45D6C4',
   },
   kick: {
     label: 'Kick',
     short: 'KCK',
     blurb: 'Fills the kick gauge faster and makes every closing burst stronger.',
-    color: '#7B5BE8',
+    color: '#F25F6B',
   },
   jump: {
     label: 'Jump',
@@ -59,7 +59,7 @@ export const STAT_META: Record<StatKey, { label: string; short: string; blurb: s
     label: 'Recovery',
     short: 'REC',
     blurb: 'Restores more weekly energy, lowers strain and shortens rehab time.',
-    color: '#3FB57C',
+    color: '#4FBF83',
   },
 };
 

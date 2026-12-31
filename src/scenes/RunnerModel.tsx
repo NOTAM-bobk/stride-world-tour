@@ -166,12 +166,12 @@ function makeBibTexture(text: string): THREE.CanvasTexture | null {
   c.height = 128;
   const ctx = c.getContext('2d');
   if (!ctx) return null;
-  ctx.fillStyle = '#F8F4E8';
+  ctx.fillStyle = '#F7EDD3';
   ctx.fillRect(0, 0, 128, 128);
-  ctx.strokeStyle = '#0A1322';
+  ctx.strokeStyle = '#1E1712';
   ctx.lineWidth = 8;
   ctx.strokeRect(4, 4, 120, 120);
-  ctx.fillStyle = '#0A1322';
+  ctx.fillStyle = '#1E1712';
   ctx.font = `bold ${text.length > 2 ? 48 : 70}px Arial, Helvetica, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -275,8 +275,8 @@ export function RunnerModel({ look, getAnim, hideBody, register }: RunnerModelPr
       eyeWhite: std('#F8F4EC', 0.35),
       iris: std('#3A2416', 0.35),
       lips: std('#9C5347', 0.6),
-      dark: new THREE.MeshStandardMaterial({ color: '#10151f', roughness: 0.6 }),
-      sole: new THREE.MeshStandardMaterial({ color: '#10151f', roughness: 0.9 }),
+      dark: new THREE.MeshStandardMaterial({ color: '#1E1712', roughness: 0.6 }),
+      sole: new THREE.MeshStandardMaterial({ color: '#1E1712', roughness: 0.9 }),
       glow: new THREE.MeshStandardMaterial({
         color: o.swoosh ?? '#FFC53D',
         emissive: new THREE.Color(o.swoosh ?? '#FFC53D'),

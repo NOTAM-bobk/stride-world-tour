@@ -52,8 +52,8 @@
     padding: 0;
   }
   input[type='color']::-webkit-color-swatch {
-    border: 2px solid rgba(246, 239, 217, 0.35);
-    border-radius: 8px;
+    border: 2px solid rgba(247, 237, 211, 0.35);
+    border-radius: 4px;
   }
 }
 
@@ -61,7 +61,7 @@
   /* Chunky arcade-board panels: flat ink, thick edge, hard seated shadow. */
   .panel {
     @apply relative bg-ink-850 border-2 border-ink-700 rounded-2xl;
-    box-shadow: 0 5px 0 0 rgba(2, 6, 14, 0.55);
+    box-shadow: 0 5px 0 0 rgba(8, 5, 2, 0.6);
   }
 
   .panel-sm {
@@ -69,15 +69,15 @@
   }
 
   .clip-corner {
-    border-radius: 0.625rem;
+    border-radius: 4px;
   }
 
   .clip-btn {
-    border-radius: 0.625rem;
+    border-radius: 6px;
   }
 
   .btn {
-    @apply inline-flex items-center justify-center gap-2 font-pixel font-bold uppercase tracking-wide transition-[transform,box-shadow,background-color,border-color] duration-100 select-none rounded-xl px-5 py-3 text-sm border-2 border-ink-950/80;
+    @apply inline-flex items-center justify-center gap-2 font-pixel font-bold uppercase tracking-wide transition-[transform,box-shadow,background-color,border-color] duration-100 select-none rounded-lg px-5 py-3 text-sm border-2 border-ink-950/80;
   }
   .btn:active:not(:disabled) {
     transform: translateY(3px);
@@ -104,19 +104,19 @@
   }
 
   .btn-cyan {
-    @apply btn bg-cyan text-ink-950 hover:bg-[#6FE0FA];
-    box-shadow: 0 5px 0 0 #1a7e96;
+    @apply btn bg-cyan text-ink-950 hover:bg-[#74E8D8];
+    box-shadow: 0 5px 0 0 #1C7F76;
   }
   .btn-cyan:active:not(:disabled) {
-    box-shadow: 0 2px 0 0 #1a7e96;
+    box-shadow: 0 2px 0 0 #1C7F76;
   }
 
   .btn-ghost {
     @apply btn bg-ink-800 text-chalk border-ink-600 hover:bg-ink-700 hover:border-ink-500;
-    box-shadow: 0 5px 0 0 rgba(2, 6, 14, 0.5);
+    box-shadow: 0 5px 0 0 rgba(8, 5, 2, 0.55);
   }
   .btn-ghost:active:not(:disabled) {
-    box-shadow: 0 2px 0 0 rgba(2, 6, 14, 0.5);
+    box-shadow: 0 2px 0 0 rgba(8, 5, 2, 0.55);
   }
 
   .chip {
@@ -124,7 +124,7 @@
   }
 
   .label {
-    @apply text-[11px] font-bold uppercase tracking-[0.12em] text-chalk/55;
+    @apply text-[11px] font-bold uppercase tracking-[0.1em] text-chalk/55;
   }
 
   .num {
@@ -144,13 +144,33 @@
   }
 
   .glass {
-    background: rgba(9, 20, 38, 0.94);
+    background: rgba(30, 23, 18, 0.94);
   }
 }
 
 @layer utilities {
   .text-shadow-hero {
-    text-shadow: 0 5px 0 rgba(4, 9, 18, 0.65);
+    text-shadow: 0 4px 0 rgba(8, 5, 2, 0.85);
+  }
+  /* Layered hard pixel shadow for the title screen wordmark. */
+  .text-shadow-pixel {
+    text-shadow:
+      0 4px 0 #0b0705,
+      0 8px 0 rgba(232, 85, 47, 0.55);
+  }
+  /* Subtle checkerboard dither, like an old 16-bit curtain. */
+  .pixel-dither {
+    background-image:
+      linear-gradient(45deg, rgba(247, 237, 211, 0.04) 25%, transparent 25%, transparent 75%, rgba(247, 237, 211, 0.04) 75%),
+      linear-gradient(45deg, rgba(247, 237, 211, 0.04) 25%, transparent 25%, transparent 75%, rgba(247, 237, 211, 0.04) 75%);
+    background-size: 8px 8px;
+    background-position:
+      0 0,
+      4px 4px;
+  }
+  /* Faint CRT scanlines for framed "attract mode" screens. */
+  .pixel-scan {
+    background-image: repeating-linear-gradient(0deg, rgba(8, 5, 2, 0.16) 0 2px, transparent 2px 4px);
   }
   .no-scrollbar::-webkit-scrollbar {
     display: none;
@@ -226,10 +246,10 @@
   display: inline-block;
   padding: 1px 5px;
   margin-right: 3px;
-  border-radius: 4px;
-  border: 1px solid rgba(246, 239, 217, 0.3);
-  background: rgba(246, 239, 217, 0.1);
-  color: rgba(246, 239, 217, 0.85);
+  border-radius: 3px;
+  border: 1px solid rgba(247, 237, 211, 0.3);
+  background: rgba(247, 237, 211, 0.1);
+  color: rgba(247, 237, 211, 0.85);
   font-family: inherit;
   font-size: 10px;
   font-weight: 700;

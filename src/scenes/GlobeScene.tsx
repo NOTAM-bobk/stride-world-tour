@@ -201,14 +201,14 @@ function buildEarthTextures(): { map: THREE.CanvasTexture; bump: THREE.CanvasTex
 
   // ---- Ocean ----
   const ocean = ctx.createLinearGradient(0, 0, 0, H);
-  ocean.addColorStop(0, '#08233F');
-  ocean.addColorStop(0.26, '#0D3D68');
-  ocean.addColorStop(0.5, '#136697');
-  ocean.addColorStop(0.74, '#0D3D68');
-  ocean.addColorStop(1, '#08233F');
+  ocean.addColorStop(0, '#0B2E2B');
+  ocean.addColorStop(0.26, '#124A44');
+  ocean.addColorStop(0.5, '#1C6F63');
+  ocean.addColorStop(0.74, '#124A44');
+  ocean.addColorStop(1, '#0B2E2B');
   ctx.fillStyle = ocean;
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = 'rgba(90, 190, 230, 0.07)';
+  ctx.fillStyle = 'rgba(120, 220, 200, 0.07)';
   for (let i = 0; i < 7; i++) {
     ctx.beginPath();
     ctx.ellipse(W * (0.1 + i * 0.135), H * (0.34 + (i % 2) * 0.28), 300, 80, 0.15, 0, Math.PI * 2);
@@ -424,7 +424,7 @@ function Atmosphere() {
       new THREE.ShaderMaterial({
         vertexShader: ATMO_VERT,
         fragmentShader: ATMO_FRAG,
-        uniforms: { glowColor: { value: new THREE.Color('#3FC7FF') } },
+        uniforms: { glowColor: { value: new THREE.Color('#45D6C4') } },
         transparent: true,
         blending: THREE.AdditiveBlending,
         side: THREE.BackSide,
@@ -447,7 +447,7 @@ function makeCityLabelTexture(name: string, color: string, active: boolean, sele
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
-  const font = `800 ${selected ? 42 : 36}px Barlow, Arial, sans-serif`;
+  const font = `800 ${selected ? 42 : 36}px "Pixelify Sans", Arial, sans-serif`;
   ctx.font = font;
   const textW = Math.ceil(ctx.measureText(name.toUpperCase()).width);
   const padX = 24;
@@ -482,7 +482,7 @@ function makeCityLabelTexture(name: string, color: string, active: boolean, sele
   c.arc(24, h / 2, 8, 0, Math.PI * 2);
   c.fill();
   c.globalAlpha = 1;
-  c.fillStyle = active || selected ? '#F5F1E6' : 'rgba(245,241,230,0.72)';
+  c.fillStyle = active || selected ? '#F7EDD3' : 'rgba(245,241,230,0.72)';
   c.fillText(name.toUpperCase(), 42, h / 2 + 2);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -551,7 +551,7 @@ function VenuePin({ pin, selected, hovered, onSelect, onHover, dimmed }: PinProp
   });
 
   const bright = active || selected || hovered;
-  const visualColor = locked && !selected ? '#55657C' : color;
+  const visualColor = locked && !selected ? '#7A6A58' : color;
   const labelH = selected ? 0.085 : active || hovered ? 0.068 : 0.056;
 
   const select = (e: { stopPropagation: () => void; delta: number }) => {
@@ -714,7 +714,7 @@ function GlobeContent({ pins, selectedVenueId, home, hoveredVenueId, onSelect, o
         roughness: 0.72,
         metalness: 0.04,
         emissiveMap: textures?.map,
-        emissive: new THREE.Color('#4E86BC'),
+        emissive: new THREE.Color('#8A5A3A'),
         emissiveIntensity: 0.2,
       }),
     [textures],
@@ -763,12 +763,12 @@ function GlobeContent({ pins, selectedVenueId, home, hoveredVenueId, onSelect, o
     // Ease the camera distance, fitting the globe to narrow/portrait screens.
     const cam = camera as THREE.PerspectiveCamera;
     const aspect = Math.max(0.35, size.width / Math.max(1, size.height));
-    const fitDist = 1.24 / (Math.tan(THREE.MathUtils.degToRad((cam.fov || 36) / 2)) * aspect);
+    const fitDist = 1.45 / (Math.tan(THREE.MathUtils.degToRad((cam.fov || 36) / 2)) * aspect);
     const zoomFactor = Math.max(1, fitDist / 4.0);
     c.dist += (c.targetDist - c.dist) * (1 - Math.exp(-8 * dt));
     const effDist = c.dist * zoomFactor;
     // Portrait: lift the globe into the upper part of the screen, clear of the bottom sheet.
-    const lift = aspect < 0.95 ? effDist * 0.1 : 0;
+    const lift = aspect < 0.95 ? effDist * 0.16 : 0;
     camera.position.set(0, 0.02 - lift, effDist);
     camera.lookAt(0, -lift, 0);
   });
@@ -777,7 +777,7 @@ function GlobeContent({ pins, selectedVenueId, home, hoveredVenueId, onSelect, o
     <>
       <ambientLight intensity={0.55} />
       <directionalLight position={[2.5, 2.2, 4]} intensity={2.35} color="#FFF6E8" />
-      <directionalLight position={[-3, -1, -2]} intensity={0.8} color="#4FA8FF" />
+      <directionalLight position={[-3, -1, -2]} intensity={0.8} color="#FFD9A8" />
 
       <group ref={group}>
         <mesh material={earthMat}>

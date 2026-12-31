@@ -56,7 +56,10 @@ export const useUiStore = create<UiStore>((set) => ({
   pendingStart: null,
   yearEndInfo: null,
   toast: null,
-  navigate: (screen) => set({ screen }),
+  navigate: (screen) => {
+    if (typeof window !== 'undefined') window.scrollTo(0, 0);
+    set({ screen });
+  },
   openModal: (modal) => set({ modal, pendingStart: null }),
   closeModal: () => set({ modal: null, pendingStart: null }),
   startRace: (setup) =>

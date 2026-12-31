@@ -4,36 +4,46 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Warm scoreboard-cabinet blacks: clay, espresso and lamp light. No navy, no violet.
         ink: {
-          950: '#08111F',
-          900: '#0C1A2E',
-          850: '#10233C',
-          800: '#152B47',
-          700: '#1E3A5C',
-          600: '#2A4C73',
-          500: '#3A628F',
+          950: '#15100C',
+          900: '#1E1712',
+          850: '#282019',
+          800: '#34291F',
+          700: '#4A3A2A',
+          600: '#66513A',
+          500: '#866A4C',
         },
-        chalk: '#F6EFD9',
+        chalk: '#F7EDD3',
         flame: {
           DEFAULT: '#E8552F',
-          400: '#FF7A4D',
-          600: '#C53F1D',
+          400: '#FF7E52',
+          600: '#B93E1B',
         },
         turf: {
-          DEFAULT: '#1E8D5A',
-          light: '#3FB57C',
-          dark: '#13623F',
+          DEFAULT: '#2B955C',
+          light: '#4FBF83',
+          dark: '#1A6740',
         },
         lime: '#C6F135',
-        cyan: '#46D4F5',
+        cyan: '#45D6C4',
         gold: '#FFC53D',
-        violet: '#7B5BE8',
-        berry: '#E23D6D',
+        berry: '#F25F6B',
       },
       fontFamily: {
         display: ['"Jersey 15"', '"Arial Narrow"', 'Impact', 'sans-serif'],
-        pixel: ['"Pixelify Sans"', 'Barlow', 'system-ui', 'sans-serif'],
-        sans: ['Barlow', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+        pixel: ['"Pixelify Sans"', 'system-ui', 'sans-serif'],
+        sans: ['"Pixelify Sans"', 'system-ui', 'sans-serif'],
+      },
+      // Chunky, near-square corners keep the whole UI in the 16-bit arcade family.
+      borderRadius: {
+        DEFAULT: '3px',
+        sm: '2px',
+        md: '4px',
+        lg: '6px',
+        xl: '8px',
+        '2xl': '10px',
+        '3xl': '12px',
       },
       keyframes: {
         // These use the individual `translate` / `scale` properties (not `transform`)

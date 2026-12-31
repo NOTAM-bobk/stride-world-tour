@@ -267,9 +267,7 @@ export function ScheduleModal() {
         </div>
 
         <p className="text-[11px] leading-snug text-chalk/50">
-          Weather changes with the season: autumn cross country brings cool, grey and rainy days, indoor meets are climate
-          controlled, and outdoor track turns hot and humid with late storms. Cloud cover can build during a race and rain can
-          start before the finish. Harder fields pay more prize money and XP.
+          Weather changes with the season and can shift mid-race. Harder fields pay more prize money and XP.
         </p>
       </div>
     </ModalShell>

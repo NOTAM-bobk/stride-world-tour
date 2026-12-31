@@ -87,11 +87,11 @@ function MedalPill({ label, medal, color }: { label: string; medal: MedalCount; 
 function Plaque({ plaque }: { plaque: HofPlaque }) {
   const peak = RANKS[plaque.peakRank];
   return (
-    <article className="relative overflow-hidden rounded-2xl border-2 border-gold/60 bg-[#1D1A10] p-5 shadow-[0_5px_0_rgba(2,6,14,0.55)]">
+    <article className="relative overflow-hidden rounded-2xl border-2 border-gold/60 bg-[#1D1A10] p-5 shadow-[0_5px_0_rgba(12,7,3,0.55)]">
       <div className="relative">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-wide text-gold/80">Stride World Tour · Hall of Fame</div>
+            <div className="text-[11px] font-bold uppercase tracking-wide text-gold/80">Road to Olympics: World Tour · Hall of Fame</div>
             <h3 className="h-display mt-1 text-3xl text-gold sm:text-4xl">{plaque.name}</h3>
             <div className="mt-1.5 flex items-center gap-2 text-xs text-chalk/65">
               <Flag code={plaque.countryCode} className="h-4 w-6" />
@@ -174,10 +174,7 @@ export function HallOfFameView() {
       <GameHeader active="hall" />
       <div className="mx-auto max-w-5xl px-3 py-5 sm:px-5 sm:py-7">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <div className="font-pixel text-sm font-bold uppercase tracking-wide text-gold">Legacy</div>
-            <h1 className="h-display text-4xl sm:text-5xl">Hall of Fame &amp; Trophy Room</h1>
-          </div>
+          <h1 className="h-display text-4xl sm:text-5xl">Hall of Fame</h1>
           {career && (
             <button type="button" className="btn-ghost !px-3.5 !py-2 !text-xs" onClick={() => navigate('stats')}>
               <Icon name="trend" className="h-4 w-4" /> Career Stats
@@ -217,7 +214,7 @@ export function HallOfFameView() {
 
             <div className="mt-4 grid gap-2 sm:grid-cols-3">
               <MedalPill label="Olympic medals" medal={hof.olympicMedals} color="#FFC53D" />
-              <MedalPill label="World medals" medal={hof.worldMedals} color="#46D4F5" />
+              <MedalPill label="World medals" medal={hof.worldMedals} color="#45D6C4" />
               <MedalPill label="All championship medals" medal={hof.medals} color="#C6F135" />
             </div>
 
@@ -292,10 +289,7 @@ export function HallOfFameView() {
         {career && (
           <section className="mb-7">
             <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-              <div>
-                <div className="font-pixel text-sm font-bold uppercase tracking-wide text-cyan">Career Timeline</div>
-                <h2 className="h-display text-3xl sm:text-4xl">Season by Season</h2>
-              </div>
+              <h2 className="h-display text-3xl sm:text-4xl">Season by Season</h2>
               <span className="text-xs font-bold uppercase tracking-wide text-chalk/65">
                 {seasons.length} season{seasons.length === 1 ? '' : 's'} on the books
               </span>
@@ -325,7 +319,7 @@ export function HallOfFameView() {
                     </div>
 
                     <div
-                      className={`min-w-0 flex-1 rounded-2xl border-2 p-3.5 shadow-[0_4px_0_rgba(2,6,14,0.45)] sm:p-4 ${
+                      className={`min-w-0 flex-1 rounded-2xl border-2 p-3.5 shadow-[0_4px_0_rgba(12,7,3,0.45)] sm:p-4 ${
                         s.inProgress ? 'border-gold/50 bg-ink-850' : 'border-ink-700 bg-ink-850'
                       }`}
                     >
@@ -414,10 +408,7 @@ export function HallOfFameView() {
         {/* Trophy room */}
         <section>
           <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <div className="font-pixel text-sm font-bold uppercase tracking-wide text-gold">Trophy Room</div>
-              <h2 className="h-display text-3xl sm:text-4xl">Immortalized Plaques</h2>
-            </div>
+            <h2 className="h-display text-3xl sm:text-4xl">Trophy Room</h2>
             <span className="text-xs font-bold uppercase tracking-wide text-chalk/65">
               {trophyRoom.length} plaque{trophyRoom.length === 1 ? '' : 's'} · {HOF_THRESHOLD} points to qualify
             </span>
@@ -431,12 +422,6 @@ export function HallOfFameView() {
               <div className="h-display mt-3 text-2xl text-chalk/60">Plaque Waiting</div>
               <p className="mt-1.5 max-w-md text-xs leading-relaxed text-chalk/60">
                 Score <span className="font-bold text-gold/70">{HOF_THRESHOLD}+</span> Hall of Fame points and retire to hang your plaque here.
-                Olympic golds, world titles, records and rivalries all count. Only retired careers hang here — your live
-                career's numbers stay in{' '}
-                <button type="button" className="font-bold text-cyan underline decoration-dotted" onClick={() => navigate('stats')}>
-                  Career Stats
-                </button>
-                .
               </p>
             </div>
           ) : (
@@ -457,7 +442,7 @@ export function HallOfFameView() {
         )}
 
         <footer className="mt-10 border-t border-white/10 pt-4 text-center text-[11px] text-chalk/35">
-          Stride World Tour · Hall of Fame threshold {HOF_THRESHOLD} points · Plaques persist across careers in this browser.
+          Road to Olympics: World Tour · Plaques persist across careers in this browser.
         </footer>
       </div>
     </div>

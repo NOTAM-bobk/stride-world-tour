@@ -190,7 +190,7 @@ export function defaultProfile(): RunnerProfile {
     countryCode: 'USA',
     school: 'Riverside High',
     colorPrimary: '#E8552F',
-    colorSecondary: '#0A1322',
+    colorSecondary: '#1E1712',
     celebration: 'TAPE_BREAK',
     bibNumber: 27,
   };

@@ -26,16 +26,16 @@ import { GLBoundary, GLFallback, useGLGuard } from './webgl';
 import { audioEngine } from '../audio/AudioEngine';
 
 const KIT_PRESETS: [string, string][] = [
-  ['#E8552F', '#0A1322'],
-  ['#46D4F5', '#0A1322'],
-  ['#C6F135', '#0A1322'],
-  ['#FFC53D', '#14213A'],
-  ['#7B5BE8', '#F5F1E6'],
-  ['#E23D6D', '#0A1322'],
-  ['#2D7FF9', '#FFC53D'],
-  ['#1E8D5A', '#F5F1E6'],
-  ['#F5F1E6', '#E8552F'],
-  ['#0F172A', '#C6F135'],
+  ['#E8552F', '#1E1712'],
+  ['#45D6C4', '#1E1712'],
+  ['#C6F135', '#1E1712'],
+  ['#FFC53D', '#34291F'],
+  ['#F25F6B', '#F7EDD3'],
+  ['#4FBF83', '#1E1712'],
+  ['#E8B06A', '#4A3A2A'],
+  ['#2B955C', '#F7EDD3'],
+  ['#F7EDD3', '#E8552F'],
+  ['#1E1712', '#C6F135'],
 ];
 
 const STEPS = ['Identity', 'Style', 'Athlete', 'Review'] as const;
@@ -74,10 +74,10 @@ function PreviewRunner({ profile }: { profile: RunnerProfile }) {
       <ambientLight intensity={0.6} />
       <directionalLight position={[2.2, 3.6, 3.6]} intensity={2.4} color="#FFF4E4" />
       <pointLight position={[-2.8, 2, -2]} intensity={20} color="#E8552F" distance={10} />
-      <pointLight position={[2.8, 1.6, -2]} intensity={18} color="#46D4F5" distance={10} />
+      <pointLight position={[2.8, 1.6, -2]} intensity={18} color="#45D6C4" distance={10} />
       <mesh position={[0, -0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[1.35, 40]} />
-        <meshStandardMaterial color="#0D1B30" roughness={0.6} metalness={0.25} />
+        <meshStandardMaterial color="#282019" roughness={0.6} metalness={0.25} />
       </mesh>
       <mesh position={[0, 0.014, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[1.0, 1.07, 48]} />
@@ -85,7 +85,7 @@ function PreviewRunner({ profile }: { profile: RunnerProfile }) {
       </mesh>
       <mesh position={[0, 0.02, 0.04]} rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[0.42, 20]} />
-        <meshBasicMaterial color="#04080F" transparent opacity={0.45} />
+        <meshBasicMaterial color="#080503" transparent opacity={0.45} />
       </mesh>
       <group ref={rig} position={[0, 0, 0]}>
         <group scale={1.06}>
@@ -170,7 +170,7 @@ export function CreationWizard() {
 
   return (
     <div className="min-h-screen bg-ink-950">
-      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(1000px_600px_at_85%_10%,rgba(232,85,47,0.16),transparent_60%),radial-gradient(800px_500px_at_0%_100%,rgba(70,212,245,0.1),transparent_60%)]" />
+      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(1000px_600px_at_85%_10%,rgba(232,85,47,0.16),transparent_60%),radial-gradient(800px_500px_at_0%_100%,rgba(69,214,196,0.1),transparent_60%)]" />
       <div className="relative mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-7">
         {/* header */}
         <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -178,8 +178,8 @@ export function CreationWizard() {
             <Icon name="chevronLeft" className="h-4 w-4" /> {step === 0 ? 'Title' : 'Back'}
           </button>
           <div className="text-center">
-            <div className="label text-cyan">Create Your Runner</div>
-            <h1 className="h-display text-3xl sm:text-4xl">Road to the Olympics</h1>
+            <div className="label text-cyan">Road to Olympics: World Tour</div>
+            <h1 className="h-display text-3xl sm:text-4xl">Create Your Runner</h1>
           </div>
           <div className="hidden items-center gap-2 sm:flex">
             {STEPS.map((s, i) => (
@@ -517,7 +517,6 @@ export function CreationWizard() {
                       );
                     })}
                   </div>
-                  <p className="mt-2 text-[11px] text-chalk/60">Watch the preview — your runner shows it off every few seconds.</p>
                 </div>
 
                 <div>
@@ -560,27 +559,19 @@ export function CreationWizard() {
                 </div>
 
                 <div>
-                  <div className="label mb-2">Starting attributes</div>
-                  <StatBars stats={stats} />
-                </div>
-
-                <div>
                   <div className="label mb-1.5">Your first season</div>
                   <ul className="flex flex-col gap-1.5 text-sm text-chalk/75">
-                    <li className="flex items-start gap-2"><Icon name="check" className="mt-0.5 h-4 w-4 shrink-0 text-lime" /> Start at <span className="font-bold">High School JV</span> in the Fall Cross Country season.</li>
-                    <li className="flex items-start gap-2"><Icon name="check" className="mt-0.5 h-4 w-4 shrink-0 text-lime" /> Race local meets, train, study and manage energy and strain across a 52-week calendar.</li>
-                    <li className="flex items-start gap-2"><Icon name="check" className="mt-0.5 h-4 w-4 shrink-0 text-lime" /> Earn rating to climb 7 ranks, win titles and chase Olympic gold.</li>
-                    <li className="flex items-start gap-2"><Icon name="check" className="mt-0.5 h-4 w-4 shrink-0 text-lime" /> A <span className="font-bold">rival</span> is already warming up. Beat them head to head.</li>
+                    <li className="flex items-start gap-2"><Icon name="check" className="mt-0.5 h-4 w-4 shrink-0 text-lime" /> Start at <span className="font-bold">High School JV</span> in Fall Cross Country.</li>
+                    <li className="flex items-start gap-2"><Icon name="check" className="mt-0.5 h-4 w-4 shrink-0 text-lime" /> Train, study and race through a 52-week calendar.</li>
+                    <li className="flex items-start gap-2"><Icon name="check" className="mt-0.5 h-4 w-4 shrink-0 text-lime" /> Climb 7 ranks. Win titles. Chase Olympic gold.</li>
+                    <li className="flex items-start gap-2"><Icon name="check" className="mt-0.5 h-4 w-4 shrink-0 text-lime" /> Your first <span className="font-bold">rival</span> is already warming up.</li>
                   </ul>
                 </div>
               </div>
             )}
 
             {/* footer nav */}
-            <div className="mt-6 flex items-center justify-between gap-3 border-t border-white/10 pt-4">
-              <button type="button" className="btn-ghost" onClick={back}>
-                <Icon name="chevronLeft" className="h-4 w-4" /> {step === 0 ? 'Title' : 'Back'}
-              </button>
+            <div className="mt-6 flex items-center justify-between gap-3 border-t border-white/10 pt-4 sm:justify-end">
               <div className="flex items-center gap-1.5 sm:hidden">
                 {STEPS.map((_, i) => (
                   <span key={i} className={`h-1.5 w-5 rounded-full ${i === step ? 'bg-lime' : i < step ? 'bg-lime/40' : 'bg-white/15'}`} />

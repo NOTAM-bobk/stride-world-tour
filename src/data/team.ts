@@ -22,7 +22,7 @@ export const TEAM_TASKS: TeamTaskDef[] = [
     id: 'teamPractice',
     name: 'Squad Session',
     icon: 'users',
-    color: '#46D4F5',
+    color: '#45D6C4',
     blurb: 'Train with the whole team. A free extra session that earns XP and sharpens race form.',
     xp: 18,
     energy: -8,

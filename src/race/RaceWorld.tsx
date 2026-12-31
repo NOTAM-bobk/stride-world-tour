@@ -177,7 +177,7 @@ function NameTag({ name, isPlayer, isRival }: { name: string; isPlayer: boolean;
   return (
     <Html position={[0, 2.55, 0]} center zIndexRange={[8, 0]} style={{ pointerEvents: 'none' }}>
       <div
-        className={`pointer-events-none select-none whitespace-nowrap rounded-md border-2 px-1.5 py-0.5 text-[10px] font-black uppercase leading-none tracking-wide shadow-[0_2px_0_rgba(2,6,14,0.55)] ${
+        className={`pointer-events-none select-none whitespace-nowrap rounded-md border-2 px-1.5 py-0.5 text-[10px] font-black uppercase leading-none tracking-wide shadow-[0_2px_0_rgba(12,7,3,0.55)] ${
           isPlayer
             ? 'border-ink-950 bg-gold text-ink-950'
             : isRival
@@ -436,7 +436,7 @@ interface RaceWorldProps {
 
 export function RaceWorld({ engine, setup, playerLook, celebration, settings, pausedRef, camModeRef, onFinish }: RaceWorldProps) {
   const course = engine.course;
-  const chevronColor = settings.colorblindLines ? '#46D4F5' : '#C6F135';
+  const chevronColor = settings.colorblindLines ? '#45D6C4' : '#C6F135';
   const botEntities = useMemo(
     () =>
       engine.runners

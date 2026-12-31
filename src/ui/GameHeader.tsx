@@ -107,7 +107,7 @@ export function GameHeader({ active, overlay = false }: GameHeaderProps) {
                   ? 'border-ink-950 bg-gold text-ink-950 shadow-[0_4px_0_#8a6412]'
                   : isRace
                     ? 'border-flame-600 bg-flame text-white shadow-[0_4px_0_#8f2b12] hover:bg-flame-400'
-                    : 'border-ink-600 bg-ink-800 text-chalk shadow-[0_4px_0_rgba(2,6,14,0.55)] hover:bg-ink-700';
+                    : 'border-ink-600 bg-ink-800 text-chalk shadow-[0_4px_0_rgba(12,7,3,0.55)] hover:bg-ink-700';
                 return (
                   <button
                     key={item.screen}
@@ -131,7 +131,7 @@ export function GameHeader({ active, overlay = false }: GameHeaderProps) {
               onClick={() => openModal('settings')}
               aria-label="Settings"
               title="Settings"
-              className="grid h-11 w-11 place-items-center rounded-xl border-2 border-ink-600 bg-ink-800 text-chalk shadow-[0_3px_0_rgba(2,6,14,0.5)] transition-colors hover:bg-ink-700 active:translate-y-[2px] active:shadow-none"
+              className="grid h-11 w-11 place-items-center rounded-xl border-2 border-ink-600 bg-ink-800 text-chalk shadow-[0_3px_0_rgba(12,7,3,0.5)] transition-colors hover:bg-ink-700 active:translate-y-[2px] active:shadow-none"
             >
               <Icon name="settings" className="h-5 w-5" />
             </button>
@@ -167,9 +167,6 @@ export function GameHeader({ active, overlay = false }: GameHeaderProps) {
                 <Icon name="globe" className="h-4 w-4" /> Choose Another Meet
               </button>
             </div>
-            <p className="mt-3 text-[11px] font-bold uppercase tracking-wider text-chalk/55">
-              Simulate runs the race in the background and shows the result card.
-            </p>
           </div>
         </div>
       )}

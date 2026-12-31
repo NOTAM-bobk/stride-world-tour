@@ -19,11 +19,11 @@ export interface DailyGoalMeta {
 }
 
 export const DAILY_GOAL_META: Record<DailyGoalKind, DailyGoalMeta> = {
-  SESSION: { name: 'Session Done', blurb: 'Complete a training, recovery or team session, life activity or race today.', icon: 'bolt', color: '#46D4F5' },
+  SESSION: { name: 'Session Done', blurb: 'Complete a training, recovery or team session, life activity or race today.', icon: 'bolt', color: '#45D6C4' },
   TRAIN: { name: 'Training Day', blurb: 'Complete training sessions today.', icon: 'dumbbell', color: '#E8552F' },
-  RECOVER: { name: 'Recovery Day', blurb: 'Do one recovery action today.', icon: 'leaf', color: '#3FB57C' },
-  LIFE: { name: 'Life Balance', blurb: 'Do one life activity today.', icon: 'heart', color: '#E23D6D' },
-  TEAM: { name: 'Team Player', blurb: 'Do one team-room task today.', icon: 'users', color: '#7B5BE8' },
+  RECOVER: { name: 'Recovery Day', blurb: 'Do one recovery action today.', icon: 'leaf', color: '#4FBF83' },
+  LIFE: { name: 'Life Balance', blurb: 'Do one life activity today.', icon: 'heart', color: '#F25F6B' },
+  TEAM: { name: 'Team Player', blurb: 'Do one team-room task today.', icon: 'users', color: '#FFC53D' },
 };
 
 export const DAILY_MILESTONES: { days: number; money: number; xp: number }[] = [

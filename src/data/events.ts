@@ -328,7 +328,7 @@ export const FOCUS_DEFS: {
     events: ['200m', '400m', '600m'],
     blurb: 'Explosive speed merchant. Own the first 200 and hang on through the bend.',
     bonus: '+7 Top Speed, +6 Acceleration, +4 Kick',
-    color: '#46D4F5',
+    color: '#45D6C4',
   },
   {
     id: 'MIDDLE',
@@ -360,6 +360,6 @@ export const FOCUS_DEFS: {
     events: ['XC_5K', 'XC_6K', 'XC_8K', 'XC_10K'],
     blurb: 'Mud, hills and hairpins. Four different courses, all decided in the last loop.',
     bonus: '+8 Stamina, +4 Jump, +4 Form, +3 Recovery',
-    color: '#3FB57C',
+    color: '#4FBF83',
   },
 ];

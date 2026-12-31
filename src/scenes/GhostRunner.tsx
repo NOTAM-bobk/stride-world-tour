@@ -8,7 +8,7 @@ function makeGhostLabelTexture(text: string, color: string): { tex: THREE.Canvas
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
-  const font = '800 34px Barlow, Arial, sans-serif';
+  const font = '800 34px "Pixelify Sans", Arial, sans-serif';
   ctx.font = font;
   const tw = Math.ceil(ctx.measureText(text).width);
   const h = 72;
@@ -40,7 +40,7 @@ function makeGhostLabelTexture(text: string, color: string): { tex: THREE.Canvas
   c.beginPath();
   c.arc(24, h / 2, 8, 0, Math.PI * 2);
   c.fill();
-  c.fillStyle = '#F5F1E6';
+  c.fillStyle = '#F7EDD3';
   c.fillText(text, 44, h / 2 + 2);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;

@@ -20,7 +20,7 @@ export function FinishArch({
   height = 4.2,
   accent = '#E8552F',
   label = 'FINISH',
-  sub = 'STRIDE WORLD TOUR',
+  sub = 'ROAD TO OLYMPICS: WORLD TOUR',
 }: FinishArchProps) {
   const texture = useMemo(() => makeBannerTexture(label, sub, accent), [label, sub, accent]);
   useEffect(() => () => texture?.dispose(), [texture]);
@@ -33,7 +33,7 @@ export function FinishArch({
         <group key={i} position={[x, 0, 0]}>
           <mesh position={[0, height / 2, 0]} castShadow>
             <cylinderGeometry args={[postR, postR, height, 22]} />
-            <meshStandardMaterial color="#F5F1E6" roughness={0.5} />
+            <meshStandardMaterial color="#F7EDD3" roughness={0.5} />
           </mesh>
           <mesh position={[0, height / 2, 0]}>
             <cylinderGeometry args={[postR + 0.012, postR + 0.012, height * 0.3, 22]} />
@@ -41,7 +41,7 @@ export function FinishArch({
           </mesh>
           <mesh position={[0, 0.16, 0]}>
             <cylinderGeometry args={[postR + 0.16, postR + 0.22, 0.32, 24]} />
-            <meshStandardMaterial color="#0A1322" roughness={0.7} />
+            <meshStandardMaterial color="#1E1712" roughness={0.7} />
           </mesh>
         </group>
       ))}
@@ -49,7 +49,7 @@ export function FinishArch({
       <group position={[0, height - 0.28, 0]}>
         <mesh castShadow>
           <boxGeometry args={[width + 0.35, 0.72, 0.16]} />
-          <meshStandardMaterial color="#0A1322" roughness={0.6} />
+          <meshStandardMaterial color="#1E1712" roughness={0.6} />
         </mesh>
         {texture && (
           <>

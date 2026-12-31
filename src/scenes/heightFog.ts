@@ -31,7 +31,7 @@ const DENSITY: Record<HeightFogScene, Record<LightingMode, number>> = {
 };
 
 /** Indoor arena haze is dark so the far stands sink into the shadows. */
-const ARENA_FOG_COLOR = '#0B1628';
+const ARENA_FOG_COLOR = '#251B13';
 
 export function heightFogDensity(lighting: LightingMode, scene: HeightFogScene): number {
   return DENSITY[scene][lighting] ?? DENSITY[scene].DAY;
