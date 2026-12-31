@@ -7,16 +7,24 @@ import { useGameStore } from '../store/useGameStore';
 import { useUiStore } from '../store/useUiStore';
 import { audioEngine } from '../audio/AudioEngine';
 import { STAT_KEYS, STAT_META } from '../simulation/racePhysics';
-import { HOF_THRESHOLD, MAX_STAT, effectiveStats, hofSummary, statUpgradeCost } from '../simulation/progress';
+import { HOF_THRESHOLD, MAX_STAT, effectiveStats, hofSummary, promotionStatus, statUpgradeCost } from '../simulation/progress';
 import { GEAR_SLOTS, gearBonus, getGearTiers } from '../data/gear';
 import { EVENTS, EVENT_ORDER, FOCUS_DEFS } from '../data/events';
-import { RANKS } from '../data/ranks';
+import { RANKS, RANK_ORDER } from '../data/ranks';
+import { LIFE_ACTIVITIES, normalizeLife } from '../data/life';
 import { countryName } from '../data/countries';
 import { CELEBRATIONS, HAIR_STYLES, SKIN_TONES } from '../scenes/RunnerModel';
-import { formatMoney, formatTime, formatXp } from '../utils/format';
+import { formatMoney, formatTime, formatXp, ordinal } from '../utils/format';
 import type { StatKey } from '../types';
 
 type TrainTab = 'athlete' | 'stats' | 'gear';
+
+const NEWS_COLOR: Record<string, string> = {
+  gold: '#FFC53D',
+  good: '#C6F135',
+  warn: '#E8552F',
+  info: '#45D6C4',
+};
 
 /** Full-screen training menu: 3D athlete card, XP attributes and cash gear. */
 export function TrainScreen() {
@@ -24,6 +32,7 @@ export function TrainScreen() {
   const upgradeStat = useGameStore((s) => s.upgradeStat);
   const buyGear = useGameStore((s) => s.buyGear);
   const toast = useUiStore((s) => s.showToast);
+  const navigate = useUiStore((s) => s.navigate);
   const [tab, setTab] = useState<TrainTab>('athlete');
 
   if (!career) return null;
@@ -34,6 +43,9 @@ export function TrainScreen() {
   const rank = RANKS[career.rank];
   const focusDef = FOCUS_DEFS.find((f) => f.id === profile.focus) ?? FOCUS_DEFS[0];
   const hof = hofSummary(career);
+  const hofPct = Math.min(100, Math.round((hof.score / HOF_THRESHOLD) * 100));
+  const promo = promotionStatus(career);
+  const life = normalizeLife(career.life);
   const hairName = HAIR_STYLES.find((h) => h.id === profile.hairStyle)?.name ?? profile.hairStyle;
   const celName = CELEBRATIONS.find((c) => c.id === profile.celebration)?.name ?? profile.celebration;
   const prs = EVENT_ORDER.filter((id) => typeof career.prs[id] === 'number');
@@ -64,7 +76,7 @@ export function TrainScreen() {
   return (
     <div className="min-h-screen bg-ink-950">
       <GameHeader active="train" />
-      <main className="mx-auto max-w-5xl px-3 py-5 sm:px-5 sm:py-7">
+      <main className="mx-auto max-w-6xl px-3 py-5 sm:px-5 sm:py-7">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h1 className="h-display text-4xl sm:text-5xl">Athlete</h1>
           <div className="flex gap-2">
@@ -144,13 +156,124 @@ export function TrainScreen() {
                   ))}
                 </dl>
               </section>
+
+              <section className="panel p-4 sm:p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="h-display text-3xl">Current Rank</h2>
+                  <span className="font-display text-2xl leading-none text-chalk/45">
+                    {rank.index + 1}/{RANK_ORDER.length}
+                  </span>
+                </div>
+                <div className="mt-2 font-display text-4xl leading-none" style={{ color: rank.color }}>
+                  {rank.name}
+                </div>
+                <p className="mt-1.5 text-xs leading-snug text-chalk/60">{rank.blurb}</p>
+                <div className="mt-3 flex flex-col gap-1.5">
+                  {promo.checks.map((c) => (
+                    <div
+                      key={c.key}
+                      className={`flex items-center gap-2 rounded-lg border-2 px-2.5 py-1.5 text-xs ${
+                        c.done ? 'border-turf/50 bg-turf/10' : 'border-ink-700 bg-ink-900/60'
+                      }`}
+                    >
+                      <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-md ${c.done ? 'bg-lime text-ink-950' : 'bg-ink-700 text-chalk/60'}`}>
+                        <Icon name={c.done ? 'check' : 'lock'} className="h-3 w-3" />
+                      </span>
+                      <span className="flex-1 text-chalk/75">{c.label}</span>
+                      <span className={`font-display text-lg leading-none ${c.done ? 'text-lime' : 'text-chalk/60'}`}>{c.value}</span>
+                    </div>
+                  ))}
+                  {promo.isMax && (
+                    <div className="rounded-lg border-2 border-gold/50 bg-gold/10 px-2.5 py-2 text-xs font-semibold text-gold">
+                      Top of the ladder. Chase medals and records now.
+                    </div>
+                  )}
+                </div>
+                {!promo.isMax && promo.nextRank && (
+                  <div className="mt-2.5 flex items-center justify-between gap-2 text-xs text-chalk/55">
+                    <span>
+                      Next: <span className="font-bold text-chalk/85">{RANKS[promo.nextRank].name}</span>
+                    </span>
+                    <span>{promo.eligible ? 'Criteria met' : `${promo.checks.filter((c) => c.done).length}/${promo.checks.length} checks`}</span>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => navigate('ranks')}
+                  className="mt-3 flex w-full items-center justify-between gap-2 rounded-lg border-2 border-ink-700 bg-ink-900 px-3 py-2 text-xs font-bold uppercase tracking-wide text-gold transition-colors hover:border-gold/60 hover:bg-gold/10"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <Icon name="trend" className="h-3.5 w-3.5" /> View rank timeline
+                  </span>
+                  <span aria-hidden="true">→</span>
+                </button>
+              </section>
+
+              <section className="panel p-4 sm:p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="h-display text-3xl">Life</h2>
+                  <button
+                    type="button"
+                    className="font-pixel text-sm font-bold uppercase tracking-wide text-gold hover:text-chalk"
+                    onClick={() => navigate('life')}
+                  >
+                    Open Life →
+                  </button>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-3">
+                  <div>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-chalk/65">
+                        <Icon name="heart" className="h-3.5 w-3.5 text-berry" /> Happiness
+                      </span>
+                      <span className="font-display text-2xl leading-none text-berry">{Math.round(life.happiness)}</span>
+                    </div>
+                    <div className="meter mt-1 h-2.5">
+                      <span style={{ width: `${life.happiness}%`, background: '#F25F6B' }} />
+                    </div>
+                  </div>
+                  <div>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-chalk/65">
+                        <Icon name="star" className="h-3.5 w-3.5 text-cyan" /> Fame
+                      </span>
+                      <span className="font-display text-2xl leading-none text-cyan">{Math.round(life.fame)}</span>
+                    </div>
+                    <div className="meter mt-1 h-2.5">
+                      <span style={{ width: `${life.fame}%`, background: '#45D6C4' }} />
+                    </div>
+                  </div>
+                </div>
+                <p className="mt-2 text-xs text-chalk/60">
+                  {life.owned.length} lifestyle item{life.owned.length === 1 ? '' : 's'} owned ·{' '}
+                  {LIFE_ACTIVITIES.filter((a) => !life.usedThisWeek.includes(a.id)).length} of {LIFE_ACTIVITIES.length} activities left this week.
+                </p>
+              </section>
+
+              <section className="panel p-4 sm:p-5">
+                <h2 className="h-display text-3xl">Tour Wire</h2>
+                <div className="mt-3 flex flex-col gap-2.5">
+                  {career.news.length === 0 ? (
+                    <p className="text-sm text-chalk/60">No news yet. Race or advance the week to hear what the tour is saying.</p>
+                  ) : (
+                    career.news.slice(0, 5).map((n) => (
+                      <div key={n.id} className="border-l-4 pl-2.5" style={{ borderColor: NEWS_COLOR[n.tone] ?? NEWS_COLOR.info }}>
+                        <p className="text-sm leading-snug text-chalk/75">{n.text}</p>
+                        <div className="mt-0.5 text-[10px] font-bold uppercase tracking-wide text-chalk/60">
+                          Year {n.year} · Week {n.week}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </section>
             </div>
 
             <div className="flex flex-col gap-4">
               <section className="panel p-4 sm:p-5">
                 <div className="flex flex-wrap items-end justify-between gap-2">
                   <div>
-                    <h2 className="h-display text-3xl">Attributes</h2>
+                    <h2 className="h-display text-3xl">Runner Stats</h2>
                     {totalGearBonus > 0 && <p className="text-xs text-chalk/60">Includes +{totalGearBonus} from gear.</p>}
                   </div>
                   <button
@@ -184,6 +307,35 @@ export function TrainScreen() {
                       </div>
                     );
                   })}
+                </div>
+              </section>
+
+              <section className="panel p-4 sm:p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="h-display text-3xl">Hall of Fame Case</h2>
+                  <span className="num text-sm font-bold text-chalk/80">
+                    {hof.score}/{HOF_THRESHOLD}
+                  </span>
+                </div>
+                <div className="meter mt-2 h-2.5">
+                  <span className={hof.inducted ? 'bg-gold' : 'bg-cyan'} style={{ width: `${hofPct}%` }} />
+                </div>
+                <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-lg border-2 border-ink-700 bg-ink-900 py-1.5">
+                    <div className="font-display text-2xl leading-none">{career.seasonRaces}</div>
+                    <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/60">Races</div>
+                  </div>
+                  <div className="rounded-lg border-2 border-ink-700 bg-ink-900 py-1.5">
+                    <div className="font-display text-2xl leading-none text-gold">{career.seasonWins}</div>
+                    <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/60">Wins</div>
+                  </div>
+                  <div className="rounded-lg border-2 border-ink-700 bg-ink-900 py-1.5">
+                    <div className="font-display text-2xl leading-none">{career.seasonPodiums}</div>
+                    <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/60">Podiums</div>
+                  </div>
+                </div>
+                <div className="mt-2 text-xs text-chalk/65">
+                  Season {career.year} · {formatXp(career.xp)} career XP · {ordinal(career.bestRankIndex + 1)} rank peak
                 </div>
               </section>
 

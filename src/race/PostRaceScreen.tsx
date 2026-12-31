@@ -7,8 +7,12 @@ import { Icon, type IconName } from '../ui/Icon';
 import { useGameStore } from '../store/useGameStore';
 import { useUiStore } from '../store/useUiStore';
 import { useSettingsStore } from '../store/useSettingsStore';
-import { buildRematchMeet, canEnterMeet } from '../simulation/calendarEngine';
+import { buildRematchMeet, canEnterMeet, defaultMeetFor } from '../simulation/calendarEngine';
 import { buildRaceSetup } from '../simulation/raceSetup';
+import { useRaceStore } from '../store/useRaceStore';
+import { announcer } from '../audio/AnnouncerEngine';
+import { audioEngine } from '../audio/AudioEngine';
+import { simulateMeet, startMeet } from '../ui/startMeet';
 
 interface PostRaceScreenProps {
   setup: RaceSetup;
@@ -154,8 +158,12 @@ function WhatChanged({ summary, setup }: { summary: RaceRewardSummary; setup: Ra
   const ch = summary.changes;
   const achievements = summary.achievements ?? [];
   if (!ch) return null;
-  const energyDelta = ch.energyAfter - ch.energyBefore;
-  const strainDelta = ch.strainAfter - ch.strainBefore;
+  const energyBefore = Math.round(ch.energyBefore);
+  const energyAfter = Math.round(ch.energyAfter);
+  const energyDelta = energyAfter - energyBefore;
+  const strainBefore = Math.round(ch.strainBefore);
+  const strainAfter = Math.round(ch.strainAfter);
+  const strainDelta = strainAfter - strainBefore;
   const tiles: { key: string; label: string; value: string; sub: string; tone: string; icon: IconName }[] = [
     {
       key: 'xp',
@@ -176,16 +184,16 @@ function WhatChanged({ summary, setup }: { summary: RaceRewardSummary; setup: Ra
     {
       key: 'energy',
       label: 'Energy',
-      value: `${ch.energyAfter}`,
-      sub: `${ch.energyBefore} → ${ch.energyAfter} (${energyDelta >= 0 ? '+' : '−'}${Math.abs(energyDelta)})`,
+      value: `${energyAfter}`,
+      sub: `${energyBefore} → ${energyAfter} (${energyDelta >= 0 ? '+' : '−'}${Math.abs(energyDelta)})`,
       tone: energyDelta < 0 ? 'text-gold' : 'text-lime',
       icon: 'heart',
     },
     {
       key: 'strain',
       label: 'Strain',
-      value: `${ch.strainAfter}`,
-      sub: `${ch.strainBefore} → ${ch.strainAfter} (${strainDelta >= 0 ? '+' : '−'}${Math.abs(strainDelta)})`,
+      value: `${strainAfter}`,
+      sub: `${strainBefore} → ${strainAfter} (${strainDelta >= 0 ? '+' : '−'}${Math.abs(strainDelta)})`,
       tone: strainDelta > 0 ? 'text-flame-400' : 'text-lime',
       icon: 'shield',
     },
@@ -251,6 +259,61 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
     const nextSetup = buildRaceSetup(fresh, meet, useSettingsStore.getState());
     useUiStore.getState().startRace(nextSetup);
   };
+  const pendingFinal = !!career?.pendingOlympicFinal;
+  const canAdvanceAndRace = !olympicFinalAvailable && !pendingFinal;
+
+  /**
+   * One tap between races: advance the week, then start the first open meet
+   * of the new week the same way the last race ran (live or simulated).
+   * With no open meet it stops on the hub and says why.
+   */
+  const advanceAndRace = () => {
+    const store = useGameStore.getState();
+    const before = store.career;
+    if (!before || before.retired) return;
+    const wasSimulated = useUiStore.getState().simulated;
+    const res = store.advanceWeek();
+    if (!res) return;
+    const fresh = useGameStore.getState().career;
+    if (!fresh) return;
+    const ui = useUiStore.getState();
+    announcer.stop();
+    useRaceStore.getState().reset();
+
+    if (res.yearEndReview) {
+      ui.clearRace();
+      ui.navigate('hub');
+      ui.setYearEndInfo({
+        year: fresh.year,
+        lines: res.lines,
+        age: fresh.age,
+        canRetire: fresh.age >= 26,
+        promotedTo: null,
+      });
+      ui.openModal('yearEnd');
+      return;
+    }
+
+    if (res.enteredYear > before.year) {
+      ui.showToast(`Year ${res.enteredYear} begins · age ${fresh.age}${res.lines.length ? ' · ' + res.lines.slice(0, 1)[0] : ''}`, 'gold');
+      audioEngine.playUI('fanfare');
+    } else if (res.lines.length > 0) {
+      ui.showToast(res.lines.slice(0, 2).join(' · '), 'info');
+    }
+
+    const pick = defaultMeetFor(fresh);
+    if (pick.meet && pick.ok) {
+      const started = wasSimulated ? simulateMeet(pick.meet) : startMeet(pick.meet);
+      if (started.ok) return;
+    }
+    ui.clearRace();
+    ui.navigate('hub');
+    ui.showToast(
+      pick.reason ? `Week ${fresh.week} is ready. ${pick.reason}` : `Week ${fresh.week} is ready. Pick a meet on the globe.`,
+      'info',
+    );
+  };
+
   const winnerTime = summary.results[0]?.time ?? summary.time;
   const promotedRank = summary.promotedTo ? RANKS[summary.promotedTo] : null;
   const placeColor =
@@ -544,6 +607,16 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
               {olympicFinalAvailable && (
                 <button type="button" className="btn-lime !py-4 !text-base sm:col-span-2" onClick={onOlympicFinal}>
                   Run Olympic Final <Icon name="chevronRight" className="h-4 w-4" />
+                </button>
+              )}
+              {canAdvanceAndRace && (
+                <button
+                  type="button"
+                  className="btn-lime w-full !py-4 !text-lg sm:col-span-2"
+                  onClick={advanceAndRace}
+                  data-testid="advance-week-race-button"
+                >
+                  <Icon name="flag" className="h-5 w-5" /> Advance Week &amp; Race <Icon name="chevronRight" className="h-4 w-4" />
                 </button>
               )}
               <button type="button" className="btn-primary !py-4 !text-base" onClick={onBack}>

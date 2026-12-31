@@ -121,7 +121,8 @@ function RunnerEntity({ runner, engine, look, hideBody = false, celebration, fir
     const a = anim.current;
     a.idleT = state.clock.elapsedTime + laneJitter * 40;
     a.stridePhase = runner.stridePhase;
-    a.speed01 = clamp(runner.v / Math.max(3, runner.v0 * 1.06), 0, 1.12);
+    // After the line the stride eases out so the runner settles before celebrating.
+    a.speed01 = runner.finished ? 0 : clamp(runner.v / Math.max(3, runner.v0 * 1.06), 0, 1.12);
     a.jumpT = jumpT;
     a.jumpDur = jumpDur;
     // Tiredness drives the heavy-legs and sway blending in the run cycle.

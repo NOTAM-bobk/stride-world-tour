@@ -209,7 +209,6 @@ export function AthleteViewer({ profile, gear }: AthleteViewerProps) {
 
       <div className="pointer-events-none absolute left-3.5 top-3 flex items-start gap-2.5">
         <div>
-          <div className="font-pixel text-[11px] font-bold uppercase tracking-wide text-gold">3D Athlete</div>
           <div className="font-display text-3xl leading-none sm:text-4xl">{profile.name}</div>
           <div className="text-xs text-chalk/65">{profile.school}</div>
         </div>

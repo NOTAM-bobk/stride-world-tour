@@ -4,7 +4,6 @@ import { RANKS, RANK_ORDER } from '../data/ranks';
 import { EVENTS } from '../data/events';
 import { WEEKLY_ACTIONS, COACH_MAP } from '../data/coaches';
 import { SPONSOR_MAP } from '../data/sponsors';
-import { LIFE_ACTIVITIES, normalizeLife } from '../data/life';
 import { momentumMilestoneMoney, momentumPercent, nextMomentumMilestone, weeklyMissionsFor } from '../data/missions';
 import { dailyGoalsView, dailyStreakInfo } from '../data/daily';
 import { rivalChapter } from '../data/rivalry';
@@ -24,9 +23,9 @@ import {
   phaseLabelForWeek,
   seasonForWeek,
 } from '../simulation/calendarEngine';
-import { HOF_THRESHOLD, effectiveStats, hofSummary, promotionStatus } from '../simulation/progress';
+import { HOF_THRESHOLD, hofSummary, promotionStatus } from '../simulation/progress';
 import { injuryBlurb, maxEnergyFor, strainStatus } from '../simulation/injuryEngine';
-import { STAT_KEYS, STAT_META } from '../simulation/racePhysics';
+import { STAT_META } from '../simulation/racePhysics';
 import { buildRaceSetup } from '../simulation/raceSetup';
 import { ARCHETYPE_META } from '../simulation/aiBots';
 import { useSettingsStore } from '../store/useSettingsStore';
@@ -34,7 +33,7 @@ import { Flag } from './Flag';
 import { GameHeader } from './GameHeader';
 import { startMeet } from './startMeet';
 import { Icon, type IconName } from './Icon';
-import { formatMoney, formatTime, formatXp, ordinal, placementLabel } from '../utils/format';
+import { formatMoney, formatTime, formatXp, placementLabel } from '../utils/format';
 
 const ACTION_ICONS: Record<ActionId, IconName> = {
   intervals: 'bolt',
@@ -68,13 +67,6 @@ function statGainText(a: WeeklyActionDef): string | null {
     .map((k) => `+${a.statGain?.[k]} ${STAT_META[k].short}`);
   return parts.length ? parts.join(' · ') : null;
 }
-
-const NEWS_COLOR: Record<string, string> = {
-  gold: '#FFC53D',
-  good: '#C6F135',
-  warn: '#E8552F',
-  info: '#45D6C4',
-};
 
 function actionDisabledReason(action: WeeklyActionDef, career: NonNullable<ReturnType<typeof useGameStore.getState>['career']>): string | null {
   if (career.retired) return 'Career complete';
@@ -141,14 +133,12 @@ export function CareerHub() {
   if (!career) return null;
 
   const { profile } = career;
-  const life = normalizeLife(career.life);
   const rank = RANKS[career.rank];
   const season = seasonForWeek(career.week);
   const seasonMeta = SEASON_META[season];
   const phaseLabel = phaseLabelForWeek(career.week);
   const promo = promotionStatus(career);
   const hof = hofSummary(career);
-  const eff = effectiveStats(career.stats, career.gear);
   const strain = strainStatus(career.strain);
   const maxEnergy = maxEnergyFor(career);
   const coach = COACH_MAP[career.coachId] ?? COACH_MAP.volunteer;
@@ -159,7 +149,6 @@ export function CareerHub() {
   const nextOlympics = nextOlympicYear(career.year);
   const sponsor = career.sponsor ? SPONSOR_MAP[career.sponsor.id] : null;
   const rival = career.rivals[0] ?? null;
-  const hofPct = Math.min(100, Math.round((hof.score / HOF_THRESHOLD) * 100));
   const pendingFinal = career.pendingOlympicFinal;
   const momentumWeeks = career.momentum?.weeks ?? 0;
   const momentumBest = career.momentum?.best ?? 0;
@@ -764,160 +753,8 @@ export function CareerHub() {
             </section>
           </div>
 
-          {/* RIGHT COLUMN: runner, team, tour wire */}
+          {/* RIGHT COLUMN: team */}
           <div className="flex min-w-0 flex-col gap-4">
-            <section className="panel p-4 sm:p-5">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="h-display text-3xl">Runner</h2>
-                <button type="button" className="font-pixel text-sm font-bold uppercase tracking-wide text-gold hover:text-chalk" onClick={() => navigate('train')}>
-                  Train →
-                </button>
-              </div>
-              <div className="mt-3 flex flex-col gap-1.5">
-                {STAT_KEYS.map((k) => (
-                  <div key={k} className="flex items-center gap-2.5">
-                    <span className="w-9 shrink-0 font-pixel text-xs font-bold uppercase tracking-wide text-chalk/55">{STAT_META[k].short}</span>
-                    <div className="meter h-2 flex-1">
-                      <span style={{ width: `${Math.min(100, eff[k])}%`, background: STAT_META[k].color }} />
-                    </div>
-                    <span className="w-6 shrink-0 text-right font-display text-xl leading-none">{eff[k]}</span>
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-4 border-t-2 border-ink-800 pt-3">
-                <div
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => navigate('ranks')}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      navigate('ranks');
-                    }
-                  }}
-                  title="Open the full rank timeline"
-                  className="group block w-full cursor-pointer rounded-xl text-left transition-colors hover:bg-ink-900/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <div className="text-[11px] font-bold uppercase tracking-wide text-chalk/65">Current rank</div>
-                      <div className="font-display text-3xl leading-none" style={{ color: rank.color }}>
-                        {rank.name}
-                      </div>
-                    </div>
-                    <span className="font-display text-2xl leading-none text-chalk/35">
-                      {rank.index + 1}/{RANK_ORDER.length}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs leading-snug text-chalk/55">{rank.blurb}</p>
-                  <div className="mt-2.5 flex flex-col gap-1.5">
-                    {promo.checks.map((c) => (
-                      <div
-                        key={c.key}
-                        className={`flex items-center gap-2 rounded-lg border-2 px-2.5 py-1.5 text-xs ${
-                          c.done ? 'border-turf/50 bg-turf/10' : 'border-ink-700 bg-ink-900/60'
-                        }`}
-                      >
-                        <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-md ${c.done ? 'bg-lime text-ink-950' : 'bg-ink-700 text-chalk/60'}`}>
-                          <Icon name={c.done ? 'check' : 'lock'} className="h-3 w-3" />
-                        </span>
-                        <span className="flex-1 text-chalk/75">{c.label}</span>
-                        <span className={`font-display text-lg leading-none ${c.done ? 'text-lime' : 'text-chalk/60'}`}>{c.value}</span>
-                      </div>
-                    ))}
-                    {promo.isMax && (
-                      <div className="rounded-lg border-2 border-gold/50 bg-gold/10 px-2.5 py-2 text-xs font-semibold text-gold">
-                        Top of the ladder. Chase medals and records now.
-                      </div>
-                    )}
-                  </div>
-                  {!promo.isMax && promo.nextRank && (
-                    <div className="mt-2.5 flex items-center justify-between gap-2 text-xs text-chalk/55">
-                      <span>
-                        Next: <span className="font-bold text-chalk/85">{RANKS[promo.nextRank].name}</span>
-                      </span>
-                      <span>{promo.eligible ? 'Criteria met' : `${promo.checks.filter((c) => c.done).length}/${promo.checks.length} checks`}</span>
-                    </div>
-                  )}
-                  <div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg border-2 border-ink-700 bg-ink-900 px-2.5 py-2 text-xs font-bold uppercase tracking-wide text-gold transition-colors group-hover:border-gold/60 group-hover:bg-gold/10">
-                    <span className="flex items-center gap-1.5">
-                      <Icon name="trend" className="h-3.5 w-3.5" /> View rank timeline
-                    </span>
-                    <span aria-hidden="true">→</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-4 border-t-2 border-ink-800 pt-3">
-                <div className="flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wide text-chalk/55">
-                  <span className="flex items-center gap-1.5">
-                    <Icon name="trophy" className="h-4 w-4 text-gold" /> Hall of Fame case
-                  </span>
-                  <span className="num text-chalk/80">
-                    {hof.score}/{HOF_THRESHOLD}
-                  </span>
-                </div>
-                <div className="meter mt-1.5 h-2.5">
-                  <span className={hof.inducted ? 'bg-gold' : 'bg-cyan'} style={{ width: `${hofPct}%` }} />
-                </div>
-                <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-                  <div className="rounded-lg border-2 border-ink-700 bg-ink-900 py-1.5">
-                    <div className="font-display text-2xl leading-none">{career.seasonRaces}</div>
-                    <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/60">Races</div>
-                  </div>
-                  <div className="rounded-lg border-2 border-ink-700 bg-ink-900 py-1.5">
-                    <div className="font-display text-2xl leading-none text-gold">{career.seasonWins}</div>
-                    <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/60">Wins</div>
-                  </div>
-                  <div className="rounded-lg border-2 border-ink-700 bg-ink-900 py-1.5">
-                    <div className="font-display text-2xl leading-none">{career.seasonPodiums}</div>
-                    <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/60">Podiums</div>
-                  </div>
-                </div>
-                <div className="mt-2 text-xs text-chalk/65">
-                  Season {career.year} · {formatXp(career.xp)} career XP · {ordinal(career.bestRankIndex + 1)} rank peak
-                </div>
-              </div>
-            </section>
-
-            <section className="panel p-4 sm:p-5">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="h-display text-3xl">Life</h2>
-                <button type="button" className="font-pixel text-sm font-bold uppercase tracking-wide text-gold hover:text-chalk" onClick={() => navigate('life')}>
-                  Open Life →
-                </button>
-              </div>
-              <div className="mt-3 grid grid-cols-2 gap-3">
-                <div>
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-chalk/65">
-                      <Icon name="heart" className="h-3.5 w-3.5 text-berry" /> Happiness
-                    </span>
-                    <span className="font-display text-2xl leading-none text-berry">{Math.round(life.happiness)}</span>
-                  </div>
-                  <div className="meter mt-1 h-2.5">
-                    <span style={{ width: `${life.happiness}%`, background: '#F25F6B' }} />
-                  </div>
-                </div>
-                <div>
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-chalk/65">
-                      <Icon name="star" className="h-3.5 w-3.5 text-cyan" /> Fame
-                    </span>
-                    <span className="font-display text-2xl leading-none text-cyan">{Math.round(life.fame)}</span>
-                  </div>
-                  <div className="meter mt-1 h-2.5">
-                    <span style={{ width: `${life.fame}%`, background: '#45D6C4' }} />
-                  </div>
-                </div>
-              </div>
-              <p className="mt-2 text-xs text-chalk/60">
-                {life.owned.length} lifestyle item{life.owned.length === 1 ? '' : 's'} owned ·{' '}
-                {LIFE_ACTIVITIES.filter((a) => !life.usedThisWeek.includes(a.id)).length} of {LIFE_ACTIVITIES.length} activities left this week.
-              </p>
-            </section>
-
             <section className="panel p-4 sm:p-5">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="h-display text-3xl">Team</h2>
@@ -1002,19 +839,6 @@ export function CareerHub() {
               </div>
             </section>
 
-            <section className="panel p-4 sm:p-5">
-              <h2 className="h-display text-3xl">Tour Wire</h2>
-              <div className="mt-3 flex flex-col gap-2.5">
-                {career.news.slice(0, 5).map((n) => (
-                  <div key={n.id} className="border-l-4 pl-2.5" style={{ borderColor: NEWS_COLOR[n.tone] ?? NEWS_COLOR.info }}>
-                    <p className="text-sm leading-snug text-chalk/75">{n.text}</p>
-                    <div className="mt-0.5 text-[10px] font-bold uppercase tracking-wide text-chalk/60">
-                      Year {n.year} · Week {n.week}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
           </div>
         </div>
 

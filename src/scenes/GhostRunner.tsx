@@ -109,7 +109,7 @@ export function GhostRunner({ ghost, engine }: { ghost: SimGhost; engine: RaceEn
     if (armR.current) armR.current.rotation.x = -swing * 0.9;
     if (legL.current) legL.current.rotation.x = -swing * 0.8;
     if (legR.current) legR.current.rotation.x = swing * 0.8;
-    if (body.current) body.current.position.y = Math.abs(Math.sin(p)) * 0.05;
+    if (body.current) body.current.position.y = Math.sin(p) ** 2 * 0.055;
   });
 
   return (

@@ -373,23 +373,28 @@ export function RunnerModel({ look, getAnim, hideBody, register }: RunnerModelPr
 
     // --- Distance-running cycle ---
     // High knee drive on the way through, a folded heel kick behind, and a
-    // slightly lower, shorter stride as fatigue builds.
+    // slightly lower, shorter stride as fatigue builds. Every curve is smooth
+    // at zero (squared half-waves, sin^2 bounce) so feet land without a jerk.
+    const posSq = (x: number) => {
+      const s = Math.max(0, Math.sin(x));
+      return s * s;
+    };
     const legAmp = (0.6 + 0.52 * run) * run * (1 - fatigue * 0.16);
-    const liftL = Math.max(0, Math.sin(p + 0.55));
-    const liftR = Math.max(0, Math.sin(p + 0.55 + Math.PI));
-    const heelL = Math.max(0, Math.sin(p + 0.2 + Math.PI));
-    const heelR = Math.max(0, Math.sin(p + 0.2));
+    const liftL = posSq(p + 0.55);
+    const liftR = posSq(p + 0.55 + Math.PI);
+    const heelL = posSq(p + 0.2 + Math.PI);
+    const heelR = posSq(p + 0.2);
     const kneeDrive = 1.55 - fatigue * 0.32;
     let torsoLean = 0.07 + 0.24 * run * (1 - fatigue * 0.35) + fatigue * 0.06 + Math.sin(p * 2) * 0.015 * run;
     let torsoYaw = -Math.sin(p) * (0.15 + 0.05 * run) * run;
     let torsoRoll = Math.sin(p) * 0.035 * run + fatigue * Math.sin(p * 0.5 + a.idleT * 0.6) * 0.09 + Math.sin(a.idleT * 1.7) * 0.012;
-    let bodyY = Math.abs(Math.sin(p)) * 0.062 * run * (1 - fatigue * 0.25) + Math.sin(a.idleT * 2.1) * 0.007;
+    let bodyY = Math.sin(p) ** 2 * 0.07 * run * (1 - fatigue * 0.25) + Math.sin(a.idleT * 2.1) * 0.007;
     let headPitch = -torsoLean * 0.62 + fatigue * 0.1 + Math.sin(p * 2 + 0.6) * 0.02 * run;
     let headYaw = -torsoYaw * 0.55;
-    let thL = moving ? -Math.sin(p) * legAmp - liftL * 0.24 * run : 0;
-    let thR = moving ? Math.sin(p) * legAmp - liftR * 0.24 * run : 0;
-    let knL = moving ? (0.16 + liftL * liftL * kneeDrive * run + heelL * 1.05 * run) : 0.04;
-    let knR = moving ? (0.16 + liftR * liftR * kneeDrive * run + heelR * 1.05 * run) : 0.04;
+    let thL = moving ? -Math.sin(p) * legAmp - liftL * 0.26 * run : 0;
+    let thR = moving ? Math.sin(p) * legAmp - liftR * 0.26 * run : 0;
+    let knL = moving ? 0.16 + liftL * kneeDrive * run + heelL * 1.1 * run : 0.04;
+    let knR = moving ? 0.16 + liftR * kneeDrive * run + heelR * 1.1 * run : 0.04;
     // Bent-elbow arm swing: hands drive cheek-to-hip, a little lower when tired.
     const armSwing = (0.72 - fatigue * 0.24) * run;
     const elbowBend = 0.42 + 1.12 * run * (1 - fatigue * 0.2);
@@ -397,8 +402,8 @@ export function RunnerModel({ look, getAnim, hideBody, register }: RunnerModelPr
     let shRx = -Math.sin(p) * armSwing - 0.06 * run;
     let shLz = -0.12 - 0.07 * run + fatigue * 0.03;
     let shRz = 0.12 + 0.07 * run - fatigue * 0.03;
-    let elL = -elbowBend - Math.max(0, -Math.sin(p)) * 0.25 * run;
-    let elR = -elbowBend - Math.max(0, Math.sin(p)) * 0.25 * run;
+    let elL = -elbowBend - posSq(-p) * 0.32 * run;
+    let elR = -elbowBend - posSq(p) * 0.32 * run;
     let legSpread = 0.045;
     let bodyRotX = 0;
     let bodyRotZ = 0;
@@ -609,39 +614,46 @@ export function RunnerModel({ look, getAnim, hideBody, register }: RunnerModelPr
       }
     }
 
-    // Smoothly apply rotations (direct is fine — targets are already continuous).
-    const k = 1 - Math.exp(-18 * dt);
-    const lerp = (cur: number, tgt: number) => cur + (tgt - cur) * k;
+    // Ease every joint toward its target. The targets are continuous, and the
+    // filter rounds off pose changes (start, finish, celebrations, jumps)
+    // while the limbs keep a fast response so the run cycle stays lively.
+    const kBody = 1 - Math.exp(-30 * dt);
+    const kLimb = 1 - Math.exp(-46 * dt);
+    const lerp = (cur: number, tgt: number, k: number) => cur + (tgt - cur) * k;
     if (body.current) {
-      body.current.position.y = lerp(body.current.position.y, bodyY);
-      body.current.rotation.x = lerp(body.current.rotation.x, bodyRotX);
-      body.current.rotation.z = lerp(body.current.rotation.z, bodyRotZ);
+      body.current.position.y = lerp(body.current.position.y, bodyY, kBody);
+      body.current.rotation.x = lerp(body.current.rotation.x, bodyRotX, kBody);
+      body.current.rotation.z = lerp(body.current.rotation.z, bodyRotZ, kBody);
     }
     if (torso.current) {
-      torso.current.rotation.x = lerp(torso.current.rotation.x, torsoLean);
-      torso.current.rotation.y = torso.current.rotation.y + (torsoYaw - torso.current.rotation.y) * k;
-      torso.current.rotation.z = torso.current.rotation.z + (torsoRoll - torso.current.rotation.z) * k;
+      torso.current.rotation.x = lerp(torso.current.rotation.x, torsoLean, kBody);
+      torso.current.rotation.y = lerp(torso.current.rotation.y, torsoYaw, kBody);
+      torso.current.rotation.z = lerp(torso.current.rotation.z, torsoRoll, kBody);
     }
     if (head.current) {
-      head.current.rotation.x = head.current.rotation.x + (headPitch - head.current.rotation.x) * k;
-      head.current.rotation.y = head.current.rotation.y + (headYaw - head.current.rotation.y) * k;
+      head.current.rotation.x = lerp(head.current.rotation.x, headPitch, kBody);
+      head.current.rotation.y = lerp(head.current.rotation.y, headYaw, kBody);
     }
-    if (legL.current) legL.current.rotation.x = thL;
-    if (legR.current) legR.current.rotation.x = thR;
-    if (kneeL.current) kneeL.current.rotation.x = knL;
-    if (kneeR.current) kneeR.current.rotation.x = knR;
+    if (legL.current) {
+      legL.current.rotation.x = lerp(legL.current.rotation.x, thL, kLimb);
+      legL.current.position.x = lerp(legL.current.position.x, -0.105 - legSpread * 0.4, kBody);
+    }
+    if (legR.current) {
+      legR.current.rotation.x = lerp(legR.current.rotation.x, thR, kLimb);
+      legR.current.position.x = lerp(legR.current.position.x, 0.105 + legSpread * 0.4, kBody);
+    }
+    if (kneeL.current) kneeL.current.rotation.x = lerp(kneeL.current.rotation.x, knL, kLimb);
+    if (kneeR.current) kneeR.current.rotation.x = lerp(kneeR.current.rotation.x, knR, kLimb);
     if (armL.current) {
-      armL.current.rotation.x = shLx;
-      armL.current.rotation.z = shLz;
+      armL.current.rotation.x = lerp(armL.current.rotation.x, shLx, kLimb);
+      armL.current.rotation.z = lerp(armL.current.rotation.z, shLz, kLimb);
     }
     if (armR.current) {
-      armR.current.rotation.x = shRx;
-      armR.current.rotation.z = shRz;
+      armR.current.rotation.x = lerp(armR.current.rotation.x, shRx, kLimb);
+      armR.current.rotation.z = lerp(armR.current.rotation.z, shRz, kLimb);
     }
-    if (elbowL.current) elbowL.current.rotation.x = elL;
-    if (elbowR.current) elbowR.current.rotation.x = elR;
-    if (legL.current) legL.current.position.x = -0.105 - legSpread * 0.4;
-    if (legR.current) legR.current.position.x = 0.105 + legSpread * 0.4;
+    if (elbowL.current) elbowL.current.rotation.x = lerp(elbowL.current.rotation.x, elL, kLimb);
+    if (elbowR.current) elbowR.current.rotation.x = lerp(elbowR.current.rotation.x, elR, kLimb);
   });
 
   const o = look.outfit;
