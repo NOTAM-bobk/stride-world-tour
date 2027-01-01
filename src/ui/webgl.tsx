@@ -132,25 +132,28 @@ export function GLFallback({
   return (
     <div
       role="alert"
-      className={`${mode === 'fixed' ? 'fixed' : 'absolute'} inset-0 ${zClass} grid place-items-center bg-ink-950/92 px-4 text-center backdrop-blur-sm`}
+      className={`${mode === 'fixed' ? 'fixed' : 'absolute'} inset-0 ${zClass} grid place-items-center bg-ink-950/95 px-4 text-center`}
     >
-      <div className={`panel glass w-full ${compact ? 'max-w-sm p-4' : 'max-w-md p-5 sm:p-6'}`}>
-        <div className="mx-auto grid h-12 w-12 place-items-center rounded-full border-2 border-gold/50 bg-gold/10 text-gold">
-          <Icon name="camera" className="h-6 w-6" />
-        </div>
-        <h2 className={`h-display mt-3 ${compact ? 'text-2xl' : 'text-3xl'} text-chalk`}>{title}</h2>
-        <p className="mt-1.5 text-sm leading-snug text-chalk/70">{message}</p>
-        <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-center">
-          {onRestore && (
-            <button type="button" className="btn-lime !py-2.5 !text-sm" onClick={onRestore}>
-              <Icon name="refresh" className="h-4 w-4" /> {restoreLabel}
-            </button>
-          )}
-          {onQuit && (
-            <button type="button" className="btn-ghost !py-2.5 !text-sm" onClick={onQuit}>
-              <Icon name="exit" className="h-4 w-4" /> {quitLabel}
-            </button>
-          )}
+      <div className={`panel w-full overflow-hidden ${compact ? 'max-w-sm' : 'max-w-md'}`}>
+        <div className="pixel-caution h-2 w-full" aria-hidden="true" />
+        <div className={compact ? 'p-4' : 'p-5 sm:p-6'}>
+          <div className="mx-auto grid h-12 w-12 place-items-center border-[3px] border-gold bg-gold/15 text-gold shadow-[0_3px_0_0_#030212]">
+            <Icon name="camera" className="h-6 w-6" />
+          </div>
+          <h2 className={`h-display mt-3 ${compact ? 'text-2xl' : 'text-3xl'} text-chalk`}>{title}</h2>
+          <p className="mt-1.5 text-sm leading-snug text-chalk/70">{message}</p>
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-center">
+            {onRestore && (
+              <button type="button" className="btn-lime !py-2.5 !text-sm" onClick={onRestore}>
+                <Icon name="refresh" className="h-4 w-4" /> {restoreLabel}
+              </button>
+            )}
+            {onQuit && (
+              <button type="button" className="btn-ghost !py-2.5 !text-sm" onClick={onQuit}>
+                <Icon name="exit" className="h-4 w-4" /> {quitLabel}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

@@ -182,6 +182,25 @@
   .glass {
     background: rgba(13, 11, 38, 0.94);
   }
+
+  /* Race cabinet HUD: solid screen panel with a chunky rim, inner bevel and a hard seat shadow. */
+  .hud-panel {
+    @apply relative bg-ink-900 border-[3px] border-ink-500 rounded-none;
+    background-image: repeating-linear-gradient(0deg, rgba(3, 2, 18, 0.16) 0 2px, transparent 2px 4px);
+    box-shadow:
+      0 0 0 2px #030212,
+      inset 3px 3px 0 0 rgba(160, 150, 255, 0.2),
+      inset -3px -3px 0 0 rgba(3, 2, 18, 0.55),
+      4px 4px 0 0 #030212;
+  }
+
+  /* Arcade HUD tag: square, dark rim, top bevel and a hard pixel shadow. */
+  .hud-chip {
+    @apply inline-flex items-center gap-1.5 rounded-none px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide border-2 border-ink-950;
+    box-shadow:
+      inset 0 2px 0 0 rgba(255, 255, 255, 0.18),
+      0 2px 0 0 #030212;
+  }
 }
 
 @layer utilities {
@@ -207,6 +226,16 @@
   /* Faint CRT scanlines for framed "attract mode" screens. */
   .pixel-scan {
     background-image: repeating-linear-gradient(0deg, rgba(3, 2, 18, 0.2) 0 2px, transparent 2px 4px);
+  }
+  /* Crisp 8-bit checkered flag strip. */
+  .pixel-checker {
+    background-color: #07061a;
+    background-image: conic-gradient(#f6f1ff 25%, #07061a 0 50%, #f6f1ff 0 75%, #07061a 0);
+    background-size: 8px 8px;
+  }
+  /* Gold-and-ink caution tape for arcade banners. */
+  .pixel-caution {
+    background-image: repeating-linear-gradient(-45deg, #ffd23f 0 6px, #07061a 6px 12px);
   }
   /* Pixel floor grid behind the title screen. */
   .pixel-grid {

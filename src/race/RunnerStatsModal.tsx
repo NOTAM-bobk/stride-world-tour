@@ -112,33 +112,33 @@ export function RunnerStatsModal({ setup, result, playerPlacement, onClose }: Ru
             </div>
           </div>
           {alreadyRival && (
-            <span className="chip bg-gold text-ink-900">
+            <span className="hud-chip bg-gold text-ink-950">
               <Icon name="target" className="h-3.5 w-3.5" /> RIVAL
             </span>
           )}
           {alreadyTeammate && (
-            <span className="chip bg-cyan/20 text-cyan">
+            <span className="hud-chip bg-cyan text-ink-950">
               <Icon name="users" className="h-3.5 w-3.5" /> TEAMMATE
             </span>
           )}
         </div>
 
         <div className="mt-3 flex flex-wrap gap-1.5">
-          <span className="chip bg-white/10 text-chalk/80">
+          <span className="hud-chip bg-ink-800 text-chalk/85">
             This race: <span className="font-bold num">{ordinal(result.placement)}</span> ·{' '}
             <span className="font-bold num">{formatTime(result.time)}</span>
           </span>
-          <span className="chip bg-cyan/15 text-cyan">
+          <span className="hud-chip bg-cyan/20 text-cyan">
             Career wins <span className="font-bold num">{totalWins}</span>
           </span>
-          <span className="chip bg-gold/20 text-gold">
+          <span className="hud-chip bg-gold/20 text-gold">
             Best {setup.event.shortName} <span className="font-bold num">{formatTime(bestEver)}</span>
           </span>
         </div>
 
         <div className="mt-4 overflow-x-auto rounded-xl border-2 border-ink-700">
           <table className="w-full text-left text-sm">
-            <thead className="bg-ink-900 text-[10px] font-black uppercase tracking-wider text-chalk/60">
+            <thead className="border-b-2 border-ink-700 bg-ink-950 text-[10px] font-black uppercase tracking-wider text-chalk/60">
               <tr>
                 <th scope="col" className="px-2 py-2.5 sm:px-3">Season</th>
                 <th scope="col" className="px-2 py-2.5 text-right sm:px-3">Races</th>

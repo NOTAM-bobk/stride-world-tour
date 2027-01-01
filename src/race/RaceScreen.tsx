@@ -470,7 +470,7 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
           <button
             type="button"
             onClick={togglePause}
-            className="pointer-events-auto grid h-10 w-10 place-items-center border border-white/20 bg-ink-850/95 clip-btn hover:bg-white/10 sm:h-11 sm:w-11 short:h-9 short:w-9"
+            className="btn btn-ghost pointer-events-auto !h-10 !w-10 !p-0 sm:!h-11 sm:!w-11 short:!h-9 short:!w-9"
             aria-label="Pause race"
             title={hasKeyboard ? 'Pause (Esc)' : 'Pause'}
             data-testid="race-pause-button"
@@ -483,40 +483,44 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
       {/* Pause overlay */}
       {paused && !summary && !glLost && (
         <div
-          className="absolute inset-0 z-50 grid place-items-center bg-ink-950/75 px-4 backdrop-blur-sm"
+          className="absolute inset-0 z-50 grid place-items-center bg-ink-950/85 px-4 short:px-3"
           onClick={(e) => {
             if (e.target === e.currentTarget) togglePause();
           }}
         >
+          <div className="pixel-scan pointer-events-none absolute inset-0" aria-hidden="true" />
           <div
             role="dialog"
             aria-modal="true"
             aria-label="Race paused"
-            className="panel glass w-full max-w-sm p-6 text-center animate-pop-in short:max-w-md short:p-4"
+            className="panel relative w-full max-w-sm overflow-hidden p-0 text-center animate-pop-in short:max-w-md"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="label text-cyan mb-1">Race Paused</div>
-            <h2 className="h-display text-4xl short:text-2xl">{setup.event.name}</h2>
-            <p className="mt-1 mb-4 text-sm text-chalk/65 short:mb-2.5 short:text-xs">
-              {setup.venue.name} · {setup.meet.name}
-            </p>
-            <div className="flex flex-col gap-2.5 short:gap-1.5">
-              <button type="button" className="btn-lime w-full short:!py-2 short:!text-xs" onClick={togglePause}>
-                <Icon name="play" className="h-4 w-4" /> Resume Race
-              </button>
-              <button type="button" className="btn-ghost w-full short:!py-2 short:!text-xs" onClick={cycleGhosts}>
-                <Icon name="ghost" className="h-4 w-4" /> Ghosts: {ghostLabel}
-              </button>
-              <button type="button" className="btn-ghost w-full short:!py-2 short:!text-xs" onClick={quitToHub}>
-                <Icon name="exit" className="h-4 w-4" /> Quit to Hub
-              </button>
-            </div>
-            {hasKeyboard && (
-              <p className="mt-3 text-[11px] font-bold uppercase tracking-wider text-chalk/70">
-                Press Esc or P to resume
+            <div className="pixel-checker h-2.5 w-full" aria-hidden="true" />
+            <div className="px-6 pb-6 pt-4 short:px-4 short:pb-4 short:pt-3">
+              <div className="hud-chip mb-1.5 bg-cyan text-ink-950">Race Paused</div>
+              <h2 className="h-display text-4xl short:text-2xl">{setup.event.name}</h2>
+              <p className="mb-4 mt-1 text-sm text-chalk/65 short:mb-2.5 short:text-xs">
+                {setup.venue.name} · {setup.meet.name}
               </p>
-            )}
-            <p className="mt-1 text-[11px] text-chalk/55">Quitting ends this race with no XP, money or results.</p>
+              <div className="flex flex-col gap-2.5 short:gap-1.5">
+                <button type="button" className="btn-lime w-full short:!py-2 short:!text-xs" onClick={togglePause}>
+                  <Icon name="play" className="h-4 w-4" /> Resume Race
+                </button>
+                <button type="button" className="btn-ghost w-full short:!py-2 short:!text-xs" onClick={cycleGhosts}>
+                  <Icon name="ghost" className="h-4 w-4" /> Ghosts: {ghostLabel}
+                </button>
+                <button type="button" className="btn-ghost w-full short:!py-2 short:!text-xs" onClick={quitToHub}>
+                  <Icon name="exit" className="h-4 w-4" /> Quit to Hub
+                </button>
+              </div>
+              {hasKeyboard && (
+                <p className="mt-3 font-pixel text-[10px] font-bold uppercase tracking-wider text-chalk/70">
+                  Press Esc or P to resume
+                </p>
+              )}
+              <p className="mt-1 text-[11px] text-chalk/55">Quitting ends this race with no XP, money or results.</p>
+            </div>
           </div>
         </div>
       )}

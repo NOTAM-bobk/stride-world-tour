@@ -94,7 +94,7 @@ export function WorldRecordFx({ eventName, time, meetName, countryCode, onDone }
       {SPARKS.map((s, i) => (
         <span
           key={i}
-          className={`wr-spark${s.round ? ' rounded-full' : ''}`}
+          className="wr-spark"
           style={
             {
               width: s.size,

@@ -138,7 +138,7 @@ interface TapButtonProps {
   label: string;
 }
 
-/** Round action button for one-shot actions (kick / jump). */
+/** Chunky arcade action button for one-shot actions (kick / jump). */
 function TapButton({ onTap, className = '', children, label }: TapButtonProps) {
   const [flash, setFlash] = useState(false);
   const flashTimer = useRef<number | null>(null);
@@ -163,8 +163,10 @@ function TapButton({ onTap, className = '', children, label }: TapButtonProps) {
     <button
       type="button"
       aria-label={label}
-      className={`pointer-events-auto touch-none select-none grid place-items-center rounded-full border-[3px] border-ink-950 font-display uppercase leading-none tracking-wide shadow-[0_5px_0_0_rgba(3,7,15,0.7)] transition-[transform,filter] duration-75 ${
-        flash ? 'scale-90 brightness-125 ring-4 ring-white/70' : 'active:scale-95'
+      className={`pointer-events-auto relative grid touch-none select-none place-items-center rounded-none border-[3px] border-ink-950 font-display uppercase leading-none tracking-wide shadow-[inset_0_4px_0_0_rgba(255,255,255,0.42),inset_0_-4px_0_0_rgba(0,0,0,0.22),0_5px_0_0_#030212] transition-[translate,filter,box-shadow] duration-75 ${
+        flash
+          ? 'translate-y-[3px] brightness-110 shadow-[inset_0_4px_0_0_rgba(255,255,255,0.6),inset_0_-4px_0_0_rgba(0,0,0,0.22),0_2px_0_0_#030212] ring-4 ring-white/80'
+          : 'active:translate-y-[3px] active:shadow-[inset_0_4px_0_0_rgba(255,255,255,0.42),inset_0_-4px_0_0_rgba(0,0,0,0.22),0_2px_0_0_#030212]'
       } ${className}`}
       onPointerDown={handleDown}
       onContextMenu={(e) => e.preventDefault()}
@@ -342,31 +344,31 @@ function VirtualStick({ onSteer, onEffort, resetToken = 0 }: VirtualStickProps) 
   const steerRight = active && knob.x > STEER_DEAD;
   const knobSkin =
     effort === 'surge'
-      ? 'border-gold shadow-[0_0_0_3px_rgba(255,210,63,0.35)]'
+      ? 'border-gold shadow-[inset_0_3px_0_0_rgba(255,255,255,0.75),inset_0_-3px_0_0_rgba(3,2,18,0.22),0_3px_0_0_#9a6400]'
       : effort === 'tuck'
-        ? 'border-cyan shadow-[0_0_0_3px_rgba(59,232,255,0.35)]'
+        ? 'border-cyan shadow-[inset_0_3px_0_0_rgba(255,255,255,0.75),inset_0_-3px_0_0_rgba(3,2,18,0.22),0_3px_0_0_#0e7a96]'
         : active
-          ? 'border-lime shadow-[0_0_0_3px_rgba(198,241,53,0.3)]'
-          : 'border-ink-950/30 shadow-[0_4px_10px_rgba(0,0,0,0.45)]';
+          ? 'border-lime shadow-[inset_0_3px_0_0_rgba(255,255,255,0.75),inset_0_-3px_0_0_rgba(3,2,18,0.22),0_3px_0_0_#5c8a10]'
+          : 'border-ink-700 shadow-[inset_0_3px_0_0_rgba(255,255,255,0.75),inset_0_-3px_0_0_rgba(3,2,18,0.22),0_4px_0_0_#030212]';
 
   return (
     <div
       ref={padRef}
       role="group"
       aria-label="Movement stick. Drag left or right to steer. Push up to surge. Pull down to tuck."
-      className={`pointer-events-auto relative touch-none select-none rounded-full border-[3px] bg-ink-950/70 h-[clamp(8rem,36vw,8.75rem)] w-[clamp(8rem,36vw,8.75rem)] short:h-[6.5rem] short:w-[6.5rem] [-webkit-touch-callout:none] ${
+      className={`pointer-events-auto relative touch-none select-none rounded-none border-[3px] bg-ink-900 pixel-scan h-[clamp(8rem,36vw,8.75rem)] w-[clamp(8rem,36vw,8.75rem)] short:h-[6.5rem] short:w-[6.5rem] [-webkit-touch-callout:none] ${
         effort === 'surge'
-          ? 'border-gold'
+          ? 'border-gold shadow-[inset_3px_3px_0_0_rgba(255,210,63,0.28),inset_-3px_-3px_0_0_rgba(3,2,18,0.55),0_5px_0_0_#030212]'
           : effort === 'tuck'
-            ? 'border-cyan'
+            ? 'border-cyan shadow-[inset_3px_3px_0_0_rgba(59,232,255,0.28),inset_-3px_-3px_0_0_rgba(3,2,18,0.55),0_5px_0_0_#030212]'
             : active
-              ? 'border-lime'
-              : 'border-chalk/35'
+              ? 'border-lime shadow-[inset_3px_3px_0_0_rgba(198,255,61,0.28),inset_-3px_-3px_0_0_rgba(3,2,18,0.55),0_5px_0_0_#030212]'
+              : 'border-ink-500 shadow-[inset_3px_3px_0_0_rgba(160,150,255,0.22),inset_-3px_-3px_0_0_rgba(3,2,18,0.55),0_5px_0_0_#030212]'
       }`}
       onPointerDown={handleDown}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <span aria-hidden="true" className="pointer-events-none absolute inset-2 rounded-full border-2 border-dashed border-chalk/15" />
+      <span aria-hidden="true" className="pointer-events-none absolute inset-2 border-2 border-dashed border-ink-600/80" />
 
       {/* Steer hints */}
       <Icon
@@ -396,7 +398,7 @@ function VirtualStick({ onSteer, onEffort, resetToken = 0 }: VirtualStickProps) 
       {/* Effort zones: when engaged the word rides on the knob */}
       <span
         aria-hidden="true"
-        className={`pointer-events-none absolute left-1/2 z-10 -translate-x-1/2 font-pixel text-[11px] font-bold uppercase leading-none tracking-wide transition-colors ${
+        className={`pointer-events-none absolute left-1/2 z-10 -translate-x-1/2 font-pixel text-[11px] font-bold uppercase leading-none tracking-wide transition-colors short:text-[9px] ${
           effort === 'surge' ? 'top-[22%] -translate-y-1/2 text-ink-950' : 'top-[7%] text-chalk/55'
         }`}
       >
@@ -404,7 +406,7 @@ function VirtualStick({ onSteer, onEffort, resetToken = 0 }: VirtualStickProps) 
       </span>
       <span
         aria-hidden="true"
-        className={`pointer-events-none absolute left-1/2 z-10 -translate-x-1/2 font-pixel text-[11px] font-bold uppercase leading-none tracking-wide transition-colors ${
+        className={`pointer-events-none absolute left-1/2 z-10 -translate-x-1/2 font-pixel text-[11px] font-bold uppercase leading-none tracking-wide transition-colors short:text-[9px] ${
           effort === 'tuck' ? 'bottom-[22%] -translate-y-1/2 text-ink-950' : 'bottom-[7%] text-chalk/55'
         }`}
       >
@@ -427,9 +429,10 @@ interface MobileControlsProps {
 }
 
 /**
- * Touch gamepad shown on phones and tablets: a drag circle on the left moves
- * the runner (drag left/right to steer, push up = SURGE, pull down = TUCK);
- * round action buttons on the right fire KICK, plus JUMP in the steeplechase.
+ * Touch gamepad shown on phones and tablets: an arcade joystick pad on the
+ * left moves the runner (drag left/right to steer, push up = SURGE, pull down
+ * = TUCK); chunky arcade action buttons on the right fire KICK, plus JUMP in
+ * the steeplechase.
  */
 export function MobileControls({ mode, disabled = false, resetToken = 0, onSteer, onEffort, onKick, onJump }: MobileControlsProps) {
   if (disabled) return null;

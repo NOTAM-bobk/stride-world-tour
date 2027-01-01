@@ -35,7 +35,6 @@ interface ConfettiPiece {
   w: number;
   h: number;
   color: string;
-  round: boolean;
 }
 
 function makeConfetti(count: number): ConfettiPiece[] {
@@ -53,15 +52,14 @@ function makeConfetti(count: number): ConfettiPiece[] {
     w: 5 + rnd() * 5,
     h: 8 + rnd() * 9,
     color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
-    round: rnd() < 0.22,
   }));
 }
 
-const PODIUM_HEIGHTS: Record<number, string> = { 1: 'h-20 sm:h-24 short:h-16', 2: 'h-14 sm:h-16 short:h-11', 3: 'h-10 sm:h-12 short:h-9' };
+const PODIUM_HEIGHTS: Record<number, string> = { 1: 'h-20 sm:h-24 short:h-[4.25rem]', 2: 'h-16 sm:h-20 short:h-[3.75rem]', 3: 'h-14 sm:h-16 short:h-[3.25rem]' };
 const PODIUM_TONES: Record<number, string> = {
-  1: 'from-gold via-gold/80 to-gold/35 border-gold',
-  2: 'from-chalk/60 via-chalk/30 to-chalk/10 border-chalk/50',
-  3: 'from-flame-400/80 via-flame-400/45 to-flame-600/20 border-flame-400/60',
+  1: 'bg-gold',
+  2: 'bg-[#B9B4D0]',
+  3: 'bg-[#D98A4E]',
 };
 
 /** Post-race podium for the top three, with confetti when the player medals. */
@@ -82,13 +80,13 @@ function Podium({ results, placement }: { results: RaceResultRow[]; placement: n
           : 'Top three';
 
   return (
-    <div className="relative panel glass overflow-hidden mb-4 lg:mb-5 px-3 sm:px-5 pt-3 pb-4">
+    <div className="relative panel overflow-hidden mb-4 lg:mb-5 px-3 sm:px-5 pt-3 pb-4">
       {confetti.length > 0 && (
         <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
           {confetti.map((c, i) => (
             <span
               key={i}
-              className={`confetti-piece${c.round ? ' rounded-full' : ''}`}
+              className="confetti-piece"
               style={
                 {
                   left: `${c.left}%`,
@@ -132,18 +130,14 @@ function Podium({ results, placement }: { results: RaceResultRow[]; placement: n
                 </div>
               </div>
               <div
-                className={`relative w-full ${PODIUM_HEIGHTS[r.placement]} bg-gradient-to-b ${PODIUM_TONES[r.placement]} border-t-2 rounded-t-sm flex flex-col items-center justify-start pt-1.5 sm:pt-2 ${
-                  isP ? 'ring-2 ring-lime shadow-[0_0_26px_rgba(198,241,53,0.3)]' : ''
+                className={`relative flex w-full flex-col items-center justify-start border-[3px] border-ink-950 pt-1.5 shadow-[inset_0_4px_0_0_rgba(255,255,255,0.35),inset_0_-4px_0_0_rgba(3,2,18,0.28),0_4px_0_0_#030212] sm:pt-2 short:pt-1 ${PODIUM_HEIGHTS[r.placement]} ${PODIUM_TONES[r.placement]} ${
+                  isP ? 'outline outline-[3px] outline-offset-1 outline-lime' : ''
                 }`}
               >
-                <span className={`font-display text-2xl sm:text-3xl font-black leading-none ${r.placement === 1 ? 'text-ink-900' : 'text-chalk'}`}>
+                <span className="font-display text-2xl font-black leading-none text-ink-950 sm:text-3xl sm:leading-none short:text-xl short:leading-none">
                   {r.placement}
                 </span>
-                <span
-                  className={`mt-1 text-[8px] sm:text-[9px] font-black uppercase tracking-widest ${
-                    r.placement === 1 ? 'text-ink-900/70' : 'text-chalk/70'
-                  }`}
-                >
+                <span className="mt-1 text-[8px] font-black uppercase tracking-widest text-ink-950/70 sm:text-[9px]">
                   {r.placement === 1 ? 'Gold' : r.placement === 2 ? 'Silver' : 'Bronze'}
                 </span>
               </div>
@@ -209,7 +203,7 @@ function WhatChanged({ summary, setup }: { summary: RaceRewardSummary; setup: Ra
     },
   ];
   return (
-    <div className="panel glass mb-4 lg:mb-5 p-4 sm:p-5 short:mb-3 short:p-3 animate-rise-in" data-testid="race-what-changed">
+    <div className="panel mb-4 lg:mb-5 p-4 sm:p-5 short:mb-3 short:p-3 animate-rise-in" data-testid="race-what-changed">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 short:mb-2">
         <h2 className="h-display text-2xl flex items-center gap-2 short:text-xl">
           <Icon name="trend" className="h-5 w-5 text-lime" /> What Changed
@@ -218,20 +212,23 @@ function WhatChanged({ summary, setup }: { summary: RaceRewardSummary; setup: Ra
       </div>
       <div className="stagger grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5 short:grid-cols-5 short:gap-2">
         {tiles.map((t) => (
-          <div key={t.key} className="border border-white/10 bg-white/[0.035] p-3 clip-corner short:p-2">
-            <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-chalk/55">
+          <div
+            key={t.key}
+            className="border-2 border-ink-600 bg-ink-900 px-3 py-2.5 shadow-[inset_2px_2px_0_0_rgba(160,150,255,0.1),0_3px_0_0_#030212] short:px-2 short:py-2"
+          >
+            <div className="flex items-center gap-1.5 font-pixel text-[10px] font-bold uppercase tracking-[0.12em] text-chalk/55">
               <Icon name={t.icon} className={`h-3.5 w-3.5 ${t.tone}`} /> {t.label}
             </div>
-            <div className={`mt-1 font-display text-2xl font-black leading-none num ${t.tone}`}>{t.value}</div>
+            <div className={`mt-1 font-display text-2xl font-black leading-none num sm:text-3xl short:text-2xl ${t.tone}`}>{t.value}</div>
             <div className="mt-1 text-[11px] font-bold leading-snug text-chalk/60">{t.sub}</div>
           </div>
         ))}
       </div>
       {achievements.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-3">
+        <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t-2 border-ink-700 pt-3">
           <span className="label text-gold mr-1">Achievements unlocked</span>
           {achievements.map((a) => (
-            <span key={a.id} className="chip bg-gold/20 text-gold">
+            <span key={a.id} className="hud-chip bg-gold/20 text-gold">
               <Icon name="trophy" className="h-3.5 w-3.5" /> {a.name} · +{a.xp} XP{a.money > 0 ? ` · +${formatMoney(a.money)}` : ''}
             </span>
           ))}
@@ -324,29 +321,29 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
     summary.placement === 1 ? 'text-gold' : summary.placement === 2 ? 'text-chalk' : summary.placement === 3 ? 'text-flame-400' : 'text-cyan';
 
   const badges: { text: string; cls: string; icon?: IconName }[] = [];
-  if (summary.worldRecord) badges.push({ text: 'WORLD RECORD', cls: 'bg-gold text-ink-900', icon: 'trophy' });
-  if (summary.nationalRecord) badges.push({ text: 'NATIONAL RECORD', cls: 'bg-cyan text-ink-900', icon: 'medal' });
+  if (summary.worldRecord) badges.push({ text: 'WORLD RECORD', cls: 'bg-gold text-ink-950', icon: 'trophy' });
+  if (summary.nationalRecord) badges.push({ text: 'NATIONAL RECORD', cls: 'bg-cyan text-ink-950', icon: 'medal' });
   if (summary.pr)
     badges.push({
       text: summary.previousPr !== null ? `PR −${formatTime(Math.max(0, summary.previousPr - summary.time))}` : 'FIRST MARK',
-      cls: 'bg-lime text-ink-900',
+      cls: 'bg-lime text-ink-950',
       icon: 'arrowDown',
     });
-  if (summary.sb) badges.push({ text: 'SEASON BEST', cls: 'bg-turf-light text-ink-900' });
-  if (summary.photoFinish) badges.push({ text: 'PHOTO FINISH', cls: 'bg-white text-ink-900', icon: 'camera' });
-  if (summary.stage === 'HEAT') badges.push({ text: 'OLYMPIC HEAT', cls: 'bg-white/15 text-chalk' });
-  if (summary.stage === 'FINAL') badges.push({ text: 'OLYMPIC FINAL', cls: 'bg-gold text-ink-900', icon: 'medal' });
-  if (setup.meet.championship && !setup.meet.olympic) badges.push({ text: 'CHAMPIONSHIP', cls: 'bg-flame text-white', icon: 'flag' });
+  if (summary.sb) badges.push({ text: 'SEASON BEST', cls: 'bg-turf-light text-ink-950' });
+  if (summary.photoFinish) badges.push({ text: 'PHOTO FINISH', cls: 'bg-chalk text-ink-950', icon: 'camera' });
+  if (summary.stage === 'HEAT') badges.push({ text: 'OLYMPIC HEAT', cls: 'bg-ink-800 text-chalk' });
+  if (summary.stage === 'FINAL') badges.push({ text: 'OLYMPIC FINAL', cls: 'bg-gold text-ink-950', icon: 'medal' });
+  if (setup.meet.championship && !setup.meet.olympic) badges.push({ text: 'CHAMPIONSHIP', cls: 'bg-flame text-ink-950', icon: 'flag' });
   if (setup.rival && summary.rivalBeaten !== null) {
     badges.push(
       summary.rivalBeaten
-        ? { text: 'RIVAL BEATEN', cls: 'bg-gold/25 text-gold border border-gold/40', icon: 'target' }
-        : { text: 'RIVAL GOT YOU', cls: 'bg-berry/25 text-berry border border-berry/40', icon: 'target' },
+        ? { text: 'RIVAL BEATEN', cls: 'bg-gold/20 text-gold border-gold', icon: 'target' }
+        : { text: 'RIVAL GOT YOU', cls: 'bg-berry/20 text-berry border-berry', icon: 'target' },
     );
   }
 
   return (
-    <div className="fixed inset-0 z-40 overflow-y-auto bg-ink-950/[0.97] animate-fade-in">
+    <div className="pixel-grid fixed inset-0 z-40 overflow-y-auto bg-ink-950/[0.97] animate-fade-in">
       {summary.worldRecord && (
         <WorldRecordFx
           key={`${setup.meet.id}-${setup.event.id}-${summary.time}`}
@@ -358,36 +355,48 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
       )}
       <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-8 short:px-4 short:py-4">
         {/* Header */}
-        <div className="flex flex-wrap items-end justify-between gap-4 mb-5 short:mb-3 short:gap-3">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-4 short:mb-3 short:gap-3">
           <div className="min-w-0">
-            <div className="label text-cyan mb-1">
-              {setup.meet.name} · {setup.venue.city}
+            <div className="mb-1.5 flex flex-wrap items-center gap-2">
+              <span className="hud-chip bg-flame text-ink-950">
+                <Icon name="flag" className="h-3 w-3" /> Results
+              </span>
+              <span className="label text-cyan">
+                {setup.meet.name} · {setup.venue.city}
+              </span>
             </div>
-            <h1 className="h-display text-5xl sm:text-7xl">
+            <h1 className="h-display text-5xl text-shadow-hero sm:text-7xl">
               {summary.placement === 1 ? 'Victory' : summary.placement <= 3 ? 'Podium' : 'Race Complete'}
               <span className="text-flame">.</span>
             </h1>
             <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
               {badges.map((b) => (
-                <span key={b.text} className={`chip ${b.cls}${b.text === 'WORLD RECORD' ? ' wr-badge' : ''}`}>
+                <span key={b.text} className={`hud-chip ${b.cls}${b.text === 'WORLD RECORD' ? ' wr-badge' : ''}`}>
                   {b.icon && <Icon name={b.icon} className="h-3.5 w-3.5" />}
                   {b.text}
                 </span>
               ))}
             </div>
           </div>
-          <div className="panel glass px-5 py-3.5 flex items-center gap-4 sm:gap-6 short:gap-4 short:px-4 short:py-2.5">
-            <div className="text-center">
-              <div className="label">Placing</div>
-              <div className={`font-display text-5xl short:text-4xl font-black leading-none ${placeColor}`}>{ordinal(summary.placement)}</div>
-              <div className="text-[11px] text-chalk/65 font-bold">of {summary.fieldSize}</div>
-            </div>
-            <div className="h-14 short:h-10 w-px bg-white/15" />
-            <div className="text-center">
-              <div className="label">Time</div>
-              <div className="font-display text-5xl short:text-4xl font-black leading-none num">{formatTime(summary.time)}</div>
-              <div className="text-[11px] text-chalk/65 font-bold">
-                {setup.event.name} · {setup.event.distance}m
+          <div className="hud-panel flex items-stretch overflow-hidden">
+            <div className="pixel-checker w-2.5 shrink-0" aria-hidden="true" />
+            <div className="flex items-center gap-4 py-3.5 pl-4 pr-5 sm:gap-6 sm:pl-5 sm:pr-6 short:gap-4 short:py-2.5 short:pl-3 short:pr-4">
+              <div className="text-center">
+                <div className="label">Placing</div>
+                <div className={`font-display text-5xl font-black leading-none text-shadow-hero short:text-4xl ${placeColor}`}>
+                  {ordinal(summary.placement)}
+                </div>
+                <div className="text-[11px] font-bold text-chalk/65">of {summary.fieldSize}</div>
+              </div>
+              <div className="w-[3px] self-stretch bg-ink-700" />
+              <div className="text-center">
+                <div className="label">Time</div>
+                <div className="font-display text-5xl font-black leading-none text-shadow-hero num short:text-4xl">
+                  {formatTime(summary.time)}
+                </div>
+                <div className="text-[11px] font-bold text-chalk/65">
+                  {setup.event.name} · {setup.event.distance}m
+                </div>
               </div>
             </div>
           </div>
@@ -399,29 +408,29 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
 
         <div className="grid gap-4 lg:grid-cols-[1.12fr_1fr] lg:gap-5">
           {/* Left column: results */}
-          <div className="flex flex-col gap-4">
-            <div className="panel glass p-4 sm:p-5">
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="h-display text-2xl">Results</h2>
-                <span className="label">
-                  {setup.event.surfaceLabel}
-                </span>
+          <div className="min-w-0 flex flex-col gap-4">
+            <div className="panel p-4 sm:p-5">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h2 className="h-display flex items-center gap-2 text-2xl">
+                  <Icon name="flag" className="h-5 w-5 text-flame-400" /> Results
+                </h2>
+                <span className="hud-chip bg-ink-800 text-chalk/75">{setup.event.surfaceLabel}</span>
               </div>
               <div className="stagger flex flex-col gap-1">
                 {summary.results.map((r) => {
                   const rowTone = r.isPlayer
-                    ? 'bg-flame/20 border-l-4 border-flame'
+                    ? 'border-2 border-flame/60 bg-flame/15'
                     : r.isRival
-                      ? 'bg-gold/10 border-l-4 border-gold'
-                      : 'bg-white/[0.035]';
+                      ? 'border-2 border-gold/50 bg-gold/10'
+                      : 'border-2 border-ink-700 bg-ink-900';
                   const rowBody = (
                     <>
                       <span className="w-6 text-right font-display text-xl font-black text-chalk/70 num">{r.placement}</span>
                       <Flag code={r.countryCode} className="h-4 w-6" />
                       <span className="flex-1 min-w-0 flex items-center gap-1.5">
                         <span className="font-bold truncate">{r.name}</span>
-                        {r.isPlayer && <span className="chip bg-flame text-white !px-1.5 !py-0.5 !text-[9px]">YOU</span>}
-                        {r.isRival && <span className="chip bg-gold text-ink-900 !px-1.5 !py-0.5 !text-[9px]">RIVAL</span>}
+                        {r.isPlayer && <span className="hud-chip bg-flame text-ink-950 !px-1.5 !py-0.5 !text-[9px]">YOU</span>}
+                        {r.isRival && <span className="hud-chip bg-gold text-ink-950 !px-1.5 !py-0.5 !text-[9px]">RIVAL</span>}
                       </span>
                       <span className="font-display text-lg sm:text-xl font-extrabold num">{formatTime(r.time)}</span>
                       <span className="w-14 sm:w-16 text-right text-xs text-chalk/65 font-bold num">
@@ -431,7 +440,7 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
                   );
                   if (r.isPlayer) {
                     return (
-                      <div key={r.id} className={`flex items-center gap-2.5 sm:gap-3 px-2.5 py-2 rounded-sm ${rowTone}`}>
+                      <div key={r.id} className={`flex items-center gap-2.5 px-2.5 py-2 sm:gap-3 ${rowTone}`}>
                         {rowBody}
                       </div>
                     );
@@ -441,7 +450,7 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
                       key={r.id}
                       type="button"
                       onClick={() => setStatsRunner(r)}
-                      className={`flex w-full items-center gap-2.5 sm:gap-3 px-2.5 py-2 rounded-sm text-left transition-colors hover:bg-white/[0.09] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${rowTone}`}
+                      className={`flex w-full items-center gap-2.5 px-2.5 py-2 text-left transition-colors hover:bg-white/[0.07] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:gap-3 ${rowTone}`}
                       aria-label={`View ${r.name} season stats`}
                       data-testid={`result-runner-${r.id}`}
                     >
@@ -450,7 +459,7 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
                     </button>
                   );
                 })}
-                <div className="mt-1 px-1 text-[11px] font-bold uppercase tracking-wide text-chalk/45">
+                <div className="mt-1 px-1 font-pixel text-[10px] font-bold uppercase tracking-wide text-chalk/45">
                   Tap a runner to see their season stats.
                 </div>
               </div>
@@ -460,7 +469,7 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
                   <div className="label mb-1.5">Splits</div>
                   <div className="flex flex-wrap gap-1.5">
                     {summary.splits.map((s, i) => (
-                      <span key={i} className="chip bg-white/10 text-chalk/80 num">
+                      <span key={i} className="hud-chip bg-ink-900 text-chalk/80 num">
                         L{i + 1} · {formatTime(s)}
                       </span>
                     ))}
@@ -470,51 +479,54 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
             </div>
 
             {summary.fightLine && (
-              <div className="panel glass p-4 sm:p-5 border-l-4 border-l-cyan">
-                <div className="label text-cyan mb-1.5">The Story</div>
-                <p className="text-base sm:text-lg font-semibold italic leading-snug text-chalk/90">“{summary.fightLine}”</p>
+              <div className="panel overflow-hidden border-l-4 border-l-cyan p-4 sm:p-5">
+                <div className="hud-chip mb-2 bg-cyan text-ink-950">The Story</div>
+                <p className="text-base font-semibold italic leading-snug text-chalk/90 sm:text-lg">“{summary.fightLine}”</p>
               </div>
             )}
 
             {rivalPayoff && (
-              <div className="panel bg-gradient-to-r from-gold/25 via-gold/10 to-transparent border-gold/50 p-4 sm:p-5 animate-pop-in" data-testid="rival-payoff">
-                <div className="label text-gold flex items-center gap-1.5">
-                  <Icon name="trophy" className="h-4 w-4" /> Rivalry Payoff
-                </div>
-                <div className="h-display text-2xl sm:text-3xl text-gold mt-0.5">{rivalPayoff.title}</div>
-                <p className="text-sm text-chalk/85 mt-1 italic leading-snug">“{rivalPayoff.text}”</p>
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  <span className="chip bg-lime/20 text-lime">+{formatMoney(rivalPayoff.money)}</span>
-                  <span className="chip bg-cyan/20 text-cyan">+{rivalPayoff.xp} XP</span>
+              <div className="panel overflow-hidden border-gold bg-gold/10 animate-pop-in" data-testid="rival-payoff">
+                <div className="pixel-caution h-2.5" aria-hidden="true" />
+                <div className="p-4 sm:p-5">
+                  <div className="hud-chip bg-gold text-ink-950">
+                    <Icon name="trophy" className="h-3.5 w-3.5" /> Rivalry Payoff
+                  </div>
+                  <div className="h-display mt-2 text-2xl text-gold sm:text-3xl">{rivalPayoff.title}</div>
+                  <p className="mt-1 text-sm italic leading-snug text-chalk/85">“{rivalPayoff.text}”</p>
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    <span className="hud-chip bg-lime text-ink-950">+{formatMoney(rivalPayoff.money)}</span>
+                    <span className="hud-chip bg-cyan text-ink-950">+{rivalPayoff.xp} XP</span>
+                  </div>
                 </div>
               </div>
             )}
 
             {rivalStory && (
               <div
-                className={`panel glass p-4 sm:p-5 border-l-4 ${rivalStory.payoffPaid ? 'border-l-gold' : 'border-l-berry'}`}
+                className={`panel overflow-hidden border-l-4 p-4 sm:p-5 ${rivalStory.payoffPaid ? 'border-l-gold' : 'border-l-berry'}`}
                 data-testid="rival-story"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                  <div className="label text-berry">Rival Story · {rivalStory.chapter}</div>
-                  <span className="chip bg-white/10 text-chalk/80 num">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <div className="hud-chip bg-berry text-ink-950">Rival Story · {rivalStory.chapter}</div>
+                  <span className="hud-chip bg-ink-800 text-chalk/85 num">
                     Series {rivalStory.wins}–{rivalStory.losses}
                   </span>
                 </div>
-                <p className="text-base sm:text-lg font-semibold italic leading-snug text-chalk/90">“{rivalStory.talk}”</p>
+                <p className="text-base font-semibold italic leading-snug text-chalk/90 sm:text-lg">“{rivalStory.talk}”</p>
                 <p className="mt-1 text-xs text-chalk/60">
                   — {rivalStory.rivalName}, after the {rivalStory.rematch ? 'rematch' : 'race'}
                 </p>
                 <div className="mt-3">
-                  <div className="mb-1 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-chalk/60">
+                  <div className="mb-1 flex items-center justify-between font-pixel text-[10px] font-bold uppercase tracking-wider text-chalk/60">
                     <span>Heat</span>
                     <span className="num">
                       {rivalStory.heat}/100{' '}
                       {rivalStory.heat > rivalStory.heatBefore ? `(+${rivalStory.heat - rivalStory.heatBefore})` : ''}
                     </span>
                   </div>
-                  <div className="h-2.5 w-full overflow-hidden rounded-none border border-ink-600 bg-ink-950">
-                    <div className="h-full rounded-none bg-gradient-to-r from-flame-400 to-gold" style={{ width: `${rivalStory.heat}%` }} />
+                  <div className="meter h-3">
+                    <span className="bg-gold" style={{ width: `${rivalStory.heat}%` }} />
                   </div>
                   <p className="mt-1.5 text-xs text-chalk/65">{rivalStory.chapterBlurb}</p>
                 </div>
@@ -523,39 +535,45 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
           </div>
 
           {/* Right column: rewards */}
-          <div className="flex flex-col gap-4">
+          <div className="min-w-0 flex flex-col gap-4">
             {promotedRank && (
-              <div className="panel bg-gradient-to-r from-gold/25 via-gold/10 to-transparent border-gold/50 p-4 sm:p-5 animate-pop-in">
-                <div className="label text-gold flex items-center gap-1.5">
-                  <Icon name="arrowUp" className="h-4 w-4" /> Promotion
+              <div className="panel overflow-hidden border-gold bg-gold/10 animate-pop-in">
+                <div className="pixel-caution h-2.5" aria-hidden="true" />
+                <div className="p-4 sm:p-5">
+                  <div className="hud-chip bg-gold text-ink-950">
+                    <Icon name="arrowUp" className="h-3.5 w-3.5" /> Promotion
+                  </div>
+                  <div className="h-display mt-2 text-3xl text-gold sm:text-4xl">Welcome to {promotedRank.name}</div>
+                  <p className="mt-1 text-sm text-chalk/80">{promotedRank.blurb}</p>
                 </div>
-                <div className="h-display text-3xl sm:text-4xl text-gold mt-0.5">Welcome to {promotedRank.name}</div>
-                <p className="text-sm text-chalk/80 mt-1">{promotedRank.blurb}</p>
               </div>
             )}
 
             {summary.olympicFinalQualified && (
-              <div className="panel bg-gradient-to-r from-gold/20 via-gold/5 to-transparent border-gold/40 p-4 sm:p-5 animate-pop-in">
-                <div className="label text-gold flex items-center gap-1.5">
-                  <Icon name="medal" className="h-4 w-4" /> Olympic Games
+              <div className="panel overflow-hidden border-gold bg-gold/10 animate-pop-in">
+                <div className="pixel-caution h-2.5" aria-hidden="true" />
+                <div className="p-4 sm:p-5">
+                  <div className="hud-chip bg-gold text-ink-950">
+                    <Icon name="medal" className="h-3.5 w-3.5" /> Olympic Games
+                  </div>
+                  <div className="h-display mt-2 text-2xl sm:text-3xl">You made the final!</div>
+                  <p className="mt-1 text-sm text-chalk/75">You booked a lane in the medal final.</p>
                 </div>
-                <div className="h-display text-2xl sm:text-3xl mt-0.5">You made the final!</div>
-                <p className="text-sm text-chalk/75 mt-1">You booked a lane in the medal final.</p>
               </div>
             )}
 
-            <div className="panel glass p-4 sm:p-5">
-              <div className="flex items-center justify-between mb-2">
-                <h2 className="h-display text-2xl flex items-center gap-2">
+            <div className="panel p-4 sm:p-5">
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <h2 className="h-display flex items-center gap-2 text-2xl">
                   <Icon name="sparkle" className="h-5 w-5 text-cyan" /> Experience
                 </h2>
-                <span className="font-display text-4xl font-black text-cyan num">+{summary.xp}</span>
+                <span className="text-shadow-hero font-display text-4xl font-black text-cyan num">+{summary.xp}</span>
               </div>
               <ul className="flex flex-col gap-1.5">
                 {summary.xpBreakdown
                   .filter((row) => row.value !== 0)
                   .map((row, i) => (
-                    <li key={i} className="flex items-start justify-between gap-3 text-sm">
+                    <li key={i} className="flex items-start justify-between gap-3 border-b border-dotted border-ink-700 pb-1.5 text-sm last:border-b-0 last:pb-0">
                       <span className="text-chalk/65">{row.label}</span>
                       <span className="font-bold num text-cyan shrink-0">+{row.value}</span>
                     </li>
@@ -563,19 +581,19 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
               </ul>
               {summary.ratingEarned > 0 && (
                 <div className="mt-3 flex items-center gap-2">
-                  <span className="chip bg-cyan/15 text-cyan">
+                  <span className="hud-chip bg-cyan text-ink-950">
                     <Icon name="trend" className="h-3.5 w-3.5" /> +{summary.ratingEarned} rating
                   </span>
                 </div>
               )}
             </div>
 
-            <div className="panel glass p-4 sm:p-5">
-              <div className="flex items-center justify-between mb-2">
-                <h2 className="h-display text-2xl flex items-center gap-2">
+            <div className="panel p-4 sm:p-5">
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <h2 className="h-display flex items-center gap-2 text-2xl">
                   <Icon name="briefcase" className="h-5 w-5 text-lime" /> Prize Money
                 </h2>
-                <span className={`font-display text-4xl font-black num ${summary.money >= 0 ? 'text-lime' : 'text-berry'}`}>
+                <span className={`text-shadow-hero font-display text-4xl font-black num ${summary.money >= 0 ? 'text-lime' : 'text-berry'}`}>
                   {summary.money >= 0 ? '+' : '−'}
                   {formatMoney(Math.abs(summary.money))}
                 </span>
@@ -584,7 +602,7 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
                 {summary.moneyBreakdown
                   .filter((row) => row.value !== 0)
                   .map((row, i) => (
-                    <li key={i} className="flex items-start justify-between gap-3 text-sm">
+                    <li key={i} className="flex items-start justify-between gap-3 border-b border-dotted border-ink-700 pb-1.5 text-sm last:border-b-0 last:pb-0">
                       <span className="text-chalk/65">{row.label}</span>
                       <span className={`font-bold num shrink-0 ${row.value < 0 ? 'text-berry' : 'text-lime'}`}>
                         {row.value < 0 ? '−' : '+'}
@@ -599,8 +617,8 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
             </div>
 
             {(summary.sponsorProgress !== null || summary.sponsorCompleted || summary.gearReward) && (
-              <div className="panel glass border-l-4 border-l-cyan p-4">
-                <div className="label text-cyan mb-1">Sponsor</div>
+              <div className="panel overflow-hidden border-l-4 border-l-cyan p-4">
+                <div className="hud-chip mb-1.5 bg-cyan text-ink-950">Sponsor</div>
                 {summary.sponsorCompleted ? (
                   <p className="text-sm font-semibold text-chalk">
                     <span className="text-cyan">{summary.sponsorCompleted}</span> objective complete — bonus paid!
@@ -611,7 +629,7 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
                   </p>
                 ) : null}
                 {summary.gearReward && (
-                  <div className="mt-1.5 chip bg-cyan/25 text-cyan">
+                  <div className="mt-1.5 hud-chip bg-cyan/20 text-cyan">
                     <Icon name="shoe" className="h-3.5 w-3.5" /> Gear unlocked: {summary.gearReward}
                   </div>
                 )}
@@ -619,8 +637,8 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
             )}
 
             {rematchInfo && (
-              <div className="panel glass border-l-4 border-l-berry p-4" data-testid="rematch-panel">
-                <div className="label text-berry mb-1">Rematch</div>
+              <div className="panel overflow-hidden border-l-4 border-l-berry p-4" data-testid="rematch-panel">
+                <div className="hud-chip mb-1.5 bg-berry text-ink-950">Rematch</div>
                 {rematchInfo.ok ? (
                   <>
                     <p className="text-sm text-chalk/80 leading-snug">
