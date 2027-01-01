@@ -23,6 +23,7 @@ import { YearEndModal, RetireModal } from './ui/YearEndModal';
 import { OlympicIntroModal } from './ui/OlympicIntroModal';
 import { RaceScreen } from './race/RaceScreen';
 import { Icon } from './ui/Icon';
+import { RotateOverlay } from './ui/RotateOverlay';
 
 function ToastHost() {
   const toast = useUiStore((s) => s.toast);
@@ -146,6 +147,7 @@ export default function App() {
       {modal === 'olympicIntro' && career && <OlympicIntroModal onClose={closeModal} />}
 
       <ToastHost />
+      <RotateOverlay />
     </div>
   );
 }

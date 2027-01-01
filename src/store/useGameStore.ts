@@ -39,6 +39,7 @@ import { claimDailyGoal } from '../data/daily';
 import { ACTION_MAP } from '../data/coaches';
 import { LIFE_ACTIVITY_MAP } from '../data/life';
 import { TEAM_TASK_MAP } from '../data/team';
+import { makeRivalFromRunner, teamUpWithRunner, type RunnerLinkInput } from '../simulation/relationships';
 import { normalizeCareer, parseSaveFile, type ParsedSave } from '../utils/storage';
 import { buildSessionReport } from '../utils/report';
 
@@ -73,6 +74,8 @@ interface GameStore {
   hireCoach: (coachId: string) => { error: string | null; message: string | null };
   acceptSponsor: (sponsorId: string) => { error: string | null; message: string | null };
   dropSponsor: () => { error: string | null; message: string | null };
+  makeRival: (input: RunnerLinkInput) => { error: string | null; message: string | null };
+  teamUp: (input: RunnerLinkInput) => { error: string | null; message: string | null };
   retire: () => RetireOutcome;
   finishTutorial: () => void;
   replaceCareer: (career: CareerState, digest?: WeeklyDigest) => void;
@@ -242,6 +245,24 @@ export const useGameStore = create<GameStore>()(
         const career = get().career;
         if (!career) return { error: 'No active career', message: null };
         const res = applyDropSponsor(career);
+        if (res.error) return { error: res.error, message: null };
+        set({ career: res.career });
+        return { error: null, message: res.message };
+      },
+
+      makeRival: (input) => {
+        const career = get().career;
+        if (!career) return { error: 'No active career', message: null };
+        const res = makeRivalFromRunner(career, input);
+        if (res.error) return { error: res.error, message: null };
+        set({ career: res.career });
+        return { error: null, message: res.message };
+      },
+
+      teamUp: (input) => {
+        const career = get().career;
+        if (!career) return { error: 'No active career', message: null };
+        const res = teamUpWithRunner(career, input);
         if (res.error) return { error: res.error, message: null };
         set({ career: res.career });
         return { error: null, message: res.message };

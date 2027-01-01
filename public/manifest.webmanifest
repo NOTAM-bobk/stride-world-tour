@@ -4,6 +4,7 @@
   "description": "A pixel arcade career running game.",
   "start_url": "/",
   "display": "standalone",
+  "orientation": "landscape",
   "background_color": "#15100C",
   "theme_color": "#15100C",
   "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]

@@ -1,5 +1,5 @@
 import type { CareerState, RaceRecord } from '../types';
-import { BOT_KIT_COLORS, FIRST_NAMES, LAST_NAMES } from './names';
+import { BOT_KIT_COLORS, firstNamesFor, LAST_NAMES } from './names';
 import { COUNTRIES } from './countries';
 import { RANKS } from './ranks';
 import { hashInt, mulberry32 } from '../utils/hash';
@@ -75,10 +75,11 @@ function buildRoster(career: CareerState, year: number): Opponent[] {
     });
   }
   const rng = mulberry32(hashInt('standings-roster', year, career.createdAt % 100000, career.profile.name));
+  const firstNames = firstNamesFor(career.profile.division);
   let guard = 0;
   while (out.length < 9 && guard < 200) {
     guard++;
-    const first = FIRST_NAMES[Math.floor(rng() * FIRST_NAMES.length)];
+    const first = firstNames[Math.floor(rng() * firstNames.length)];
     const last = LAST_NAMES[Math.floor(rng() * LAST_NAMES.length)];
     const name = `${first} ${last}`;
     if (used.has(name)) continue;

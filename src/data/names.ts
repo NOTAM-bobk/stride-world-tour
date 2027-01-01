@@ -1,12 +1,28 @@
+import type { Division } from '../types';
+
 /** Bot and rival name pools. Kept international to match the world tour. */
-export const FIRST_NAMES = [
+export const MALE_FIRST_NAMES = [
   'Andre', 'Kofi', 'Luca', 'Mateo', 'Soren', 'Tariq', 'Daisuke', 'Emeka', 'Felix', 'Hugo',
   'Ibrahim', 'Jonas', 'Kenji', 'Liam', 'Milo', 'Nico', 'Omar', 'Pavel', 'Quinn', 'Rafael',
-  'Sami', 'Theo', 'Umar', 'Viktor', 'Wes', 'Yuki', 'Zane', 'Amara', 'Bianca', 'Cleo',
-  'Dara', 'Esme', 'Freya', 'Gia', 'Hana', 'Ines', 'Jade', 'Keira', 'Lena', 'Maya',
-  'Nadia', 'Ola', 'Priya', 'Rosa', 'Sana', 'Tessa', 'Uma', 'Vera', 'Willa', 'Zuri',
-  'Aiden', 'Bram', 'Cyrus', 'Dante', 'Eli', 'Finn', 'Gael', 'Hiro', 'Ivan', 'Jules',
+  'Sami', 'Theo', 'Umar', 'Viktor', 'Wes', 'Yuki', 'Zane', 'Aiden', 'Bram', 'Cyrus',
+  'Dante', 'Eli', 'Finn', 'Gael', 'Hiro', 'Ivan', 'Jules', 'Adam', 'Bruno', 'Caleb',
+  'Diego', 'Ethan', 'Idris', 'Kai', 'Leo', 'Marcus', 'Noah', 'Owen', 'Ravi', 'Samuel',
+  'Tomas',
 ];
+
+export const FEMALE_FIRST_NAMES = [
+  'Amara', 'Bianca', 'Cleo', 'Dara', 'Esme', 'Freya', 'Gia', 'Hana', 'Ines', 'Jade',
+  'Keira', 'Lena', 'Maya', 'Nadia', 'Ola', 'Priya', 'Rosa', 'Sana', 'Tessa', 'Uma',
+  'Vera', 'Willa', 'Zuri', 'Aisha', 'Chiara', 'Elena', 'Fatima', 'Ingrid', 'Leila', 'Nia',
+  'Sofia', 'Yara', 'Zoe', 'Imani', 'Selina', 'Ayla',
+];
+
+export const FIRST_NAMES = [...MALE_FIRST_NAMES, ...FEMALE_FIRST_NAMES];
+
+/** First-name pool for the tour division: men's names for MALE, women's for FEMALE. */
+export function firstNamesFor(division: Division | null | undefined): string[] {
+  return division === 'FEMALE' ? FEMALE_FIRST_NAMES : MALE_FIRST_NAMES;
+}
 
 export const LAST_NAMES = [
   'Okafor', 'Mensah', 'Bianchi', 'Silva', 'Lindqvist', 'Haddad', 'Tanaka', 'Nwosu', 'Weber', 'Moreau',

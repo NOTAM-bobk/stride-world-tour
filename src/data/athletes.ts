@@ -1,15 +1,21 @@
-import type { BotArchetype, EventId, RankId } from '../types';
+import type { BotArchetype, Division, EventId, RankId } from '../types';
+
+export type AthleteGender = 'M' | 'F';
+export type AthleteSpecialty = 'sprint' | 'mid' | 'distance' | 'steeple' | 'xc';
+export type AthleteArchetype = 'grinder' | 'sitkick' | 'frontrunner' | 'rabbit';
 
 export interface AthleteDef {
   id: string;
   name: string;
+  gender: AthleteGender;
   country: string;
-  flag: string;
   team: string;
-  specialty: 'sprint' | 'mid' | 'distance' | 'steeple' | 'xc';
+  specialty: AthleteSpecialty;
   pr: string;
-  archetype: 'grinder' | 'sitkick' | 'frontrunner' | 'rabbit';
+  archetype: AthleteArchetype;
   strength: number;
+  /** Real career level: which tour rank this athlete belongs to. */
+  level: RankId;
   source: string;
 }
 
@@ -39,6 +45,17 @@ const ATHLETE_COUNTRY_CODES: Record<string, string> = {
   Mexico: 'MEX',
   Ireland: 'IRL',
   'New Zealand': 'NZL',
+  Zambia: 'ZAM',
+  Algeria: 'ALG',
+  Bahrain: 'BRN',
+  'Saint Lucia': 'LCA',
+  Poland: 'POL',
+  Grenada: 'GRN',
+  'Trinidad and Tobago': 'TTO',
+  Liberia: 'LBR',
+  Nigeria: 'NGR',
+  Eritrea: 'ERI',
+  Bahamas: 'BAH',
 };
 
 /** Country code used by the race engine for a real athlete's home country. */
@@ -61,167 +78,407 @@ export function athleteArchetype(a: AthleteDef): BotArchetype {
   }
 }
 
+/** Tour levels from lowest to highest. */
+export const RANK_LEVELS: RankId[] = ['HS_JV', 'HS_VARSITY', 'COLLEGE', 'CLUB', 'TRIALS', 'WORLDS', 'OLYMPICS'];
+
+type Seed = [
+  name: string,
+  gender: AthleteGender,
+  country: string,
+  team: string,
+  specialty: AthleteSpecialty,
+  pr: string,
+  archetype: AthleteArchetype,
+  strength: number,
+];
+
 /**
- * Real runners, curated per competitive rank.
- * High school and college entries are the kind of athletes whose marks and
- * profiles live on Athletic.net (athletic.net/search?q=<name>). Pro entries
- * use the same names fans know from Trials, Worlds and Olympic broadcasts.
+ * Real runners, curated by tour level, gender and event type.
+ * - HS_JV: current high-school underclassmen and JV-level talents
+ * - HS_VARSITY: top US high-school stars
+ * - COLLEGE: current NCAA runners
+ * - CLUB: post-collegiate club and pro runners
+ * - TRIALS: national-team and trials finalists
+ * - WORLDS: world championship medalists and finalists
+ * - OLYMPICS: Olympic medalists and champions
+ * A female career only meets women; a male career only meets men. Each event
+ * picks athletes whose specialty matches the distance (sprints, middle
+ * distance, steeplechase, distance or cross country).
  */
-export const ATHLETE_POOLS: Record<RankId, AthleteDef[]> = {
+const POOL_SEEDS: Record<RankId, Seed[]> = {
   HS_JV: [
-    { id: 'caden-leonard', name: 'Caden Leonard', country: 'United States', flag: '🇺🇸', team: 'Southlake Carroll HS (TX)', specialty: 'distance', pr: '3200m 8:45', archetype: 'grinder', strength: 1.0, source: 'Athletic.net' },
-    { id: 'cooper-luther', name: 'Cooper Luther', country: 'United States', flag: '🇺🇸', team: 'Bothell HS (WA)', specialty: 'mid', pr: '1600m 3:59.8', archetype: 'sitkick', strength: 1.005, source: 'Athletic.net' },
-    { id: 'ty-garrett', name: 'Ty Garrett', country: 'United States', flag: '🇺🇸', team: 'Cedar Park HS (TX)', specialty: 'distance', pr: '3200m 8:46', archetype: 'frontrunner', strength: 1.0, source: 'Athletic.net' },
-    { id: 'addy-ritzenhein', name: 'Addy Ritzenhein', country: 'United States', flag: '🇺🇸', team: 'Rockford HS (MI)', specialty: 'distance', pr: '3200m 10:05', archetype: 'grinder', strength: 0.995, source: 'Athletic.net' },
-    { id: 'ruth-white', name: 'Ruth White', country: 'United States', flag: '🇺🇸', team: 'Orono HS (ME)', specialty: 'distance', pr: '3200m 10:29', archetype: 'sitkick', strength: 1.02, source: 'Athletic.net' },
-    { id: 'sophia-rodriguez', name: 'Sophia Rodriguez', country: 'United States', flag: '🇺🇸', team: 'Mercer Island HS (WA)', specialty: 'distance', pr: '3200m 10:25', archetype: 'grinder', strength: 1.015, source: 'Athletic.net' },
-    { id: 'quincy-wilson', name: 'Quincy Wilson', country: 'United States', flag: '🇺🇸', team: 'Bullis School (MD)', specialty: 'sprint', pr: '400m 44.20', archetype: 'frontrunner', strength: 0.985, source: 'Athletic.net' },
-    { id: 'gout-gout', name: 'Gout Gout', country: 'Australia', flag: '🇦🇺', team: 'Ipswich Grammar (QLD)', specialty: 'sprint', pr: '200m 20.04', archetype: 'frontrunner', strength: 0.995, source: 'Athletic.net' },
-    { id: 'faith-cherotich', name: 'Faith Cherotich', country: 'Kenya', flag: '🇰🇪', team: 'Kenya', specialty: 'steeple', pr: '3000m SC 9:12.47', archetype: 'grinder', strength: 1.0, source: 'Athletic.net' },
-    { id: 'medina-eisa', name: 'Medina Eisa', country: 'Ethiopia', flag: '🇪🇹', team: 'Ethiopia', specialty: 'distance', pr: '5000m 14:16.54', archetype: 'grinder', strength: 1.005, source: 'Athletic.net' },
-    { id: 'jolanda-kallabis', name: 'Jolanda Kallabis', country: 'Germany', flag: '🇩🇪', team: 'Germany', specialty: 'steeple', pr: '3000m SC 9:31.00', archetype: 'sitkick', strength: 1.01, source: 'Athletic.net' },
-    { id: 'audrey-werro', name: 'Audrey Werro', country: 'Switzerland', flag: '🇨🇭', team: 'Switzerland', specialty: 'mid', pr: '800m 1:58.50', archetype: 'sitkick', strength: 1.005, source: 'Athletic.net' },
-    { id: 'nozomi-tanaka', name: 'Nozomi Tanaka', country: 'Japan', flag: '🇯🇵', team: 'Japan', specialty: 'distance', pr: '5000m 14:53.00', archetype: 'frontrunner', strength: 1.01, source: 'Athletic.net' },
+    // Boys
+    ['Cooper Luther', 'M', 'United States', 'Bothell HS (WA)', 'mid', '1600m 3:59.8', 'sitkick', 1.005],
+    ['Ty Garrett', 'M', 'United States', 'Cedar Park HS (TX)', 'distance', '3200m 8:46', 'frontrunner', 1.0],
+    ['Abdinasir Hassan', 'M', 'United States', 'Northfield HS (CO)', 'distance', '5000m 13:52.31', 'grinder', 0.988],
+    ['Ruel Newberry', 'M', 'United States', 'Guyer HS (TX)', 'distance', '3000m 8:12.16', 'grinder', 0.996],
+    ['Yohanes van Meerten', 'M', 'United States', 'Flagstaff HS (AZ)', 'distance', '3000m 8:12.16', 'frontrunner', 0.992],
+    ['Oliver Horton', 'M', 'United States', 'Coronado HS (CO)', 'distance', '3000m 8:07.86', 'grinder', 0.99],
+    ['Marcelo Mantecon', 'M', 'United States', 'Belen Jesuit HS (FL)', 'distance', '2M 8:38.32', 'frontrunner', 0.985],
+    ['Quinn Sullivan', 'M', 'United States', 'Niwot HS (CO)', 'mid', '800m 1:49.08', 'sitkick', 0.995],
+    ['Nicholas Ferguson', 'M', 'United States', 'Heights HS (TX)', 'mid', '800m 1:48.54', 'frontrunner', 0.992],
+    ['Jay McDonald', 'M', 'United States', 'Summit HS (CO)', 'mid', '800m 1:48.64', 'sitkick', 0.994],
+    ['Ben Gorsage', 'M', 'United States', 'Washington HS (IL)', 'mid', '800m 1:48.60', 'grinder', 0.993],
+    ['Drew Beroset', 'M', 'United States', 'McCallie School (TN)', 'mid', '800m 1:49.59', 'sitkick', 0.998],
+    ['Brooks Barbee', 'M', 'United States', 'Christ School (NC)', 'steeple', '2000m SC 5:49.59', 'grinder', 0.995],
+    ['Matthew Jensen', 'M', 'United States', 'Bronxville HS (NY)', 'steeple', '3000m SC 9:27.56', 'frontrunner', 1.0],
+    ['Leo Shostal', 'M', 'United States', 'Warwick Valley HS (NY)', 'steeple', '3000m SC 9:28.66', 'grinder', 1.006],
+    ['Kevin Cooper', 'M', 'United States', 'Cypress Woods HS (TX)', 'sprint', '200m 20.72', 'frontrunner', 0.992],
+    ['Davion Crumitie', 'M', 'United States', 'Rickards HS (FL)', 'sprint', '200m 20.66', 'sitkick', 0.99],
+    ['Kaleb Samuels', 'M', 'United States', 'Shadow Creek HS (TX)', 'sprint', '200m 20.64', 'frontrunner', 0.994],
+    ['Kaedyn Burroughs', 'M', 'United States', 'Wilson HS (CA)', 'sprint', '400m 47.10', 'grinder', 0.995],
+    ['Jason Thomas', 'M', 'United States', 'Plantation HS (FL)', 'sprint', '400m 47.73', 'sitkick', 0.998],
+    ['Kedric Wright Jr', 'M', 'United States', 'Palatka HS (FL)', 'sprint', '400m 47.23', 'frontrunner', 0.996],
+    ['Koi Davis', 'M', 'United States', 'West Port HS (FL)', 'sprint', '400m 47.94', 'grinder', 1.0],
+    // Girls
+    ['Melanie Doggett', 'F', 'United States', 'Landmark Christian (GA)', 'sprint', '200m 22.48', 'frontrunner', 0.97],
+    ['Camryn Dailey', 'F', 'United States', 'Franklinton HS (NC)', 'sprint', '200m 22.73', 'sitkick', 0.98],
+    ['Clara Adams', 'F', 'United States', 'Wilson HS (CA)', 'sprint', '400m 51.61', 'grinder', 0.985],
+    ['Taylor-Nicole Overton', 'F', 'United States', 'Vero Beach HS (FL)', 'sprint', '400m 51.64', 'frontrunner', 0.986],
+    ['Olivia Harris', 'F', 'United States', 'Buford HS (GA)', 'sprint', '400m 52.05', 'sitkick', 0.99],
+    ['Natalie Dumas', 'F', 'United States', 'Eastern HS (NJ)', 'sprint', '400m 52.14', 'grinder', 0.99],
+    ['Paige Sheppard', 'F', 'United States', 'Union Catholic HS (NJ)', 'mid', '800m 2:00.65', 'sitkick', 0.975],
+    ['Ellery Lincoln', 'F', 'United States', 'Lincoln HS (OR)', 'mid', '1500m 4:07.06', 'frontrunner', 0.978],
+    ['Natasza Dudek', 'F', 'United States', 'Ann Arbor Pioneer (MI)', 'distance', '5K XC 16:50.1', 'grinder', 0.98],
+    ['Leah Starkey', 'F', 'United States', 'Ocean Township HS (NJ)', 'distance', '5K XC 16:49.1', 'frontrunner', 0.982],
+    ['Blair Bartlett', 'F', 'United States', 'Lawrenceville School (NJ)', 'distance', '5000m 15:28.07', 'grinder', 0.976],
+    ['Averi Lowen', 'F', 'United States', 'Bowdon HS (GA)', 'distance', '2M 9:45.40', 'sitkick', 0.985],
+    ['Mia Sirois', 'F', 'United States', 'Barrington HS (IL)', 'distance', '5000m 15:46.74', 'grinder', 0.988],
+    ['Addy Ritzenhein', 'F', 'United States', 'Rockford HS (MI)', 'distance', '3200m 10:05', 'grinder', 0.995],
+    ['Sophia Rodriguez', 'F', 'United States', 'Mercer Island HS (WA)', 'distance', '3200m 10:25', 'grinder', 1.0],
+    ['Ruth White', 'F', 'United States', 'Orono HS (ME)', 'distance', '3200m 10:29', 'sitkick', 1.005],
+    ['Caitlin Kasten', 'F', 'United States', 'Marvin Ridge HS (NC)', 'steeple', '2000m SC 6:26.30', 'sitkick', 0.99],
   ],
   HS_VARSITY: [
-    { id: 'sadie-engelhardt', name: 'Sadie Engelhardt', country: 'United States', flag: '🇺🇸', team: 'Ventura HS (CA)', specialty: 'mid', pr: '1600m 4:29.86', archetype: 'sitkick', strength: 0.985, source: 'Athletic.net' },
-    { id: 'drew-griffith', name: 'Drew Griffith', country: 'United States', flag: '🇺🇸', team: 'Butler HS (PA)', specialty: 'steeple', pr: 'Mile 3:57.94', archetype: 'grinder', strength: 0.98, source: 'Athletic.net' },
-    { id: 'daniel-simmons', name: 'Daniel Simmons', country: 'United States', flag: '🇺🇸', team: 'American Fork HS (UT)', specialty: 'distance', pr: '3200m 8:41.22', archetype: 'frontrunner', strength: 0.985, source: 'Athletic.net' },
-    { id: 'katelyn-tuohy', name: 'Katelyn Tuohy', country: 'United States', flag: '🇺🇸', team: 'North Rockland HS (NY)', specialty: 'distance', pr: '3200m 9:51.16', archetype: 'frontrunner', strength: 0.98, source: 'Athletic.net' },
-    { id: 'nico-young', name: 'Nico Young', country: 'United States', flag: '🇺🇸', team: 'Newbury Park HS (CA)', specialty: 'distance', pr: '3200m 8:39.44', archetype: 'grinder', strength: 0.98, source: 'Athletic.net' },
-    { id: 'mary-cain', name: 'Mary Cain', country: 'United States', flag: '🇺🇸', team: 'Bronxville HS (NY)', specialty: 'mid', pr: '1500m 4:04.62', archetype: 'sitkick', strength: 0.995, source: 'Athletic.net' },
-    { id: 'sydney-mclaughlin', name: 'Sydney McLaughlin', country: 'United States', flag: '🇺🇸', team: 'Union Catholic HS (NJ)', specialty: 'sprint', pr: '400m 51.61', archetype: 'frontrunner', strength: 0.975, source: 'Athletic.net' },
-    { id: 'alan-webb', name: 'Alan Webb', country: 'United States', flag: '🇺🇸', team: 'South Lakes HS (VA)', specialty: 'mid', pr: 'Mile 3:53.43', archetype: 'rabbit', strength: 0.985, source: 'Athletic.net' },
-    { id: 'quincy-wilson', name: 'Quincy Wilson', country: 'United States', flag: '🇺🇸', team: 'Bullis School (MD)', specialty: 'sprint', pr: '400m 44.20', archetype: 'frontrunner', strength: 0.97, source: 'Athletic.net' },
-    { id: 'keely-hodgkinson', name: 'Keely Hodgkinson', country: 'Great Britain', flag: '🇬🇧', team: 'Great Britain', specialty: 'mid', pr: '800m 1:54.61', archetype: 'frontrunner', strength: 0.975, source: 'Athletic.net' },
-    { id: 'akani-simbine', name: 'Akani Simbine', country: 'South Africa', flag: '🇿🇦', team: 'South Africa', specialty: 'sprint', pr: '100m 9.86', archetype: 'sitkick', strength: 0.98, source: 'Athletic.net' },
-    { id: 'jessica-hull', name: 'Jessica Hull', country: 'Australia', flag: '🇦🇺', team: 'Australia', specialty: 'distance', pr: '5000m 14:30.00', archetype: 'grinder', strength: 0.98, source: 'Athletic.net' },
-    { id: 'anass-essayi', name: 'Anass Essayi', country: 'Morocco', flag: '🇲🇦', team: 'Morocco', specialty: 'mid', pr: '1500m 3:32.00', archetype: 'sitkick', strength: 0.99, source: 'Athletic.net' },
-    { id: 'nadia-battocletti', name: 'Nadia Battocletti', country: 'Italy', flag: '🇮🇹', team: 'Italy', specialty: 'distance', pr: '10000m 30:50.00', archetype: 'grinder', strength: 0.985, source: 'Athletic.net' },
-    { id: 'mujinga-kambundji', name: 'Mujinga Kambundji', country: 'Switzerland', flag: '🇨🇭', team: 'Switzerland', specialty: 'sprint', pr: '200m 22.05', archetype: 'grinder', strength: 0.985, source: 'Athletic.net' },
+    // Boys
+    ['Tate Taylor', 'M', 'United States', 'Harlan HS (TX)', 'sprint', '200m 19.75', 'frontrunner', 0.975],
+    ['Blake Hamilton', 'M', 'United States', 'Tompkins HS (TX)', 'sprint', '200m 20.02', 'sitkick', 0.98],
+    ['Jayden DeLeon', 'M', 'United States', 'Oakland Mills HS (MD)', 'sprint', '400m 44.47', 'sitkick', 0.975],
+    ['Quincy Wilson', 'M', 'United States', 'Bullis School (MD)', 'sprint', '400m 44.20', 'frontrunner', 0.975],
+    ['Cameron Tucker', 'M', 'United States', 'Robinson HS (NC)', 'sprint', '200m 20.66', 'grinder', 0.988],
+    ['Josh Shelton', 'M', 'United States', 'Pearland HS (TX)', 'sprint', '400m 45.91', 'frontrunner', 0.985],
+    ['Ejam Yohannes', 'M', 'United States', 'Loyola HS (CA)', 'sprint', '400m 45.73', 'sitkick', 0.99],
+    ['Gout Gout', 'M', 'Australia', 'Ipswich Grammar (QLD)', 'sprint', '200m 20.04', 'frontrunner', 0.98],
+    ['Jackson Spencer', 'M', 'United States', 'Herriman HS (UT)', 'distance', '5000m 13:54.70', 'grinder', 0.98],
+    ['Caden Leonard', 'M', 'United States', 'Southlake Carroll HS (TX)', 'distance', '1500m 3:44.24', 'grinder', 0.985],
+    ['Daniel Simmons', 'M', 'United States', 'American Fork HS (UT)', 'distance', '3200m 8:41.22', 'frontrunner', 0.985],
+    ['Noah Bontrager', 'M', 'United States', 'Westview HS (IN)', 'mid', '800m 1:47.86', 'frontrunner', 0.982],
+    ['Caleb Winders', 'M', 'United States', 'Bloomington North HS (IN)', 'mid', '800m 1:47.87', 'frontrunner', 0.984],
+    ['Josh Sharp', 'M', 'United States', 'Upper Darby HS (PA)', 'mid', '800m 1:47.22', 'sitkick', 0.98],
+    ['Henry Birge', 'M', 'United States', 'Patriot HS (VA)', 'mid', '800m 1:48.32', 'grinder', 0.99],
+    ['Carter Smith', 'M', 'United States', 'Mifflin HS (PA)', 'mid', '1500m 3:41.95', 'sitkick', 0.988],
+    ['Alan Webb', 'M', 'United States', 'South Lakes HS (VA)', 'mid', 'Mile 3:53.43', 'rabbit', 0.985],
+    ['Ibrahim Ford', 'M', 'United States', 'Arkport HS (NY)', 'steeple', '3000m SC 9:05.51', 'frontrunner', 0.985],
+    ['Nicholas Mazzeo', 'M', 'United States', 'Lower Merion HS (PA)', 'steeple', '2000m SC 5:37.60', 'sitkick', 0.99],
+    ['Drew Griffith', 'M', 'United States', 'Butler HS (PA)', 'steeple', 'Mile 3:57.94', 'grinder', 0.983],
+    // Girls
+    ['Ataja Stephane-Vazquez', 'F', 'United States', 'Southeast Guilford HS (NC)', 'sprint', '400m 51.08', 'grinder', 0.978],
+    ['Mia Maxwell', 'F', 'United States', 'Atascocita HS (TX)', 'sprint', '200m 22.37', 'sitkick', 0.975],
+    ['Mariah Maxwell', 'F', 'United States', 'Atascocita HS (TX)', 'sprint', '200m 22.44', 'grinder', 0.978],
+    ['Kaddel Howard', 'F', 'United States', 'Cedar Crest HS (PA)', 'sprint', '400m 51.48', 'frontrunner', 0.98],
+    ['Sianni Wynn', 'F', 'United States', 'Pennsauken HS (NJ)', 'sprint', '200m 23.03', 'sitkick', 0.986],
+    ['Sydney McLaughlin', 'F', 'United States', 'Union Catholic HS (NJ)', 'sprint', '400m 51.61', 'frontrunner', 0.975],
+    ['Sadie Engelhardt', 'F', 'United States', 'Ventura HS (CA)', 'mid', '1600m 4:29.86', 'sitkick', 0.978],
+    ['Mary Cain', 'F', 'United States', 'Bronxville HS (NY)', 'mid', '1500m 4:04.62', 'sitkick', 0.985],
+    ['Ellie Barada', 'F', 'United States', 'Bloomington South HS (IN)', 'mid', '800m 2:02.72', 'grinder', 0.986],
+    ['Mallory Weller', 'F', 'United States', 'Concordia HS (IN)', 'mid', '1500m 4:11.24', 'sitkick', 0.985],
+    ['Braelyn Combe', 'F', 'United States', 'Santiago HS (CA)', 'mid', '1500m 4:09.96', 'frontrunner', 0.984],
+    ['Katelyn Tuohy', 'F', 'United States', 'North Rockland HS (NY)', 'distance', '3200m 9:51.16', 'frontrunner', 0.98],
+    ['Abby Hennessy', 'F', 'United States', 'Westford Academy (MA)', 'distance', '3000m 9:02.77', 'grinder', 0.984],
+    ['Katy Zang', 'F', 'United States', 'Teays Valley HS (OH)', 'distance', '3000m 8:58.8', 'frontrunner', 0.98],
+    ['Emma Hoffman', 'F', 'United States', 'Otsego HS (MI)', 'distance', '5000m 16:02.14', 'grinder', 0.99],
+    ['Jaelyn Williams', 'F', 'United States', 'Eastlake HS (CA)', 'distance', '3000m 9:07.39', 'sitkick', 0.988],
+    ['Kamilah Salim', 'F', 'United States', 'West Torrance HS (CA)', 'steeple', '3000m SC 10:23.84', 'grinder', 0.988],
   ],
   COLLEGE: [
-    { id: 'parker-valby', name: 'Parker Valby', country: 'United States', flag: '🇺🇸', team: 'Florida', specialty: 'distance', pr: '10000m 30:50.43', archetype: 'frontrunner', strength: 0.975, source: 'Athletic.net' },
-    { id: 'graham-blanks', name: 'Graham Blanks', country: 'United States', flag: '🇺🇸', team: 'Harvard', specialty: 'distance', pr: '10000m 27:59.6', archetype: 'grinder', strength: 0.98, source: 'Athletic.net' },
-    { id: 'michaela-rose', name: 'Michaela Rose', country: 'United States', flag: '🇺🇸', team: 'LSU', specialty: 'mid', pr: '800m 1:58.37', archetype: 'frontrunner', strength: 0.985, source: 'Athletic.net' },
-    { id: 'kenneth-rooks', name: 'Kenneth Rooks', country: 'United States', flag: '🇺🇸', team: 'BYU', specialty: 'steeple', pr: '3000m SC 8:15.48', archetype: 'sitkick', strength: 0.98, source: 'Athletic.net' },
-    { id: 'cooper-teare', name: 'Cooper Teare', country: 'United States', flag: '🇺🇸', team: 'Oregon', specialty: 'mid', pr: '1500m 3:34.60', archetype: 'sitkick', strength: 0.985, source: 'Athletic.net' },
-    { id: 'cole-hocker', name: 'Cole Hocker', country: 'United States', flag: '🇺🇸', team: 'Oregon', specialty: 'mid', pr: '1500m 3:31.17', archetype: 'sitkick', strength: 0.975, source: 'Athletic.net' },
-    { id: 'yared-nuguse', name: 'Yared Nuguse', country: 'United States', flag: '🇺🇸', team: 'Notre Dame', specialty: 'mid', pr: '1500m 3:33.93', archetype: 'grinder', strength: 0.98, source: 'Athletic.net' },
-    { id: 'abby-steiner', name: 'Abby Steiner', country: 'United States', flag: '🇺🇸', team: 'Kentucky', specialty: 'sprint', pr: '400m 50.44', archetype: 'frontrunner', strength: 0.985, source: 'Athletic.net' },
-    { id: 'athing-mu', name: 'Athing Mu', country: 'United States', flag: '🇺🇸', team: 'Texas A&M', specialty: 'mid', pr: '800m 1:57.73', archetype: 'sitkick', strength: 0.975, source: 'Athletic.net' },
-    { id: 'parker-wolfe', name: 'Parker Wolfe', country: 'United States', flag: '🇺🇸', team: 'North Carolina', specialty: 'distance', pr: '5000m 13:19.41', archetype: 'grinder', strength: 0.99, source: 'Athletic.net' },
-    { id: 'olivia-markezich', name: 'Olivia Markezich', country: 'United States', flag: '🇺🇸', team: 'Notre Dame', specialty: 'steeple', pr: '3000m SC 9:25.40', archetype: 'grinder', strength: 0.995, source: 'Athletic.net' },
-    { id: 'ky-robinson', name: 'Ky Robinson', country: 'Australia', flag: '🇦🇺', team: 'Stanford', specialty: 'distance', pr: '10000m 27:45.00', archetype: 'grinder', strength: 0.98, source: 'Athletic.net' },
-    { id: 'ackera-nugent', name: 'Ackera Nugent', country: 'Jamaica', flag: '🇯🇲', team: 'Arkansas', specialty: 'sprint', pr: '100mH 12.24', archetype: 'frontrunner', strength: 0.98, source: 'Athletic.net' },
-    { id: 'doris-lemngole', name: 'Doris Lemngole', country: 'Kenya', flag: '🇰🇪', team: 'Alabama', specialty: 'steeple', pr: '3000m SC 9:15.00', archetype: 'grinder', strength: 0.985, source: 'Athletic.net' },
-    { id: 'charles-philibert-thiboutot', name: 'Charles Philibert-Thiboutot', country: 'Canada', flag: '🇨🇦', team: 'Canada', specialty: 'mid', pr: '1500m 3:34.00', archetype: 'sitkick', strength: 0.99, source: 'Athletic.net' },
-    { id: 'tatiane-raquel-da-silva', name: 'Tatiane Raquel da Silva', country: 'Brazil', flag: '🇧🇷', team: 'Brazil', specialty: 'steeple', pr: '3000m SC 9:30.00', archetype: 'grinder', strength: 0.995, source: 'Athletic.net' },
-    { id: 'anass-essayi', name: 'Anass Essayi', country: 'Morocco', flag: '🇲🇦', team: 'Morocco', specialty: 'mid', pr: '1500m 3:32.00', archetype: 'sitkick', strength: 0.98, source: 'Athletic.net' },
+    // Men
+    ['Jaiden Reid', 'M', 'United States', 'LSU', 'sprint', '200m 19.63', 'frontrunner', 0.97],
+    ['Israel Okon', 'M', 'United States', 'Auburn', 'sprint', '200m 19.99', 'sitkick', 0.978],
+    ['Trelee Banks', 'M', 'United States', 'Indiana', 'sprint', '200m 20.02', 'grinder', 0.982],
+    ['Samuel Ogazi', 'M', 'Nigeria', 'Alabama', 'sprint', '400m 43.38', 'frontrunner', 0.97],
+    ['Jonathan Simms', 'M', 'United States', 'Georgia', 'sprint', '400m 43.92', 'sitkick', 0.975],
+    ['Sidi Njie', 'M', 'United States', 'Georgia', 'sprint', '400m 44.20', 'grinder', 0.98],
+    ['Colin Sahlman', 'M', 'United States', 'Northern Arizona', 'mid', '800m 1:44.22', 'frontrunner', 0.975],
+    ['Tyrice Taylor', 'M', 'Jamaica', 'Arkansas', 'mid', '800m 1:44.30', 'sitkick', 0.98],
+    ['Rivaldo Marshall', 'M', 'Jamaica', 'Arkansas', 'mid', '800m 1:44.93', 'grinder', 0.985],
+    ['Allon Clay', 'M', 'United States', 'Penn State', 'mid', '800m 1:44.98', 'grinder', 0.988],
+    ['Simeon Birnbaum', 'M', 'United States', 'Oregon', 'mid', '1500m 3:36.05', 'frontrunner', 0.976],
+    ['Trent McFarland', 'M', 'United States', 'Michigan', 'mid', '1500m 3:33.17', 'sitkick', 0.974],
+    ['Gary Martin', 'M', 'United States', 'Virginia', 'mid', '1500m 3:37.21', 'sitkick', 0.982],
+    ['Marco Langon', 'M', 'United States', 'Villanova', 'mid', '1500m 3:32.79', 'grinder', 0.972],
+    ['Geoffrey Kirwa', 'M', 'Kenya', 'Louisville', 'steeple', '3000m SC 8:17.46', 'frontrunner', 0.98],
+    ['Habtom Samuel', 'M', 'Eritrea', 'New Mexico', 'distance', '5000m 12:57.22', 'grinder', 0.97],
+    ['Rocky Hansen', 'M', 'United States', 'Wake Forest', 'distance', '5000m 13:39.91', 'frontrunner', 0.98],
+    ['Elsingi Kipruto', 'M', 'Kenya', 'Louisville', 'distance', 'NCAA XC champion', 'grinder', 0.978],
+    ['Denis Kipngetich', 'M', 'Kenya', 'Oklahoma State', 'distance', 'NCAA XC 3rd', 'frontrunner', 0.982],
+    ['Dismus Lokira', 'M', 'Kenya', 'Alabama', 'distance', 'NCAA XC runner-up', 'grinder', 0.984],
+    ['Solomon Kipchoge', 'M', 'Kenya', 'Washington State', 'distance', 'NCAA XC top 4', 'sitkick', 0.988],
+    // Women
+    ['Shawnti Jackson', 'F', 'United States', 'LSU', 'sprint', '200m 22.12', 'sitkick', 0.975],
+    ['Camryn Dickson', 'F', 'United States', 'Texas A&M', 'sprint', '200m 22.18', 'frontrunner', 0.978],
+    ['Dejanea Oakley', 'F', 'Jamaica', 'Georgia', 'sprint', '400m 48.79', 'frontrunner', 0.968],
+    ['Madison Whyte', 'F', 'United States', 'USC', 'sprint', '400m 48.97', 'sitkick', 0.972],
+    ['Javonya Valcourt', 'F', 'Bahamas', 'Tennessee', 'sprint', '400m 50.16', 'grinder', 0.98],
+    ['Hayley Kitching', 'F', 'Great Britain', 'Penn State', 'mid', '800m 1:57.65', 'sitkick', 0.974],
+    ['Lauren Tolbert', 'F', 'United States', 'Duke', 'mid', '800m 1:58.22', 'frontrunner', 0.98],
+    ['Makayla Paige', 'F', 'United States', 'North Carolina', 'mid', '800m 1:58.30', 'grinder', 0.982],
+    ['Rosemary Longisa', 'F', 'Kenya', 'Washington State', 'mid', '1500m 4:12.10', 'grinder', 0.98],
+    ['Salma Elbadra', 'F', 'Morocco', 'South Carolina', 'mid', 'NCAA 1500m runner-up', 'sitkick', 0.982],
+    ['Juliet Cherubet', 'F', 'Kenya', 'Oregon', 'mid', '1500m 4:12.89', 'sitkick', 0.984],
+    ['Taylor Lovell', 'F', 'United States', 'BYU', 'steeple', '3000m SC 9:21.03', 'grinder', 0.975],
+    ['Marion Jepngetich', 'F', 'Kenya', 'New Mexico', 'distance', '5000m 15:13.01', 'grinder', 0.972],
+    ['Mercyline Kirwa', 'F', 'Kenya', 'Iowa State', 'distance', '10000m 31:54.88', 'sitkick', 0.97],
+    ['Judy Chepkoech', 'F', 'Kenya', 'Florida', 'distance', '5000m 15:14.05', 'frontrunner', 0.978],
+    ['Betty Kipkore', 'F', 'Kenya', 'Iowa State', 'distance', '5000m 15:14.43', 'grinder', 0.98],
+    ['Doris Lemngole', 'F', 'Kenya', 'Alabama', 'distance', 'NCAA XC champion', 'grinder', 0.972],
+    ['Jane Hedengren', 'F', 'United States', 'BYU', 'distance', 'NCAA XC runner-up', 'frontrunner', 0.976],
+    ['Hannah Gapes', 'F', 'New Zealand', 'NC State', 'distance', 'NCAA XC champion', 'grinder', 0.974],
+    ['Caren Kiplagat', 'F', 'Kenya', 'Alabama', 'distance', 'NCAA XC 3rd', 'frontrunner', 0.982],
+    ['Isca Chelangat', 'F', 'Uganda', 'Arkansas', 'distance', 'NCAA XC 4th', 'grinder', 0.984],
   ],
   CLUB: [
-    { id: 'drew-hunter', name: 'Drew Hunter', country: 'United States', flag: '🇺🇸', team: 'Tinman Elite', specialty: 'mid', pr: '1500m 3:35.81', archetype: 'sitkick', strength: 1.0, source: 'Athletic.net' },
-    { id: 'joe-klecker', name: 'Joe Klecker', country: 'United States', flag: '🇺🇸', team: 'On Athletics Club', specialty: 'distance', pr: '10000m 27:57.00', archetype: 'grinder', strength: 0.985, source: 'Athletic.net' },
-    { id: 'alicia-monson', name: 'Alicia Monson', country: 'United States', flag: '🇺🇸', team: 'On Athletics Club', specialty: 'distance', pr: '10000m 30:53.46', archetype: 'grinder', strength: 0.985, source: 'Athletic.net' },
-    { id: 'morgan-mcdonald', name: 'Morgan McDonald', country: 'Australia', flag: '🇦🇺', team: 'On Athletics Club', specialty: 'distance', pr: '5000m 13:13.70', archetype: 'sitkick', strength: 0.99, source: 'Athletic.net' },
-    { id: 'molly-huddle', name: 'Molly Huddle', country: 'United States', flag: '🇺🇸', team: 'Saucony', specialty: 'distance', pr: '10000m 30:47.25', archetype: 'frontrunner', strength: 0.99, source: 'Athletic.net' },
-    { id: 'aliphine-tuliamuk', name: 'Aliphine Tuliamuk', country: 'United States', flag: '🇺🇸', team: 'HOKA NAZ Elite', specialty: 'distance', pr: 'Half 1:07:25', archetype: 'grinder', strength: 1.0, source: 'Athletic.net' },
-    { id: 'grant-fisher', name: 'Grant Fisher', country: 'United States', flag: '🇺🇸', team: 'Nike Bowerman', specialty: 'distance', pr: '5000m 12:51.84', archetype: 'sitkick', strength: 0.97, source: 'Athletic.net' },
-    { id: 'elise-cranny', name: 'Elise Cranny', country: 'United States', flag: '🇺🇸', team: 'Nike Bowerman', specialty: 'distance', pr: '5000m 14:33.17', archetype: 'grinder', strength: 0.985, source: 'Athletic.net' },
-    { id: 'donavan-brazier', name: 'Donavan Brazier', country: 'United States', flag: '🇺🇸', team: 'Nike', specialty: 'mid', pr: '800m 1:42.34', archetype: 'frontrunner', strength: 0.98, source: 'Athletic.net' },
-    { id: 'ajee-wilson', name: "Ajee' Wilson", country: 'United States', flag: '🇺🇸', team: 'adidas', specialty: 'mid', pr: '800m 1:55.61', archetype: 'sitkick', strength: 0.99, source: 'Athletic.net' },
-    { id: 'hillary-bor', name: 'Hillary Bor', country: 'United States', flag: '🇺🇸', team: 'HOKA NAZ Elite', specialty: 'steeple', pr: '3000m SC 8:08.41', archetype: 'frontrunner', strength: 0.975, source: 'Athletic.net' },
-    { id: 'keely-hodgkinson', name: 'Keely Hodgkinson', country: 'Great Britain', flag: '🇬🇧', team: 'Great Britain', specialty: 'mid', pr: '800m 1:54.61', archetype: 'frontrunner', strength: 0.97, source: 'Athletic.net' },
-    { id: 'sifan-hassan', name: 'Sifan Hassan', country: 'Netherlands', flag: '🇳🇱', team: 'Netherlands', specialty: 'distance', pr: '10000m 29:06.82', archetype: 'sitkick', strength: 0.975, source: 'Athletic.net' },
-    { id: 'marco-arop', name: 'Marco Arop', country: 'Canada', flag: '🇨🇦', team: 'Canada', specialty: 'mid', pr: '800m 1:41.20', archetype: 'sitkick', strength: 0.975, source: 'Athletic.net' },
-    { id: 'beatrice-chebet', name: 'Beatrice Chebet', country: 'Kenya', flag: '🇰🇪', team: 'Kenya', specialty: 'distance', pr: '5000m 14:03.05', archetype: 'sitkick', strength: 0.97, source: 'Athletic.net' },
-    { id: 'yomif-kejelcha', name: 'Yomif Kejelcha', country: 'Ethiopia', flag: '🇪🇹', team: 'Ethiopia', specialty: 'distance', pr: '10000m 26:31.01', archetype: 'frontrunner', strength: 0.98, source: 'Athletic.net' },
-    { id: 'stewart-mcsweyn', name: 'Stewart McSweyn', country: 'Australia', flag: '🇦🇺', team: 'Australia', specialty: 'distance', pr: '1500m 3:29.51', archetype: 'grinder', strength: 0.985, source: 'Athletic.net' },
-    { id: 'ryuji-miura', name: 'Ryuji Miura', country: 'Japan', flag: '🇯🇵', team: 'Japan', specialty: 'steeple', pr: '3000m SC 8:09.91', archetype: 'frontrunner', strength: 0.985, source: 'Athletic.net' },
+    // Men
+    ['Kyree King', 'M', 'United States', 'Nike', 'sprint', '200m 19.90', 'frontrunner', 0.985],
+    ['Kendal Williams', 'M', 'United States', 'adidas', 'sprint', '200m 20.01', 'sitkick', 0.988],
+    ['Cravont Charleston', 'M', 'United States', 'Tracksmith', 'sprint', '200m 20.02', 'grinder', 0.99],
+    ['Vernon Norwood', 'M', 'United States', 'New Balance', 'sprint', '400m 43.99', 'sitkick', 0.98],
+    ['Christopher Bailey', 'M', 'United States', 'New Balance', 'sprint', '400m 44.31', 'frontrunner', 0.985],
+    ['Trevor Bassitt', 'M', 'United States', 'New Balance', 'sprint', '400m 44.33', 'grinder', 0.984],
+    ['Olli Hoare', 'M', 'Australia', 'On Athletics Club', 'mid', '1500m 3:29.51', 'frontrunner', 0.978],
+    ['Drew Hunter', 'M', 'United States', 'Tinman Elite', 'mid', '1500m 3:35.81', 'sitkick', 0.985],
+    ['Sam Prakel', 'M', 'United States', 'adidas', 'mid', '1500m 3:33.41', 'grinder', 0.985],
+    ['Vincent Ciattei', 'M', 'United States', 'Nike', 'mid', '1500m 3:33.78', 'sitkick', 0.988],
+    ['Johnny Gregorek', 'M', 'United States', 'Nike', 'mid', '1500m 3:34.49', 'rabbit', 0.99],
+    ['Benard Keter', 'M', 'United States', 'U.S. Army', 'steeple', '3000m SC 8:17.40', 'grinder', 0.985],
+    ['Mason Ferlic', 'M', 'United States', 'Nike', 'steeple', '3000m SC 8:17.88', 'frontrunner', 0.988],
+    ['Joe Klecker', 'M', 'United States', 'On Athletics Club', 'distance', '10000m 27:57.00', 'grinder', 0.98],
+    ['Morgan McDonald', 'M', 'Australia', 'On Athletics Club', 'distance', '5000m 13:13.70', 'sitkick', 0.985],
+    ['Sam Chelanga', 'M', 'United States', 'U.S. Army', 'distance', '10000m 27:28.48', 'frontrunner', 0.98],
+    ['Frank Lara', 'M', 'United States', 'Roots Running', 'distance', '10000m 27:55.00', 'grinder', 0.988],
+    // Women
+    ['Dezerea Bryant', 'F', 'United States', 'Nike', 'sprint', '200m 22.01', 'sitkick', 0.985],
+    ['Kyra Jefferson', 'F', 'United States', 'Nike', 'sprint', '200m 22.02', 'frontrunner', 0.986],
+    ['Shakima Wimbley', 'F', 'United States', 'Nike', 'sprint', '400m 49.52', 'frontrunner', 0.985],
+    ['Courtney Okolo', 'F', 'United States', 'Nike', 'sprint', '400m 49.71', 'sitkick', 0.98],
+    ['Phyllis Francis', 'F', 'United States', 'Nike', 'sprint', '400m 49.30', 'grinder', 0.98],
+    ['Brenda Martinez', 'F', 'United States', 'New Balance', 'mid', '800m 1:57.91', 'sitkick', 0.985],
+    ['Heather MacLean', 'F', 'United States', 'New Balance', 'mid', '1500m 4:02.09', 'grinder', 0.984],
+    ['Cory McGee', 'F', 'United States', 'New Balance', 'mid', '1500m 4:00.70', 'sitkick', 0.986],
+    ['Josette Norris', 'F', 'United States', 'On Athletics Club', 'mid', '1500m 4:02.00', 'frontrunner', 0.99],
+    ['Mel Lawrence', 'F', 'United States', 'Oiselle', 'steeple', '3000m SC 9:23.00', 'grinder', 0.99],
+    ['Marisa Howard', 'F', 'United States', 'Idaho Afoot', 'steeple', '3000m SC 9:24.00', 'frontrunner', 0.992],
+    ['Aliphine Tuliamuk', 'F', 'United States', 'HOKA NAZ Elite', 'distance', 'Half 1:07:25', 'grinder', 0.985],
+    ['Molly Huddle', 'F', 'United States', 'Saucony', 'distance', '10000m 30:47.25', 'frontrunner', 0.985],
+    ['Kellyn Taylor', 'F', 'United States', 'HOKA NAZ Elite', 'distance', 'Marathon 2:24:29', 'grinder', 0.99],
+    ['Elly Henes', 'F', 'United States', 'On Athletics Club', 'distance', '5000m 14:58.00', 'grinder', 0.988],
+    ['Sara Hall', 'F', 'United States', 'HOKA', 'distance', 'Marathon 2:20:32', 'frontrunner', 0.99],
   ],
   TRIALS: [
-    { id: 'bryce-hoppel', name: 'Bryce Hoppel', country: 'United States', flag: '🇺🇸', team: 'USA National Team', specialty: 'mid', pr: '800m 1:41.67', archetype: 'sitkick', strength: 0.975, source: 'Athletic.net' },
-    { id: 'hobbs-kessler', name: 'Hobbs Kessler', country: 'United States', flag: '🇺🇸', team: 'USA National Team', specialty: 'mid', pr: '1500m 3:29.45', archetype: 'frontrunner', strength: 0.975, source: 'Athletic.net' },
-    { id: 'nikki-hiltz', name: 'Nikki Hiltz', country: 'United States', flag: '🇺🇸', team: 'USA National Team', specialty: 'mid', pr: '1500m 3:57.76', archetype: 'sitkick', strength: 0.98, source: 'Athletic.net' },
-    { id: 'emily-mackay', name: 'Emily Mackay', country: 'United States', flag: '🇺🇸', team: 'New Balance Boston', specialty: 'mid', pr: '1500m 3:59.8', archetype: 'grinder', strength: 0.99, source: 'Athletic.net' },
-    { id: 'yared-nuguse', name: 'Yared Nuguse', country: 'United States', flag: '🇺🇸', team: 'USA National Team', specialty: 'mid', pr: '1500m 3:27.80', archetype: 'grinder', strength: 0.97, source: 'Athletic.net' },
-    { id: 'cole-hocker', name: 'Cole Hocker', country: 'United States', flag: '🇺🇸', team: 'USA National Team', specialty: 'mid', pr: '1500m 3:27.65', archetype: 'sitkick', strength: 0.97, source: 'Athletic.net' },
-    { id: 'elle-st-pierre', name: 'Elle St. Pierre', country: 'United States', flag: '🇺🇸', team: 'New Balance', specialty: 'mid', pr: '1500m 3:56.00', archetype: 'sitkick', strength: 0.975, source: 'Athletic.net' },
-    { id: 'grant-fisher', name: 'Grant Fisher', country: 'United States', flag: '🇺🇸', team: 'Nike Bowerman', specialty: 'distance', pr: '5000m 12:51.84', archetype: 'sitkick', strength: 0.97, source: 'Athletic.net' },
-    { id: 'woody-kincaid', name: 'Woody Kincaid', country: 'United States', flag: '🇺🇸', team: 'Nike Bowerman', specialty: 'distance', pr: '10000m 26:57.57', archetype: 'frontrunner', strength: 0.985, source: 'Athletic.net' },
-    { id: 'elise-cranny', name: 'Elise Cranny', country: 'United States', flag: '🇺🇸', team: 'Nike Bowerman', specialty: 'distance', pr: '5000m 14:33.17', archetype: 'grinder', strength: 0.985, source: 'Athletic.net' },
-    { id: 'quincy-hall', name: 'Quincy Hall', country: 'United States', flag: '🇺🇸', team: 'USA National Team', specialty: 'sprint', pr: '400m 43.40', archetype: 'sitkick', strength: 0.97, source: 'Athletic.net' },
-    { id: 'alexis-holmes', name: 'Alexis Holmes', country: 'United States', flag: '🇺🇸', team: 'USA National Team', specialty: 'sprint', pr: '400m 49.55', archetype: 'frontrunner', strength: 0.98, source: 'Athletic.net' },
-    { id: 'trevor-bassitt', name: 'Trevor Bassitt', country: 'United States', flag: '🇺🇸', team: 'USA National Team', specialty: 'steeple', pr: '400mH 47.38', archetype: 'grinder', strength: 0.985, source: 'Athletic.net' },
-    { id: 'shamier-little', name: 'Shamier Little', country: 'United States', flag: '🇺🇸', team: 'USA National Team', specialty: 'sprint', pr: '400mH 52.39', archetype: 'sitkick', strength: 0.985, source: 'Athletic.net' },
-    { id: 'josh-kerr', name: 'Josh Kerr', country: 'Great Britain', flag: '🇬🇧', team: 'Great Britain', specialty: 'mid', pr: '1500m 3:27.79', archetype: 'sitkick', strength: 0.97, source: 'Athletic.net' },
-    { id: 'mary-moraa', name: 'Mary Moraa', country: 'Kenya', flag: '🇰🇪', team: 'Kenya', specialty: 'mid', pr: '800m 1:55.85', archetype: 'frontrunner', strength: 0.975, source: 'Athletic.net' },
-    { id: 'femke-bol', name: 'Femke Bol', country: 'Netherlands', flag: '🇳🇱', team: 'Netherlands', specialty: 'sprint', pr: '400m 49.17', archetype: 'grinder', strength: 0.975, source: 'Athletic.net' },
-    { id: 'andre-de-grasse', name: 'Andre De Grasse', country: 'Canada', flag: '🇨🇦', team: 'Canada', specialty: 'sprint', pr: '200m 19.62', archetype: 'sitkick', strength: 0.98, source: 'Athletic.net' },
-    { id: 'shericka-jackson', name: 'Shericka Jackson', country: 'Jamaica', flag: '🇯🇲', team: 'Jamaica', specialty: 'sprint', pr: '200m 21.41', archetype: 'sitkick', strength: 0.98, source: 'Athletic.net' },
-    { id: 'soufiane-el-bakkali', name: 'Soufiane El Bakkali', country: 'Morocco', flag: '🇲🇦', team: 'Morocco', specialty: 'steeple', pr: '3000m SC 8:03.66', archetype: 'sitkick', strength: 0.97, source: 'Athletic.net' },
-    { id: 'sifan-hassan', name: 'Sifan Hassan', country: 'Netherlands', flag: '🇳🇱', team: 'Netherlands', specialty: 'distance', pr: '5000m 14:13.42', archetype: 'sitkick', strength: 0.98, source: 'Athletic.net' },
+    // Men
+    ['Fred Kerley', 'M', 'United States', 'Nike', 'sprint', '400m 43.64', 'sitkick', 0.972],
+    ['Joseph Fahnbulleh', 'M', 'Liberia', 'Nike', 'sprint', '200m 19.76', 'frontrunner', 0.975],
+    ['Jereem Richards', 'M', 'Trinidad and Tobago', 'adidas', 'sprint', '400m 44.13', 'sitkick', 0.978],
+    ['Emmanuel Matadi', 'M', 'Liberia', 'Nike', 'sprint', '200m 20.08', 'grinder', 0.986],
+    ['Machel Cedenio', 'M', 'Trinidad and Tobago', 'New Balance', 'sprint', '400m 44.01', 'sitkick', 0.985],
+    ['Hobbs Kessler', 'M', 'United States', 'adidas', 'mid', '1500m 3:29.45', 'frontrunner', 0.978],
+    ['Donavan Brazier', 'M', 'United States', 'Nike', 'mid', '800m 1:42.34', 'frontrunner', 0.976],
+    ['Clayton Murphy', 'M', 'United States', 'Nike', 'mid', '800m 1:42.93', 'sitkick', 0.982],
+    ['Brandon Miller', 'M', 'United States', 'Nike', 'mid', '800m 1:43.98', 'sitkick', 0.985],
+    ['Cooper Teare', 'M', 'United States', 'Nike', 'mid', '1500m 3:34.60', 'grinder', 0.984],
+    ['Eric Holt', 'M', 'United States', 'New Balance', 'mid', '1500m 3:35.00', 'grinder', 0.99],
+    ['Duncan Hamilton', 'M', 'United States', 'Nike', 'steeple', '3000m SC 8:20.00', 'grinder', 0.99],
+    ['Woody Kincaid', 'M', 'United States', 'Nike Bowerman', 'distance', '10000m 26:57.57', 'frontrunner', 0.978],
+    ['Nico Young', 'M', 'United States', 'Nike', 'distance', '5000m 12:55.00', 'grinder', 0.98],
+    ['Parker Wolfe', 'M', 'United States', 'Nike', 'distance', '5000m 13:19.41', 'grinder', 0.984],
+    ['Abdihamid Nur', 'M', 'United States', 'Nike', 'distance', '5000m 13:05.00', 'frontrunner', 0.982],
+    ['Conner Mantz', 'M', 'United States', 'Nike', 'distance', 'Marathon 2:07:47', 'grinder', 0.986],
+    ['Clayton Young', 'M', 'United States', 'Asics', 'distance', 'Marathon 2:08:44', 'sitkick', 0.99],
+    // Women
+    ['Twanisha Terry', 'F', 'United States', 'Nike', 'sprint', '200m 22.17', 'frontrunner', 0.98],
+    ['Tamara Clark', 'F', 'United States', 'adidas', 'sprint', '200m 21.96', 'sitkick', 0.978],
+    ['Jenna Prandini', 'F', 'United States', 'Nike', 'sprint', '200m 21.89', 'grinder', 0.98],
+    ['Kaylyn Brown', 'F', 'United States', 'Nike', 'sprint', '400m 49.50', 'frontrunner', 0.978],
+    ['Aaliyah Butler', 'F', 'United States', 'Nike', 'sprint', '400m 49.71', 'frontrunner', 0.982],
+    ['Quanera Hayes', 'F', 'United States', 'Nike', 'sprint', '400m 49.78', 'grinder', 0.986],
+    ['Lynna Irby-Jackson', 'F', 'United States', 'adidas', 'sprint', '400m 49.80', 'sitkick', 0.988],
+    ['Raevyn Rogers', 'F', 'United States', 'Nike', 'mid', '800m 1:56.81', 'sitkick', 0.98],
+    ["Ajee' Wilson", 'F', 'United States', 'adidas', 'mid', '800m 1:55.61', 'sitkick', 0.982],
+    ['Addy Wiley', 'F', 'United States', 'HOKA', 'mid', '1500m 4:01.00', 'grinder', 0.984],
+    ['Emily Mackay', 'F', 'United States', 'New Balance Boston', 'mid', '1500m 3:59.8', 'grinder', 0.985],
+    ['Sinclaire Johnson', 'F', 'United States', 'Nike', 'mid', '1500m 3:58.62', 'grinder', 0.984],
+    ['Sage Hurta-Klecker', 'F', 'United States', 'On Athletics Club', 'mid', '1500m 4:01.00', 'grinder', 0.988],
+    ['Val Constien', 'F', 'United States', 'Nike', 'steeple', '3000m SC 9:14.00', 'frontrunner', 0.982],
+    ['Gabrielle Jennings', 'F', 'United States', 'New Balance', 'steeple', '3000m SC 9:20.00', 'grinder', 0.986],
+    ['Courtney Wayment', 'F', 'United States', 'Nike', 'steeple', '3000m SC 9:15.00', 'frontrunner', 0.984],
+    ['Elise Cranny', 'F', 'United States', 'Nike Bowerman', 'distance', '5000m 14:33.17', 'grinder', 0.98],
+    ['Alicia Monson', 'F', 'United States', 'On Athletics Club', 'distance', '10000m 30:53.46', 'grinder', 0.98],
+    ["Fiona O'Keeffe", 'F', 'United States', 'Nike', 'distance', 'Marathon 2:22:10', 'frontrunner', 0.985],
+    ['Karissa Schweizer', 'F', 'United States', 'Nike Bowerman', 'distance', '10000m 30:38.00', 'grinder', 0.982],
+    ['Weini Kelati', 'F', 'United States', 'Under Armour', 'distance', '10000m 30:33.00', 'grinder', 0.984],
   ],
   WORLDS: [
-    { id: 'jakob-ingebrigtsen', name: 'Jakob Ingebrigtsen', country: 'Norway', flag: '🇳🇴', team: 'Team Ingebrigtsen', specialty: 'mid', pr: '1500m 3:26.73', archetype: 'frontrunner', strength: 0.965, source: 'Athletic.net' },
-    { id: 'josh-kerr', name: 'Josh Kerr', country: 'Great Britain', flag: '🇬🇧', team: 'Brooks Beasts', specialty: 'mid', pr: '1500m 3:27.79', archetype: 'sitkick', strength: 0.97, source: 'Athletic.net' },
-    { id: 'faith-kipyegon', name: 'Faith Kipyegon', country: 'Kenya', flag: '🇰🇪', team: 'Kenya', specialty: 'mid', pr: '1500m 3:49.04 WR', archetype: 'sitkick', strength: 0.96, source: 'Athletic.net' },
-    { id: 'beatrice-chebet', name: 'Beatrice Chebet', country: 'Kenya', flag: '🇰🇪', team: 'Kenya', specialty: 'distance', pr: '5000m 14:03.05', archetype: 'sitkick', strength: 0.965, source: 'Athletic.net' },
-    { id: 'gudaf-tsegay', name: 'Gudaf Tsegay', country: 'Ethiopia', flag: '🇪🇹', team: 'Ethiopia', specialty: 'distance', pr: '5000m 14:00.21', archetype: 'frontrunner', strength: 0.975, source: 'Athletic.net' },
-    { id: 'letsile-tebogo', name: 'Letsile Tebogo', country: 'Botswana', flag: '🇧🇼', team: 'Botswana', specialty: 'sprint', pr: '400m 44.13', archetype: 'sitkick', strength: 0.965, source: 'Athletic.net' },
-    { id: 'emmanuel-wanyonyi', name: 'Emmanuel Wanyonyi', country: 'Kenya', flag: '🇰🇪', team: 'Kenya', specialty: 'mid', pr: '800m 1:41.11', archetype: 'frontrunner', strength: 0.97, source: 'Athletic.net' },
-    { id: 'marco-arop', name: 'Marco Arop', country: 'Canada', flag: '🇨🇦', team: 'Canada', specialty: 'mid', pr: '800m 1:41.20', archetype: 'sitkick', strength: 0.975, source: 'Athletic.net' },
-    { id: 'mary-moraa', name: 'Mary Moraa', country: 'Kenya', flag: '🇰🇪', team: 'Kenya', specialty: 'mid', pr: '800m 1:55.85', archetype: 'frontrunner', strength: 0.975, source: 'Athletic.net' },
-    { id: 'diribe-welteji', name: 'Diribe Welteji', country: 'Ethiopia', flag: '🇪🇹', team: 'Ethiopia', specialty: 'mid', pr: '1500m 3:52.75', archetype: 'grinder', strength: 0.985, source: 'Athletic.net' },
-    { id: 'sydney-mclaughlin-l', name: 'Sydney McLaughlin-Levrone', country: 'United States', flag: '🇺🇸', team: 'New Balance', specialty: 'sprint', pr: '400m 48.74', archetype: 'frontrunner', strength: 0.96, source: 'Athletic.net' },
-    { id: 'marileidy-paulino', name: 'Marileidy Paulino', country: 'Dominican Republic', flag: '🇩🇴', team: 'Dominican Republic', specialty: 'sprint', pr: '400m 48.17', archetype: 'sitkick', strength: 0.965, source: 'Athletic.net' },
-    { id: 'quincy-hall', name: 'Quincy Hall', country: 'United States', flag: '🇺🇸', team: 'United States', specialty: 'sprint', pr: '400m 43.40', archetype: 'sitkick', strength: 0.965, source: 'Athletic.net' },
-    { id: 'femke-bol', name: 'Femke Bol', country: 'Netherlands', flag: '🇳🇱', team: 'Netherlands', specialty: 'sprint', pr: '400m 49.17', archetype: 'grinder', strength: 0.975, source: 'Athletic.net' },
-    { id: 'joshua-cheptegei', name: 'Joshua Cheptegei', country: 'Uganda', flag: '🇺🇬', team: 'Uganda', specialty: 'distance', pr: '10000m 26:11.00', archetype: 'grinder', strength: 0.965, source: 'Athletic.net' },
-    { id: 'grant-fisher', name: 'Grant Fisher', country: 'United States', flag: '🇺🇸', team: 'Nike Bowerman', specialty: 'distance', pr: '5000m 12:51.84', archetype: 'sitkick', strength: 0.975, source: 'Athletic.net' },
-    { id: 'cole-hocker', name: 'Cole Hocker', country: 'United States', flag: '🇺🇸', team: 'United States', specialty: 'mid', pr: '1500m 3:27.65', archetype: 'sitkick', strength: 0.97, source: 'Athletic.net' },
-    { id: 'soufiane-el-bakkali', name: 'Soufiane El Bakkali', country: 'Morocco', flag: '🇲🇦', team: 'Morocco', specialty: 'steeple', pr: '3000m SC 8:03.66', archetype: 'sitkick', strength: 0.97, source: 'Athletic.net' },
-    { id: 'beatrice-chepkoech', name: 'Beatrice Chepkoech', country: 'Kenya', flag: '🇰🇪', team: 'Kenya', specialty: 'steeple', pr: '3000m SC 8:44.32 WR', archetype: 'frontrunner', strength: 0.975, source: 'Athletic.net' },
+    // Men
+    ['Andre De Grasse', 'M', 'Canada', 'Puma', 'sprint', '200m 19.62', 'sitkick', 0.972],
+    ['Akani Simbine', 'M', 'South Africa', 'Nike', 'sprint', '200m 19.95', 'sitkick', 0.975],
+    ['Ferdinand Omanyala', 'M', 'Kenya', 'Adidas', 'sprint', '200m 20.05', 'frontrunner', 0.978],
+    ['Zharnel Hughes', 'M', 'Great Britain', 'Nike', 'sprint', '200m 19.73', 'frontrunner', 0.975],
+    ['Wayde van Niekerk', 'M', 'South Africa', 'Nike', 'sprint', '400m 43.03', 'frontrunner', 0.97],
+    ['Kirani James', 'M', 'Grenada', 'Nike', 'sprint', '400m 43.94', 'sitkick', 0.975],
+    ['Erriyon Knighton', 'M', 'United States', 'adidas', 'sprint', '200m 19.49', 'frontrunner', 0.97],
+    ['Bryce Hoppel', 'M', 'United States', 'adidas', 'mid', '800m 1:41.67', 'sitkick', 0.972],
+    ['Gabriel Tual', 'M', 'France', 'Nike', 'mid', '800m 1:41.61', 'frontrunner', 0.98],
+    ['Timothy Cheruiyot', 'M', 'Kenya', 'Nike', 'mid', '1500m 3:28.28', 'frontrunner', 0.974],
+    ['Jake Wightman', 'M', 'Great Britain', 'New Balance', 'mid', '1500m 3:29.23', 'sitkick', 0.978],
+    ['Getnet Wale', 'M', 'Ethiopia', 'adidas', 'steeple', '3000m SC 8:05.15', 'grinder', 0.98],
+    ['Ryuji Miura', 'M', 'Japan', 'Asics', 'steeple', '3000m SC 8:09.91', 'frontrunner', 0.982],
+    ['Amos Serem', 'M', 'Kenya', 'Nike', 'steeple', '3000m SC 8:10.00', 'frontrunner', 0.985],
+    ['Hillary Bor', 'M', 'United States', 'HOKA NAZ Elite', 'steeple', '3000m SC 8:08.41', 'frontrunner', 0.978],
+    ['Evan Jager', 'M', 'United States', 'Nike', 'steeple', '3000m SC 8:00.45', 'sitkick', 0.98],
+    ['Kenenisa Bekele', 'M', 'Ethiopia', 'Nike', 'distance', '10000m 26:17.53', 'grinder', 0.975],
+    ['Mohammed Ahmed', 'M', 'Canada', 'Nike', 'distance', '10000m 26:43.00', 'grinder', 0.978],
+    ['Daniel Ebenyo', 'M', 'Kenya', 'Adidas', 'distance', '10000m 26:57.00', 'frontrunner', 0.982],
+    ['Yomif Kejelcha', 'M', 'Ethiopia', 'Nike', 'distance', '10000m 26:31.01', 'frontrunner', 0.976],
+    ['Jimmy Gressier', 'M', 'France', 'Nike', 'distance', '5000m 12:54.00', 'grinder', 0.986],
+    ['Geoffrey Kamworor', 'M', 'Kenya', 'Nike', 'xc', 'Half 58:01', 'frontrunner', 0.98],
+    // Women
+    ['Dina Asher-Smith', 'F', 'Great Britain', 'Nike', 'sprint', '200m 21.88', 'sitkick', 0.975],
+    ['Daryll Neita', 'F', 'Great Britain', 'Nike', 'sprint', '200m 22.01', 'frontrunner', 0.98],
+    ['Shericka Jackson', 'F', 'Jamaica', 'Puma', 'sprint', '200m 21.41', 'sitkick', 0.965],
+    ['Rhasidat Adeleke', 'F', 'Ireland', 'Nike', 'sprint', '400m 49.07', 'frontrunner', 0.97],
+    ['Lieke Klaver', 'F', 'Netherlands', 'Nike', 'sprint', '400m 49.58', 'frontrunner', 0.976],
+    ['Laviai Nielsen', 'F', 'Great Britain', 'Nike', 'sprint', '400m 49.87', 'grinder', 0.982],
+    ['Candice McLeod', 'F', 'Jamaica', 'Puma', 'sprint', '400m 49.51', 'sitkick', 0.98],
+    ['Nickisha Pryce', 'F', 'Jamaica', 'Puma', 'sprint', '400m 48.89', 'frontrunner', 0.972],
+    ['Amber Anning', 'F', 'Great Britain', 'Nike', 'sprint', '400m 49.26', 'grinder', 0.974],
+    ['Talitha Diggs', 'F', 'United States', 'adidas', 'sprint', '400m 49.93', 'frontrunner', 0.982],
+    ['Diribe Welteji', 'F', 'Ethiopia', 'Nike', 'mid', '1500m 3:52.75', 'grinder', 0.974],
+    ['Freweyni Hailu', 'F', 'Ethiopia', 'Nike', 'mid', '1500m 3:54.00', 'sitkick', 0.98],
+    ['Nikki Hiltz', 'F', 'United States', 'lululemon', 'mid', '1500m 3:57.76', 'sitkick', 0.978],
+    ['Elle St. Pierre', 'F', 'United States', 'New Balance', 'mid', '1500m 3:56.00', 'sitkick', 0.976],
+    ['Jemma Reekie', 'F', 'Great Britain', 'Nike', 'mid', '800m 1:55.61', 'frontrunner', 0.978],
+    ['Halimah Nakaayi', 'F', 'Uganda', 'Adidas', 'mid', '800m 1:57.26', 'grinder', 0.982],
+    ['Natoya Goule-Toppin', 'F', 'Jamaica', 'Adidas', 'mid', '800m 1:56.15', 'frontrunner', 0.98],
+    ['Habitam Alemu', 'F', 'Ethiopia', 'Nike', 'mid', '800m 1:56.71', 'grinder', 0.982],
+    ['Beatrice Chepkoech', 'F', 'Kenya', 'Nike', 'steeple', '3000m SC 8:44.32', 'frontrunner', 0.972],
+    ['Sembo Almayew', 'F', 'Ethiopia', 'Nike', 'steeple', '3000m SC 9:00.00', 'grinder', 0.98],
+    ['Gesa Krause', 'F', 'Germany', 'Nike', 'steeple', '3000m SC 9:03.30', 'sitkick', 0.98],
+    ['Courtney Frerichs', 'F', 'United States', 'Nike Bowerman', 'steeple', '3000m SC 8:57.77', 'grinder', 0.978],
+    ['Emma Coburn', 'F', 'United States', 'New Balance', 'steeple', '3000m SC 9:02.35', 'sitkick', 0.978],
+    ['Jackline Chepkoech', 'F', 'Kenya', 'Nike', 'steeple', '3000m SC 8:57.00', 'grinder', 0.982],
+    ['Gudaf Tsegay', 'F', 'Ethiopia', 'Nike', 'distance', '5000m 14:00.21', 'frontrunner', 0.97],
+    ['Hellen Obiri', 'F', 'Kenya', 'On', 'distance', '5000m 14:18.37', 'sitkick', 0.974],
+    ['Letesenbet Gidey', 'F', 'Ethiopia', 'Nike', 'distance', '10000m 29:01.03', 'grinder', 0.97],
+    ['Tsigie Gebreselama', 'F', 'Ethiopia', 'On', 'distance', '10000m 29:50.00', 'grinder', 0.982],
+    ['Margaret Kipkemboi', 'F', 'Kenya', 'Nike', 'distance', '5000m 14:30.00', 'sitkick', 0.98],
+    ['Agnes Ngetich', 'F', 'Kenya', 'Nike', 'xc', '10K road 28:46', 'frontrunner', 0.98],
   ],
   OLYMPICS: [
-    { id: 'noah-lyles', name: 'Noah Lyles', country: 'United States', flag: '🇺🇸', team: 'United States', specialty: 'sprint', pr: '200m 19.31', archetype: 'sitkick', strength: 0.965, source: 'Athletic.net' },
-    { id: 'gabby-thomas', name: 'Gabby Thomas', country: 'United States', flag: '🇺🇸', team: 'United States', specialty: 'sprint', pr: '200m 21.60', archetype: 'grinder', strength: 0.97, source: 'Athletic.net' },
-    { id: 'sydney-mclaughlin-l', name: 'Sydney McLaughlin-Levrone', country: 'United States', flag: '🇺🇸', team: 'New Balance', specialty: 'sprint', pr: '400mH 50.37 WR', archetype: 'frontrunner', strength: 0.955, source: 'Athletic.net' },
-    { id: 'marileidy-paulino', name: 'Marileidy Paulino', country: 'Dominican Republic', flag: '🇩🇴', team: 'Dominican Republic', specialty: 'sprint', pr: '400m 48.17', archetype: 'sitkick', strength: 0.96, source: 'Athletic.net' },
-    { id: 'quincy-hall', name: 'Quincy Hall', country: 'United States', flag: '🇺🇸', team: 'United States', specialty: 'sprint', pr: '400m 43.40', archetype: 'sitkick', strength: 0.963, source: 'Athletic.net' },
-    { id: 'letsile-tebogo', name: 'Letsile Tebogo', country: 'Botswana', flag: '🇧🇼', team: 'Botswana', specialty: 'sprint', pr: '200m 19.46', archetype: 'sitkick', strength: 0.963, source: 'Athletic.net' },
-    { id: 'emmanuel-wanyonyi', name: 'Emmanuel Wanyonyi', country: 'Kenya', flag: '🇰🇪', team: 'Kenya', specialty: 'mid', pr: '800m 1:41.11', archetype: 'frontrunner', strength: 0.965, source: 'Athletic.net' },
-    { id: 'marco-arop', name: 'Marco Arop', country: 'Canada', flag: '🇨🇦', team: 'Canada', specialty: 'mid', pr: '800m 1:41.20', archetype: 'sitkick', strength: 0.97, source: 'Athletic.net' },
-    { id: 'faith-kipyegon', name: 'Faith Kipyegon', country: 'Kenya', flag: '🇰🇪', team: 'Kenya', specialty: 'mid', pr: '1500m 3:49.04 WR', archetype: 'sitkick', strength: 0.952, source: 'Athletic.net' },
-    { id: 'beatrice-chebet', name: 'Beatrice Chebet', country: 'Kenya', flag: '🇰🇪', team: 'Kenya', specialty: 'distance', pr: '5000m 14:03.05', archetype: 'sitkick', strength: 0.96, source: 'Athletic.net' },
-    { id: 'sifan-hassan', name: 'Sifan Hassan', country: 'Netherlands', flag: '🇳🇱', team: 'Netherlands', specialty: 'distance', pr: '10000m 29:06.82', archetype: 'sitkick', strength: 0.965, source: 'Athletic.net' },
-    { id: 'eliud-kipchoge', name: 'Eliud Kipchoge', country: 'Kenya', flag: '🇰🇪', team: 'Kenya', specialty: 'distance', pr: 'Marathon 2:01:09', archetype: 'grinder', strength: 0.97, source: 'Athletic.net' },
-    { id: 'kenenisa-bekele', name: 'Kenenisa Bekele', country: 'Ethiopia', flag: '🇪🇹', team: 'Ethiopia', specialty: 'distance', pr: '10000m 26:17.53', archetype: 'grinder', strength: 0.975, source: 'Athletic.net' },
-    { id: 'joshua-cheptegei', name: 'Joshua Cheptegei', country: 'Uganda', flag: '🇺🇬', team: 'Uganda', specialty: 'distance', pr: '10000m 26:11.00', archetype: 'grinder', strength: 0.96, source: 'Athletic.net' },
-    { id: 'jakob-ingebrigtsen', name: 'Jakob Ingebrigtsen', country: 'Norway', flag: '🇳🇴', team: 'Norway', specialty: 'mid', pr: '1500m 3:26.73', archetype: 'frontrunner', strength: 0.965, source: 'Athletic.net' },
-    { id: 'josh-kerr', name: 'Josh Kerr', country: 'Great Britain', flag: '🇬🇧', team: 'Great Britain', specialty: 'mid', pr: '1500m 3:27.79', archetype: 'sitkick', strength: 0.97, source: 'Athletic.net' },
-    { id: 'cole-hocker', name: 'Cole Hocker', country: 'United States', flag: '🇺🇸', team: 'United States', specialty: 'mid', pr: '1500m 3:27.65', archetype: 'sitkick', strength: 0.962, source: 'Athletic.net' },
-    { id: 'soufiane-el-bakkali', name: 'Soufiane El Bakkali', country: 'Morocco', flag: '🇲🇦', team: 'Morocco', specialty: 'steeple', pr: '3000m SC 8:03.66', archetype: 'sitkick', strength: 0.965, source: 'Athletic.net' },
-    { id: 'beatrice-chepkoech', name: 'Beatrice Chepkoech', country: 'Kenya', flag: '🇰🇪', team: 'Kenya', specialty: 'steeple', pr: '3000m SC 8:44.32 WR', archetype: 'frontrunner', strength: 0.97, source: 'Athletic.net' },
-    { id: 'lamecha-girma', name: 'Lamecha Girma', country: 'Ethiopia', flag: '🇪🇹', team: 'Ethiopia', specialty: 'steeple', pr: '3000m SC 7:52.11 WR', archetype: 'grinder', strength: 0.958, source: 'Athletic.net' },
+    // Men
+    ['Noah Lyles', 'M', 'United States', 'adidas', 'sprint', '200m 19.31', 'sitkick', 0.965],
+    ['Letsile Tebogo', 'M', 'Botswana', 'Nike', 'sprint', '200m 19.46', 'sitkick', 0.963],
+    ['Quincy Hall', 'M', 'United States', 'adidas', 'sprint', '400m 43.40', 'sitkick', 0.965],
+    ['Kenny Bednarek', 'M', 'United States', 'Nike', 'sprint', '200m 19.59', 'frontrunner', 0.968],
+    ['Matthew Hudson-Smith', 'M', 'Great Britain', 'New Balance', 'sprint', '400m 43.44', 'frontrunner', 0.97],
+    ['Muzala Samukonga', 'M', 'Zambia', 'Nike', 'sprint', '400m 43.74', 'frontrunner', 0.972],
+    ['Emmanuel Wanyonyi', 'M', 'Kenya', 'adidas', 'mid', '800m 1:41.11', 'frontrunner', 0.965],
+    ['Marco Arop', 'M', 'Canada', 'New Balance', 'mid', '800m 1:41.20', 'sitkick', 0.97],
+    ['Djamel Sedjati', 'M', 'Algeria', 'Nike', 'mid', '800m 1:41.46', 'frontrunner', 0.968],
+    ['Jakob Ingebrigtsen', 'M', 'Norway', 'Nike', 'mid', '1500m 3:26.73', 'frontrunner', 0.965],
+    ['Cole Hocker', 'M', 'United States', 'Nike', 'mid', '1500m 3:27.65', 'sitkick', 0.962],
+    ['Josh Kerr', 'M', 'Great Britain', 'Brooks', 'mid', '1500m 3:27.79', 'sitkick', 0.968],
+    ['Yared Nuguse', 'M', 'United States', 'On', 'mid', '1500m 3:27.80', 'grinder', 0.966],
+    ['Soufiane El Bakkali', 'M', 'Morocco', 'adidas', 'steeple', '3000m SC 8:03.66', 'sitkick', 0.965],
+    ['Kenneth Rooks', 'M', 'United States', 'Nike', 'steeple', '3000m SC 8:06.41', 'grinder', 0.972],
+    ['Abraham Kibiwot', 'M', 'Kenya', 'Nike', 'steeple', '3000m SC 8:06.64', 'frontrunner', 0.974],
+    ['Lamecha Girma', 'M', 'Ethiopia', 'Nike', 'steeple', '3000m SC 7:52.11', 'grinder', 0.958],
+    ['Joshua Cheptegei', 'M', 'Uganda', 'Nike', 'distance', '10000m 26:11.00', 'grinder', 0.96],
+    ['Grant Fisher', 'M', 'United States', 'Nike Bowerman', 'distance', '5000m 12:51.84', 'sitkick', 0.962],
+    ['Selemon Barega', 'M', 'Ethiopia', 'Nike', 'distance', '5000m 12:43.02', 'sitkick', 0.965],
+    ['Berihu Aregawi', 'M', 'Ethiopia', 'Nike', 'distance', '5000m 12:40.45', 'frontrunner', 0.966],
+    ['Eliud Kipchoge', 'M', 'Kenya', 'Nike', 'distance', 'Marathon 2:01:09', 'frontrunner', 0.968],
+    // Women
+    ['Gabby Thomas', 'F', 'United States', 'New Balance', 'sprint', '200m 21.60', 'grinder', 0.968],
+    ['Julien Alfred', 'F', 'Saint Lucia', 'Puma', 'sprint', '200m 21.86', 'frontrunner', 0.966],
+    ["Sha'Carri Richardson", 'F', 'United States', 'Nike', 'sprint', '200m 21.92', 'frontrunner', 0.97],
+    ['Brittany Brown', 'F', 'United States', 'adidas', 'sprint', '200m 21.90', 'sitkick', 0.972],
+    ['Marileidy Paulino', 'F', 'Dominican Republic', 'Adidas', 'sprint', '400m 48.17', 'sitkick', 0.96],
+    ['Salwa Eid Naser', 'F', 'Bahrain', 'Nike', 'sprint', '400m 48.14', 'grinder', 0.965],
+    ['Natalia Kaczmarek', 'F', 'Poland', 'Nike', 'sprint', '400m 48.98', 'frontrunner', 0.968],
+    ['Sydney McLaughlin-Levrone', 'F', 'United States', 'New Balance', 'sprint', '400m 48.74', 'frontrunner', 0.955],
+    ['Femke Bol', 'F', 'Netherlands', 'Nike', 'sprint', '400m 49.17', 'grinder', 0.965],
+    ['Faith Kipyegon', 'F', 'Kenya', 'Nike', 'mid', '1500m 3:49.04', 'sitkick', 0.952],
+    ['Keely Hodgkinson', 'F', 'Great Britain', 'Nike', 'mid', '800m 1:54.61', 'frontrunner', 0.96],
+    ['Mary Moraa', 'F', 'Kenya', 'Adidas', 'mid', '800m 1:56.03', 'frontrunner', 0.968],
+    ['Tsige Duguma', 'F', 'Ethiopia', 'Nike', 'mid', '800m 1:57.73', 'sitkick', 0.972],
+    ['Jessica Hull', 'F', 'Australia', 'On', 'mid', '1500m 3:52.63', 'grinder', 0.968],
+    ['Georgia Bell', 'F', 'Great Britain', 'New Balance', 'mid', '1500m 3:52.61', 'sitkick', 0.97],
+    ['Sifan Hassan', 'F', 'Netherlands', 'Nike', 'distance', '10000m 29:06.82', 'sitkick', 0.965],
+    ['Beatrice Chebet', 'F', 'Kenya', 'Nike', 'distance', '5000m 14:03.05', 'sitkick', 0.96],
+    ['Nadia Battocletti', 'F', 'Italy', 'Nike', 'distance', '10000m 30:43.00', 'grinder', 0.966],
+    ['Winfred Yavi', 'F', 'Bahrain', 'Nike', 'steeple', '3000m SC 8:44.75', 'frontrunner', 0.966],
+    ['Peruth Chemutai', 'F', 'Uganda', 'Nike', 'steeple', '3000m SC 8:53.34', 'frontrunner', 0.968],
+    ['Faith Cherotich', 'F', 'Kenya', 'Nike', 'steeple', '3000m SC 8:55.15', 'grinder', 0.97],
+    ['Alice Finot', 'F', 'France', 'Nike', 'steeple', '3000m SC 8:58.67', 'sitkick', 0.972],
   ],
 };
 
-const SPECIALTY_FIT: Record<EventId, { primary: AthleteDef['specialty'][]; secondary: AthleteDef['specialty'][] }> = {
-  '200m': { primary: ['sprint', 'mid'], secondary: ['distance', 'steeple', 'xc'] },
-  '400m': { primary: ['sprint', 'mid'], secondary: ['steeple', 'distance', 'xc'] },
-  '600m': { primary: ['sprint', 'mid'], secondary: ['distance', 'steeple', 'xc'] },
-  '800m': { primary: ['mid', 'sprint'], secondary: ['distance', 'steeple', 'xc'] },
-  '1000m': { primary: ['mid', 'distance'], secondary: ['sprint', 'steeple', 'xc'] },
-  '1500m': { primary: ['mid', 'distance', 'steeple'], secondary: ['sprint', 'xc'] },
-  '3000m_SC': { primary: ['steeple', 'distance', 'mid'], secondary: ['xc', 'sprint'] },
-  '2000m_SC': { primary: ['steeple', 'distance', 'mid'], secondary: ['xc', 'sprint'] },
-  '5000m': { primary: ['distance', 'mid', 'steeple'], secondary: ['xc', 'sprint'] },
-  '10000m': { primary: ['distance', 'steeple'], secondary: ['mid', 'xc', 'sprint'] },
-  XC_5K: { primary: ['distance', 'xc', 'steeple'], secondary: ['mid', 'sprint'] },
-  XC_6K: { primary: ['distance', 'xc', 'steeple'], secondary: ['mid', 'sprint'] },
-  XC_8K: { primary: ['distance', 'xc', 'steeple'], secondary: ['mid', 'sprint'] },
-  XC_10K: { primary: ['distance', 'xc', 'steeple'], secondary: ['mid', 'sprint'] },
+function slugName(name: string): string {
+  return name
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function toAthlete(level: RankId, seed: Seed): AthleteDef {
+  const [name, gender, country, team, specialty, pr, archetype, strength] = seed;
+  return {
+    id: `${level.toLowerCase().replace(/_/g, '-')}-${slugName(name)}`,
+    name,
+    gender,
+    country,
+    team,
+    specialty,
+    pr,
+    archetype,
+    strength,
+    level,
+    source: 'World Athletics',
+  };
+}
+
+export const ATHLETE_POOLS = Object.fromEntries(
+  RANK_LEVELS.map((level) => [level, POOL_SEEDS[level].map((seed) => toAthlete(level, seed))]),
+) as Record<RankId, AthleteDef[]>;
+
+export const ALL_ATHLETES: AthleteDef[] = RANK_LEVELS.flatMap((level) => ATHLETE_POOLS[level]);
+
+/** Legacy and secondary event fits. Kept small: the primary list drives selection. */
+export const SPECIALTY_LABELS: Record<AthleteSpecialty, string> = {
+  sprint: 'sprinter',
+  mid: 'middle-distance',
+  steeple: 'steeplechaser',
+  distance: 'distance',
+  xc: 'cross-country',
+};
+
+/** Which specialties fit each event, in preference order. */
+export const EVENT_SPECIALTY_FIT: Record<EventId, AthleteSpecialty[]> = {
+  '200m': ['sprint'],
+  '400m': ['sprint'],
+  '600m': ['sprint', 'mid'],
+  '800m': ['mid'],
+  '1000m': ['mid'],
+  '1500m': ['mid'],
+  '2000m_SC': ['steeple'],
+  '3000m_SC': ['steeple'],
+  '5000m': ['distance'],
+  '10000m': ['distance'],
+  XC_5K: ['xc', 'distance'],
+  XC_6K: ['xc', 'distance'],
+  XC_8K: ['xc', 'distance'],
+  XC_10K: ['xc', 'distance'],
 };
 
 function hashSeed(str: string): number {
@@ -244,10 +501,48 @@ function mulberry32(seed: number) {
   };
 }
 
+function genderFor(division: Division): AthleteGender {
+  return division === 'FEMALE' ? 'F' : 'M';
+}
+
+/** Levels ordered from the target level outward: exact level first, then the closest levels. */
+export function levelOrderFrom(rank: RankId): RankId[] {
+  const target = RANK_LEVELS.indexOf(rank);
+  if (target < 0) return RANK_LEVELS;
+  return RANK_LEVELS.map((id, index) => ({ id, index }))
+    .sort((a, b) => Math.abs(a.index - target) - Math.abs(b.index - target) || b.index - a.index)
+    .map((x) => x.id);
+}
+
+/** Real athletes of a tour level for the given gender, strongest first. */
+export function athletesAtLevel(rank: RankId, division: Division): AthleteDef[] {
+  const gender = genderFor(division);
+  return ATHLETE_POOLS[rank].filter((a) => a.gender === gender);
+}
+
 /**
- * Pick real opponents for a race, ordered so the strongest sit at the front of the pool.
- * The field is international: when the player's home country fills most of the first
- * picks, the weakest home picks are swapped for rated runners from other nations.
+ * Pick a real rival at (or near) the given level, with the same gender as the
+ * player's tour division. Returns null when every name is already taken.
+ */
+export function pickRivalAthlete(
+  rank: RankId,
+  division: Division,
+  existingNames: string[],
+  rng: () => number = Math.random,
+): AthleteDef | null {
+  const gender = genderFor(division);
+  const used = new Set(existingNames.map((n) => n.trim().toLowerCase()));
+  for (const level of levelOrderFrom(rank)) {
+    const pool = ATHLETE_POOLS[level].filter((a) => a.gender === gender && !used.has(a.name.toLowerCase()));
+    if (pool.length > 0) return pool[Math.floor(rng() * pool.length)];
+  }
+  return null;
+}
+
+/**
+ * Pick real opponents for a race: same gender as the player's division, event
+ * type that fits the distance, and the player's own level first. If a level
+ * has too few runners for one event, the closest level fills the gap.
  */
 export function pickOpponents(
   rank: RankId,
@@ -255,62 +550,64 @@ export function pickOpponents(
   seedKey: string,
   count = 7,
   homeCountryCode = 'USA',
+  division: Division = 'MALE',
 ): AthleteDef[] {
-  const pool = ATHLETE_POOLS[rank];
-  const fit = SPECIALTY_FIT[eventId];
-  const rand = mulberry32(hashSeed(`${rank}:${eventId}:${seedKey}`));
+  const gender = genderFor(division);
+  const fit = EVENT_SPECIALTY_FIT[eventId];
+  const rand = mulberry32(hashSeed(`${rank}:${eventId}:${gender}:${seedKey}`));
   const shuffled = (list: AthleteDef[]) => {
     const copy = [...list];
-    // Fisher-Yates with seeded rng
     for (let i = copy.length - 1; i > 0; i--) {
       const j = Math.floor(rand() * (i + 1));
       [copy[i], copy[j]] = [copy[j], copy[i]];
     }
     return copy;
   };
-  const primary = shuffled(pool.filter((a) => fit.primary.includes(a.specialty)));
-  const secondary = shuffled(
-    pool.filter((a) => !fit.primary.includes(a.specialty) && fit.secondary.includes(a.specialty)),
-  );
-  const chosen: AthleteDef[] = [];
-  const take = (list: AthleteDef[]) => {
-    for (const a of list) {
-      if (chosen.length >= count) break;
-      if (!chosen.some((c) => c.id === a.id)) chosen.push(a);
-    }
-  };
-  take(primary);
-  if (chosen.length < count) take(secondary);
-  if (chosen.length < count) take(shuffled(pool));
 
-  // International field: about 40% of the pool comes from outside the player's
-  // home country when the pools have enough foreign runners. Swaps prefer
-  // foreign runners who fit the event, so a sprint still lines up sprinters.
   const isHome = (a: AthleteDef) => athleteCountryCode(a.country) === homeCountryCode;
-  const foreignPool = pool.filter((a) => !isHome(a));
-  const targetForeign = Math.min(foreignPool.length, Math.max(2, Math.ceil(count * 0.4)));
-  let foreignCount = chosen.filter((a) => !isHome(a)).length;
-  const swapCandidates = [
-    ...shuffled(foreignPool.filter((a) => fit.primary.includes(a.specialty))),
-    ...shuffled(foreignPool.filter((a) => !fit.primary.includes(a.specialty) && fit.secondary.includes(a.specialty))),
-    ...shuffled(foreignPool.filter((a) => !fit.primary.includes(a.specialty) && !fit.secondary.includes(a.specialty))),
-  ];
-  for (const incoming of swapCandidates) {
-    if (foreignCount >= targetForeign) break;
-    if (chosen.some((c) => c.id === incoming.id)) continue;
-    // Swap out the lowest-rated home runner for this foreign runner.
-    let weakestHome = -1;
-    for (let i = 0; i < chosen.length; i++) {
-      if (isHome(chosen[i])) {
-        if (weakestHome < 0 || chosen[i].strength > chosen[weakestHome].strength) weakestHome = i;
+  const targetForeign = Math.max(2, Math.ceil(count * 0.4));
+
+  // Level first, then specialty preference inside that level. Inside each
+  // level, mix in foreign runners when that level has them, so the field is
+  // international without pulling stars down from higher levels.
+  const chosen: AthleteDef[] = [];
+  const taken = new Set<string>();
+  let foreignCount = 0;
+  for (const level of levelOrderFrom(rank)) {
+    const levelPool: AthleteDef[] = [];
+    for (const spec of fit) {
+      for (const a of shuffled(ATHLETE_POOLS[level].filter((x) => x.gender === gender && x.specialty === spec))) {
+        if (!taken.has(a.id)) levelPool.push(a);
       }
     }
-    if (weakestHome < 0) break;
-    chosen[weakestHome] = incoming;
-    foreignCount++;
+    const foreign = levelPool.filter((a) => !isHome(a));
+    const home = levelPool.filter(isHome);
+    while (chosen.length < count && (foreign.length > 0 || home.length > 0)) {
+      if (foreignCount < targetForeign && foreign.length > 0) {
+        const a = foreign.shift()!;
+        taken.add(a.id);
+        chosen.push(a);
+        foreignCount++;
+        if (chosen.length < count && home.length > 0) {
+          const h = home.shift()!;
+          taken.add(h.id);
+          chosen.push(h);
+        }
+      } else if (home.length > 0) {
+        const h = home.shift()!;
+        taken.add(h.id);
+        chosen.push(h);
+      } else {
+        const a = foreign.shift()!;
+        taken.add(a.id);
+        chosen.push(a);
+        foreignCount++;
+      }
+    }
+    if (chosen.length >= count) break;
   }
 
-  // Strongest sit at the front of the pool so each race has a headliner fans know.
+  // Strongest sit at the front of the pool (lower strength value = stronger).
   chosen.sort((a, b) => a.strength - b.strength);
   return chosen.slice(0, count);
 }

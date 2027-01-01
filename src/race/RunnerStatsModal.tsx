@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { RaceResultRow, RaceSetup } from '../types';
+import type { BotArchetype, RaceResultRow, RaceSetup } from '../types';
 import { ModalShell } from '../ui/Modal';
 import { Flag } from '../ui/Flag';
 import { Icon } from '../ui/Icon';
@@ -7,19 +7,35 @@ import { ARCHETYPE_META } from '../simulation/aiBots';
 import { RUNNER_SEASON_COUNT, runnerSeasonStats } from '../simulation/runnerSeasons';
 import { countryName } from '../data/countries';
 import { formatTime, ordinal } from '../utils/format';
+import { useGameStore } from '../store/useGameStore';
+import { useUiStore } from '../store/useUiStore';
+import { audioEngine } from '../audio/AudioEngine';
 
 interface RunnerStatsModalProps {
   setup: RaceSetup;
   result: RaceResultRow;
+  /** Player's finishing place in this race, used to start the rivalry series. */
+  playerPlacement: number;
   onClose: () => void;
 }
 
+const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
 /** Popup with an opponent's season-by-season record, opened from the results list. */
-export function RunnerStatsModal({ setup, result, onClose }: RunnerStatsModalProps) {
+export function RunnerStatsModal({ setup, result, playerPlacement, onClose }: RunnerStatsModalProps) {
+  const career = useGameStore((s) => s.career);
+  const makeRival = useGameStore((s) => s.makeRival);
+  const teamUp = useGameStore((s) => s.teamUp);
+  const showToast = useUiStore((s) => s.showToast);
+
   const bot = setup.bots.find((b) => b.id === result.id);
   const archetype = bot?.archetype ?? (result.isRival ? setup.rival?.archetype : undefined);
   const meta = archetype ? ARCHETYPE_META[archetype] : null;
   const fieldSize = setup.bots.length + 1;
+
+  // Read the live career so the buttons update after a rival or teammate switch.
+  const alreadyRival = (career?.rivals ?? []).some((r) => sameName(r.name, result.name));
+  const alreadyTeammate = (career?.teammates ?? []).some((t) => sameName(t.name, result.name));
 
   const seasons = useMemo(
     () =>
@@ -37,6 +53,48 @@ export function RunnerStatsModal({ setup, result, onClose }: RunnerStatsModalPro
   const bestEver = useMemo(() => Math.min(...seasons.map((s) => s.best)), [seasons]);
   const totalWins = useMemo(() => seasons.reduce((sum, s) => sum + s.wins, 0), [seasons]);
 
+  const linkInput = () => {
+    const botArchetype = bot?.archetype;
+    // Rival bots carry the generic RIVAL tag; use the rival's real racing style instead.
+    const rawArchetype: BotArchetype | undefined =
+      botArchetype && botArchetype !== 'RIVAL' ? botArchetype : (setup.rival?.archetype ?? botArchetype);
+    const racingArchetype: BotArchetype = rawArchetype && rawArchetype !== 'RIVAL' ? rawArchetype : 'GRINDER';
+    return {
+      result,
+      archetype: racingArchetype,
+      sinceRank: career!.rank,
+      year: setup.year,
+      week: setup.week,
+      venueId: setup.venue.id,
+      eventId: setup.event.id,
+      playerBeat: result.placement > playerPlacement,
+    };
+  };
+
+  const handleMakeRival = () => {
+    if (!career) return;
+    const res = makeRival(linkInput());
+    if (res.error) {
+      showToast(res.error, 'warn');
+      audioEngine.playUI('warning');
+      return;
+    }
+    audioEngine.playUI('confirm');
+    showToast(res.message ?? `${result.name} is now your rival.`, 'good');
+  };
+
+  const handleTeamUp = () => {
+    if (!career) return;
+    const res = teamUp(linkInput());
+    if (res.error) {
+      showToast(res.error, 'warn');
+      audioEngine.playUI('warning');
+      return;
+    }
+    audioEngine.playUI('confirm');
+    showToast(res.message ?? `${result.name} is now your teammate.`, 'good');
+  };
+
   return (
     <ModalShell
       eyebrow={`${setup.event.shortName} · Season stats`}
@@ -53,9 +111,14 @@ export function RunnerStatsModal({ setup, result, onClose }: RunnerStatsModalPro
               {meta ? `${meta.label} · ${meta.blurb}` : 'Runner'}
             </div>
           </div>
-          {result.isRival && (
+          {alreadyRival && (
             <span className="chip bg-gold text-ink-900">
               <Icon name="target" className="h-3.5 w-3.5" /> RIVAL
+            </span>
+          )}
+          {alreadyTeammate && (
+            <span className="chip bg-cyan/20 text-cyan">
+              <Icon name="users" className="h-3.5 w-3.5" /> TEAMMATE
             </span>
           )}
         </div>
@@ -108,6 +171,32 @@ export function RunnerStatsModal({ setup, result, onClose }: RunnerStatsModalPro
 
         <p className="mt-3 text-xs leading-relaxed text-chalk/55">
           Last {RUNNER_SEASON_COUNT} seasons. Best times are for the {setup.event.name} ({setup.event.shortName}); the current season includes this race.
+        </p>
+
+        <div className="mt-4 flex flex-col gap-2.5 border-t-2 border-ink-700 pt-4 sm:flex-row">
+          <button
+            type="button"
+            className="btn-primary flex-1 !py-3 !text-sm"
+            onClick={handleMakeRival}
+            disabled={alreadyRival || !career}
+            data-testid="make-rival-button"
+          >
+            <Icon name={alreadyRival ? 'check' : 'target'} className="h-4 w-4" />{' '}
+            {alreadyRival ? 'Your rival' : 'Become a rival'}
+          </button>
+          <button
+            type="button"
+            className="btn-lime flex-1 !py-3 !text-sm"
+            onClick={handleTeamUp}
+            disabled={alreadyTeammate || !career}
+            data-testid="team-up-button"
+          >
+            <Icon name={alreadyTeammate ? 'check' : 'users'} className="h-4 w-4" />{' '}
+            {alreadyTeammate ? 'On your team' : 'Team up'}
+          </button>
+        </div>
+        <p className="mt-2 text-[11px] leading-relaxed text-chalk/50">
+          A rival can be challenged to a rematch from Team &gt; Rivals. A teammate joins your list in Team &gt; Teammates.
         </p>
       </div>
     </ModalShell>

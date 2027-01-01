@@ -310,6 +310,19 @@ export interface RivalState {
   rematches: number;
 }
 
+/** A runner who joined the player's team from a race result. */
+export interface TeammateState {
+  id: string;
+  name: string;
+  countryCode: string;
+  archetype: BotArchetype;
+  colorPrimary: string;
+  colorSecondary: string;
+  sinceRank: RankId;
+  sinceYear: number;
+  sinceWeek: number;
+}
+
 /* ----------------------------- Daily goals ----------------------------- */
 
 export type DailyGoalKind = 'SESSION' | 'TRAIN' | 'RECOVER' | 'LIFE' | 'TEAM';
@@ -447,6 +460,8 @@ export interface CareerState {
   coachId: string;
   sponsor: SponsorState | null;
   rivals: RivalState[];
+  /** Runners the player teamed up with from race results. */
+  teammates?: TeammateState[];
   weekly: WeeklyFlags;
   /** Weeks in a row with no training and no racing. Fitness slips after two. */
   idleWeeks?: number;

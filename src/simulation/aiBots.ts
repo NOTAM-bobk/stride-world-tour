@@ -1,5 +1,5 @@
-import { BOT_KIT_COLORS, FIRST_NAMES, LAST_NAMES } from '../data/names';
-import { ATHLETE_POOLS, athleteArchetype, athleteCountryCode, pickOpponents } from '../data/athletes';
+import { BOT_KIT_COLORS, firstNamesFor, LAST_NAMES } from '../data/names';
+import { athleteArchetype, athleteCountryCode, pickOpponents, pickRivalAthlete } from '../data/athletes';
 import { COUNTRIES } from '../data/countries';
 import { currentWorldRecordFor } from '../data/events';
 import { DIFFICULTY_META, eventBaseSpeed, speedFactor, toGameTime } from './racePhysics';
@@ -30,9 +30,10 @@ export const ARCHETYPE_META: Record<BotArchetype, { label: string; blurb: string
 
 const HAIR_COLORS = ['#1C1917', '#3B2314', '#6B4423', '#A16207', '#D6A25E', '#111827', '#7C2D12'];
 
-function personFromRng(rng: () => number, used: Set<string>): { name: string; countryCode: string } {
+function personFromRng(rng: () => number, used: Set<string>, division: Division): { name: string; countryCode: string } {
+  const firstNames = firstNamesFor(division);
   for (let attempt = 0; attempt < 30; attempt++) {
-    const first = FIRST_NAMES[Math.floor(rng() * FIRST_NAMES.length)];
+    const first = firstNames[Math.floor(rng() * firstNames.length)];
     const last = LAST_NAMES[Math.floor(rng() * LAST_NAMES.length)];
     const name = `${first} ${last}`;
     if (!used.has(name)) {
@@ -46,21 +47,27 @@ function personFromRng(rng: () => number, used: Set<string>): { name: string; co
   return { name: fallback, countryCode: 'USA' };
 }
 
-export function createRival(existingNames: string[], seed: number, sinceRank: RankId): RivalState {
+export function createRival(
+  existingNames: string[],
+  seed: number,
+  sinceRank: RankId,
+  division: Division = 'MALE',
+): RivalState {
   const rng = mulberry32(seed);
   const used = new Set(existingNames);
-  // Real athletes from the current rank pool become named rivals.
-  const rivalPool = (ATHLETE_POOLS[sinceRank] ?? []).filter((a) => !used.has(a.name));
+  // Real athletes from the current level, with the player's gender, become named rivals.
+  const real = pickRivalAthlete(sinceRank, division, existingNames, rng);
   let person: { name: string; countryCode: string };
-  if (rivalPool.length > 0) {
-    const a = rivalPool[Math.floor(rng() * rivalPool.length)];
-    used.add(a.name);
-    person = { name: a.name, countryCode: athleteCountryCode(a.country) };
+  let archetype: BotArchetype;
+  if (real) {
+    used.add(real.name);
+    person = { name: real.name, countryCode: athleteCountryCode(real.country) };
+    archetype = athleteArchetype(real);
   } else {
-    person = personFromRng(rng, used);
+    person = personFromRng(rng, used, division);
+    const archetypes: BotArchetype[] = ['FRONTRUNNER', 'SIT_KICK', 'GRINDER'];
+    archetype = archetypes[Math.floor(rng() * archetypes.length)];
   }
-  const archetypes: BotArchetype[] = ['FRONTRUNNER', 'SIT_KICK', 'GRINDER'];
-  const archetype = archetypes[Math.floor(rng() * archetypes.length)];
   const kit = BOT_KIT_COLORS[Math.floor(rng() * BOT_KIT_COLORS.length)];
   const id = `rival-${Math.floor(rng() * 1e9).toString(36)}-${sinceRank.toLowerCase()}`;
   return {
@@ -142,6 +149,8 @@ export interface CreateBotsArgs {
   rank: RankId;
   /** Player's country: the field mixes in runners from other nations. */
   homeCountryCode?: string;
+  /** Tour division: the field matches the player's gender. */
+  division: Division;
 }
 
 export interface CreateBotsResult {
@@ -195,9 +204,14 @@ export function createBots(args: CreateBotsArgs): CreateBotsResult {
   };
   const count = Math.max(0, fieldSize - 1);
   // Real athletes for this rank and event: the field is made of runners fans know.
-  const realPool = pickOpponents(rank, event.id, `${meet.id}:${seed}`, count + 6, args.homeCountryCode ?? 'USA').filter(
-    (a) => !used.has(a.name),
-  );
+  const realPool = pickOpponents(
+    rank,
+    event.id,
+    `${meet.id}:${seed}`,
+    count,
+    args.homeCountryCode ?? 'USA',
+    args.division,
+  ).filter((a) => !used.has(a.name));
   let cycleIndex = Math.floor(rng() * archetypeCycle.length);
   for (let i = bots.length; i < count; i++) {
     const real = realPool.shift();
@@ -210,7 +224,7 @@ export function createBots(args: CreateBotsArgs): CreateBotsResult {
     }
     const person = real
       ? { name: real.name, countryCode: athleteCountryCode(real.country) }
-      : personFromRng(rng, used);
+      : personFromRng(rng, used, args.division);
     used.add(person.name);
     const spread = rng() * 11 - 5; // [-5, +6)
     const power = meet.fieldPower + diff.botPower + bias[archetype] + spread;

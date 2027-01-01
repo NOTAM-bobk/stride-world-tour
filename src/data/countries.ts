@@ -31,6 +31,17 @@ const COMPETITION_NATIONS: CountryDef[] = [
   { code: 'DOM', name: 'Dominican Republic', lat: 18.49, lng: -69.93, colors: ['#002D62', '#CE1126'], region: 'Caribbean' },
   { code: 'IRL', name: 'Ireland', lat: 53.35, lng: -6.26, colors: ['#169B62', '#FF883E'], region: 'Europe' },
   { code: 'NZL', name: 'New Zealand', lat: -41.29, lng: 174.78, colors: ['#111827', '#C8102E'], region: 'Oceania' },
+  { code: 'ZAM', name: 'Zambia', lat: -15.39, lng: 28.32, colors: ['#198A00', '#EF7D00'], region: 'Africa' },
+  { code: 'ALG', name: 'Algeria', lat: 36.75, lng: 3.06, colors: ['#006233', '#D21034'], region: 'Africa' },
+  { code: 'BRN', name: 'Bahrain', lat: 26.23, lng: 50.59, colors: ['#CE1126', '#F5F1E6'], region: 'Asia' },
+  { code: 'LCA', name: 'Saint Lucia', lat: 14.01, lng: -60.99, colors: ['#66CCFF', '#FCD856'], region: 'Caribbean' },
+  { code: 'POL', name: 'Poland', lat: 52.23, lng: 21.01, colors: ['#F5F1E6', '#DC143C'], region: 'Europe' },
+  { code: 'GRN', name: 'Grenada', lat: 12.06, lng: -61.75, colors: ['#CE1126', '#FCD116'], region: 'Caribbean' },
+  { code: 'TTO', name: 'Trinidad and Tobago', lat: 10.66, lng: -61.5, colors: ['#CE1126', '#111827'], region: 'Caribbean' },
+  { code: 'LBR', name: 'Liberia', lat: 6.3, lng: -10.8, colors: ['#BF0A30', '#002868'], region: 'Africa' },
+  { code: 'NGR', name: 'Nigeria', lat: 9.08, lng: 7.4, colors: ['#008751', '#F5F1E6'], region: 'Africa' },
+  { code: 'ERI', name: 'Eritrea', lat: 15.32, lng: 38.93, colors: ['#12AD2B', '#4189DD'], region: 'Africa' },
+  { code: 'BAH', name: 'Bahamas', lat: 25.05, lng: -77.35, colors: ['#00778B', '#FFC72C'], region: 'Caribbean' },
 ];
 
 export const COUNTRY_MAP: Record<string, CountryDef> = Object.fromEntries(

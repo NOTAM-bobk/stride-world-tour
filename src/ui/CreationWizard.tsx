@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import type { CelebrationId, Division, FocusId, HairStyle, RunnerProfile, RunnerStats } from '../types';
 import { COUNTRIES } from '../data/countries';
 import { FOCUS_DEFS } from '../data/events';
-import { FIRST_NAMES, LAST_NAMES } from '../data/names';
+import { firstNamesFor, LAST_NAMES } from '../data/names';
 import { EMPTY_GEAR } from '../data/gear';
 import { useGameStore } from '../store/useGameStore';
 import { useUiStore } from '../store/useUiStore';
@@ -128,7 +128,8 @@ export function CreationWizard() {
   const patch = (p: Partial<RunnerProfile>) => setProfile((prev) => ({ ...prev, ...p }));
 
   const randomName = () => {
-    const first = FIRST_NAMES[Math.floor(Math.random() * FIRST_NAMES.length)];
+    const firstNames = firstNamesFor(profile.division);
+    const first = firstNames[Math.floor(Math.random() * firstNames.length)];
     const last = LAST_NAMES[Math.floor(Math.random() * LAST_NAMES.length)];
     patch({ name: `${first} ${last}` });
   };

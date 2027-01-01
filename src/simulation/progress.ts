@@ -204,7 +204,7 @@ export function defaultProfile(): RunnerProfile {
 export function createNewCareer(profile: RunnerProfile, now: number = Date.now()): CareerState {
   const stats = startingStats(profile.focus);
   const rivalSeed = (now % 2147483647) ^ 0x51ed270b;
-  const mainRival = createRival([profile.name], rivalSeed, 'HS_JV');
+  const mainRival = createRival([profile.name], rivalSeed, 'HS_JV', profile.division);
   const base: CareerState = {
     version: 1,
     timingVersion: 3,
@@ -286,6 +286,7 @@ function ensureCareerBlocks(c: CareerState): void {
   c.weekly.rematches = typeof c.weekly.rematches === 'number' ? c.weekly.rematches : 0;
   c.idleWeeks = typeof c.idleWeeks === 'number' && c.idleWeeks > 0 ? Math.floor(c.idleWeeks) : 0;
   c.rivals = c.rivals ?? [];
+  c.teammates = c.teammates ?? [];
   ensureDailyState(c, dayKeyOf());
 }
 
@@ -772,6 +773,7 @@ export function applyRaceToCareer(
         [c.profile.name, ...c.rivals.map((r) => r.name)],
         Math.floor(rng() * 1e9) ^ 0x2f6e2b1,
         'COLLEGE',
+        c.profile.division,
       );
       c.rivals.push(newRival);
       c.news.unshift(news(c.year, c.week, `New rival on campus: ${newRival.name} from ${newRival.countryCode} is already running their mouth.`, 'info'));

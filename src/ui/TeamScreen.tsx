@@ -31,6 +31,7 @@ export function TeamScreen() {
   const currentCoach = COACH_MAP[career.coachId] ?? COACH_MAP.volunteer;
   const activeSponsor = career.sponsor ? SPONSOR_MAP[career.sponsor.id] : null;
   const teamDone = career.weekly.teamDone ?? [];
+  const teammates = career.teammates ?? [];
 
   const handleTeamTask = (taskId: TeamTaskId) => {
     const res = teamTaskAction(taskId);
@@ -98,6 +99,7 @@ export function TeamScreen() {
                 { id: 'coaches', label: 'Coaches', icon: 'users' },
                 { id: 'sponsors', label: 'Sponsors', icon: 'briefcase' },
                 { id: 'rivals', label: 'Rivals', icon: 'target' },
+                { id: 'teammates', label: 'Teammates', icon: 'users' },
               ] as const
             ).map((t) => (
               <button
@@ -328,6 +330,41 @@ export function TeamScreen() {
                     )}
                   </div>
                   <p className="mt-2 text-xs text-chalk/55">{meta.blurb}</p>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {tab === 'teammates' && (
+          <div className="stagger mt-4 flex flex-col gap-3" data-testid="teammates-tab">
+            <p className="text-xs leading-relaxed text-chalk/60">
+              Runners you teamed up with. Tap a runner in any race result and choose Team up to add them here.
+            </p>
+            {teammates.length === 0 && <p className="text-sm text-chalk/55">No teammates yet.</p>}
+            {teammates.map((m) => {
+              const meta = ARCHETYPE_META[m.archetype];
+              return (
+                <div
+                  key={m.id}
+                  className="rounded-xl border-2 border-ink-700 bg-ink-850 p-4 shadow-[0_4px_0_rgba(12,7,3,0.45)]"
+                  data-testid={`teammate-card-${m.id}`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <Flag code={m.countryCode} className="h-6 w-9" />
+                      <div>
+                        <div className="font-display text-3xl leading-none tracking-wide">{m.name}</div>
+                        <div className="mt-0.5 text-xs text-chalk/55">
+                          {meta?.label ?? 'Runner'} · Teammate since {RANKS[m.sinceRank]?.name ?? m.sinceRank}
+                        </div>
+                      </div>
+                    </div>
+                    <span className="chip bg-cyan/15 text-cyan">
+                      <Icon name="users" className="h-3.5 w-3.5" /> TEAMMATE
+                    </span>
+                  </div>
+                  {meta && <p className="mt-2 text-xs text-chalk/55">{meta.blurb}</p>}
                 </div>
               );
             })}

@@ -672,7 +672,14 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
         </div>
       </div>
 
-      {statsRunner && <RunnerStatsModal setup={setup} result={statsRunner} onClose={() => setStatsRunner(null)} />}
+      {statsRunner && (
+        <RunnerStatsModal
+          setup={setup}
+          result={statsRunner}
+          playerPlacement={summary.placement}
+          onClose={() => setStatsRunner(null)}
+        />
+      )}
     </div>
   );
 }

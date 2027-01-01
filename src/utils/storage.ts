@@ -1,4 +1,4 @@
-import type { AchievementState, CareerState, DailyState, EventId, GhostProfile, HofPlaque, RivalState, SettingsState, TutorialState } from '../types';
+import type { AchievementState, CareerState, DailyState, EventId, GhostProfile, HofPlaque, RivalState, SettingsState, TeammateState, TutorialState } from '../types';
 import { RANKS, RANK_ORDER } from '../data/ranks';
 import { EVENTS } from '../data/events';
 import { normalizeLife } from '../data/life';
@@ -130,6 +130,25 @@ function normalizeRival(r: RivalState): RivalState {
   };
 }
 
+function normalizeTeammate(t: TeammateState): TeammateState | null {
+  if (!t || typeof t !== 'object' || typeof t.id !== 'string' || typeof t.name !== 'string') return null;
+  const archetype =
+    t.archetype === 'FRONTRUNNER' || t.archetype === 'SIT_KICK' || t.archetype === 'GRINDER' || t.archetype === 'RABBIT'
+      ? t.archetype
+      : 'GRINDER';
+  return {
+    id: t.id,
+    name: t.name,
+    countryCode: typeof t.countryCode === 'string' ? t.countryCode : 'USA',
+    archetype,
+    colorPrimary: typeof t.colorPrimary === 'string' ? t.colorPrimary : '#E8552F',
+    colorSecondary: typeof t.colorSecondary === 'string' ? t.colorSecondary : '#1E1712',
+    sinceRank: t.sinceRank ?? 'HS_JV',
+    sinceYear: typeof t.sinceYear === 'number' ? t.sinceYear : 1,
+    sinceWeek: typeof t.sinceWeek === 'number' ? t.sinceWeek : 1,
+  };
+}
+
 /** Fill defaults for fields added after launch so old saves keep working. */
 export function normalizeCareer(career: CareerState): CareerState {
   const savedMomentum = career.momentum;
@@ -258,6 +277,9 @@ export function normalizeCareer(career: CareerState): CareerState {
       rematches: typeof career.weekly?.rematches === 'number' ? Math.max(0, Math.floor(career.weekly.rematches)) : 0,
     },
     rivals: (career.rivals ?? []).map(normalizeRival),
+    teammates: Array.isArray(career.teammates)
+      ? career.teammates.map(normalizeTeammate).filter((t): t is TeammateState => t !== null)
+      : [],
     news: career.news ?? [],
   };
   // Roll daily goals over to today and keep the streak maths in one place.

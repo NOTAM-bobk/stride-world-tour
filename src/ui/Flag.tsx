@@ -281,6 +281,108 @@ function flagContent(code: string) {
           ))}
         </>
       );
+    case 'POL':
+      return (
+        <>
+          <rect width="30" height="10" fill="#F5F1E6" />
+          <rect y="10" width="30" height="10" fill="#DC143C" />
+        </>
+      );
+    case 'NGR':
+      return (
+        <>
+          <rect width="10" height="20" fill="#008751" />
+          <rect x="10" width="10" height="20" fill="#F5F1E6" />
+          <rect x="20" width="10" height="20" fill="#008751" />
+        </>
+      );
+    case 'ALG':
+      return (
+        <>
+          <rect width="15" height="20" fill="#006233" />
+          <rect x="15" width="15" height="20" fill="#F5F1E6" />
+          <circle cx="15" cy="10" r="3.4" fill="#D21034" />
+          <circle cx="16.5" cy="10" r="2.7" fill="#F5F1E6" />
+          <polygon points="16.2,8.4 17.4,9.6 16.2,10.8" fill="#D21034" />
+        </>
+      );
+    case 'ZAM':
+      return (
+        <>
+          <rect width="30" height="20" fill="#198A00" />
+          <rect x="22" y="11.5" width="2.8" height="8.5" fill="#DE2010" />
+          <rect x="24.8" y="11.5" width="2.4" height="8.5" fill="#111827" />
+          <rect x="27.2" y="11.5" width="2.8" height="8.5" fill="#EF7D00" />
+          <path d="M18.4 7.6c2.2-1.8 3.8-1.4 5.4.8-2.6.2-4 1-5.4 2.4Z" fill="#EF7D00" />
+        </>
+      );
+    case 'LCA':
+      return (
+        <>
+          <rect width="30" height="20" fill="#66CCFF" />
+          <polygon points="15,3 23,17 7,17" fill="#F5F1E6" />
+          <polygon points="15,7 19.2,15.8 10.8,15.8" fill="#111827" />
+          <polygon points="1.5,17 7.5,17 4.5,13" fill="#FCD856" />
+          <polygon points="22.5,17 28.5,17 25.5,13" fill="#FCD856" />
+        </>
+      );
+    case 'BRN':
+      return (
+        <>
+          <rect width="30" height="20" fill="#CE1126" />
+          <polygon points="0,0 11,0 6.5,2.2 11,4.4 6.5,6.6 11,8.9 6.5,11.1 11,13.3 6.5,15.5 11,17.8 6.5,20 0,20" fill="#F5F1E6" />
+        </>
+      );
+    case 'ERI':
+      return (
+        <>
+          <polygon points="0,0 30,0 0,10" fill="#12AD2B" />
+          <polygon points="0,10 30,0 30,20 0,20" fill="#4189DD" />
+          <polygon points="0,0 18,10 0,20" fill="#EA0437" />
+          <circle cx="5.6" cy="10" r="2.4" fill="#FFC726" />
+        </>
+      );
+    case 'BAH':
+      return (
+        <>
+          <rect width="30" height="6.67" fill="#00778B" />
+          <rect y="6.67" width="30" height="6.67" fill="#FFC72C" />
+          <rect y="13.33" width="30" height="6.67" fill="#00778B" />
+          <polygon points="0,0 11,10 0,20" fill="#111827" />
+        </>
+      );
+    case 'GRN':
+      return (
+        <>
+          <rect width="30" height="20" fill="#CE1126" />
+          <polygon points="5,3 15,3 10,10" fill="#FCD116" />
+          <polygon points="5,17 15,17 10,10" fill="#FCD116" />
+          <polygon points="25,3 15,3 20,10" fill="#007A5E" />
+          <polygon points="25,17 15,17 20,10" fill="#007A5E" />
+          <circle cx="10" cy="10" r="2.2" fill="#CE1126" />
+          <circle cx="10" cy="10" r="0.9" fill="#FCD116" />
+          <circle cx="20" cy="10" r="1.6" fill="#FCD116" />
+        </>
+      );
+    case 'TTO':
+      return (
+        <>
+          <rect width="30" height="20" fill="#CE1126" />
+          <path d="M0 0 L12 0 L30 20 L18 20 Z" fill="#F5F1E6" />
+          <path d="M3 0 L11 0 L29 20 L21 20 Z" fill="#111827" />
+        </>
+      );
+    case 'LBR':
+      return (
+        <>
+          <rect width="30" height="20" fill="#F5F1E6" />
+          {[0, 2, 4, 6, 8, 10].map((i) => (
+            <rect key={i} y={(i * 20) / 11} width="30" height={20 / 11} fill="#BF0A30" />
+          ))}
+          <rect width="13" height={(20 / 11) * 6} fill="#002868" />
+          <polygon points={starPoints(6.5, 5.4, 2.6, 1.1)} fill="#F5F1E6" />
+        </>
+      );
     default:
       return <rect width="30" height="20" fill="#34527D" />;
   }
