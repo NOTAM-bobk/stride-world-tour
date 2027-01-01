@@ -47,6 +47,150 @@ function effectChips(def: LifestyleDef): string[] {
   return out;
 }
 
+/** Happiness and fame meters with the active lifestyle bonuses. */
+export function LifeMeters() {
+  const career = useGameStore((s) => s.career);
+  if (!career) return null;
+  const life = normalizeLife(career.life);
+  const bonuses = lifestyleBonuses(career);
+  const happyXp = Math.round(happinessXpBonus(career) * 100);
+  const moodLabel = life.happiness >= 75 ? 'Thriving' : life.happiness >= 50 ? 'Content' : life.happiness >= 30 ? 'Restless' : 'Miserable';
+  const fameLabel = life.fame >= 70 ? 'Superstar' : life.fame >= 40 ? 'Rising star' : life.fame >= 15 ? 'Local name' : 'Unknown';
+
+  return (
+    <div data-testid="life-meters">
+      <div className="grid gap-4 md:grid-cols-2">
+        <div>
+          <div className="mb-1 flex items-baseline justify-between gap-2">
+            <span className="flex items-center gap-1.5 font-pixel text-sm font-bold uppercase tracking-wide text-chalk/70">
+              <Icon name="heart" className="h-4 w-4 text-berry" /> Happiness
+            </span>
+            <span className="font-display text-3xl leading-none text-berry">
+              {Math.round(life.happiness)}
+              <span className="ml-1.5 text-sm text-chalk/60">{moodLabel}</span>
+            </span>
+          </div>
+          <div className="meter h-3.5">
+            <span style={{ width: `${life.happiness}%`, background: '#F25F6B' }} />
+          </div>
+          <p className="mt-1.5 text-xs text-chalk/60">
+            Mood changes race and training XP by{' '}
+            <span className="font-bold text-chalk/80">
+              {happyXp >= 0 ? '+' : ''}
+              {happyXp}%
+            </span>
+            .
+          </p>
+        </div>
+        <div>
+          <div className="mb-1 flex items-baseline justify-between gap-2">
+            <span className="flex items-center gap-1.5 font-pixel text-sm font-bold uppercase tracking-wide text-chalk/70">
+              <Icon name="star" className="h-4 w-4 text-cyan" /> Fame
+            </span>
+            <span className="font-display text-3xl leading-none text-cyan">
+              {Math.round(life.fame)}
+              <span className="ml-1.5 text-sm text-chalk/60">{fameLabel}</span>
+            </span>
+          </div>
+          <div className="meter h-3.5">
+            <span style={{ width: `${life.fame}%`, background: '#45D6C4' }} />
+          </div>
+        </div>
+      </div>
+      <div className="mt-4 flex flex-wrap gap-1.5 border-t-2 border-ink-800 pt-3 text-[11px] font-bold">
+        <span className="chip bg-white/10 text-chalk/75">
+          <Icon name="briefcase" className="h-3 w-3" /> Lifestyle items owned: {life.owned.length}
+        </span>
+        {bonuses.xpBonus > 0 && <span className="chip bg-cyan/15 text-cyan">+{Math.round(bonuses.xpBonus * 100)}% XP</span>}
+        {bonuses.prizeBonus > 0 && <span className="chip bg-gold/20 text-gold">+{Math.round(bonuses.prizeBonus * 100)}% prize money</span>}
+        {bonuses.weeklyStrain > 0 && <span className="chip bg-lime/15 text-lime">−{bonuses.weeklyStrain} strain each week</span>}
+        {bonuses.injuryRelief > 0 && <span className="chip bg-turf/20 text-turf-light">Injuries heal faster</span>}
+      </div>
+    </div>
+  );
+}
+
+/** Things to do outside training. Each one can be done once per week. */
+export function LifeActivities() {
+  const career = useGameStore((s) => s.career);
+  const doLifeActivity = useGameStore((s) => s.doLifeActivity);
+  const toast = useUiStore((s) => s.showToast);
+
+  if (!career) return null;
+  const life = normalizeLife(career.life);
+
+  const handleActivity = (def: LifeActivityDef) => {
+    const res = doLifeActivity(def.id);
+    if (res.error) {
+      toast(res.error, 'warn');
+      audioEngine.playUI('warning');
+      return;
+    }
+    audioEngine.playUI(def.vacation || def.id === 'spaDay' ? 'confirm' : 'xp');
+    if (res.report) useUiStore.getState().showSessionReport(res.report);
+    else toast(res.messages.join(' · ') || `${def.name} done`, 'good');
+  };
+
+  return (
+    <div className="stagger grid gap-2.5 sm:grid-cols-2" data-testid="life-activities">
+      {LIFE_ACTIVITIES.map((def) => {
+        const reason = activityBlockReason(def, career, life.usedThisWeek);
+        const used = life.usedThisWeek.includes(def.id);
+        return (
+          <div
+            key={def.id}
+            className={`flex flex-col rounded-xl border-2 p-3.5 shadow-[0_4px_0_rgba(12,7,3,0.45)] ${
+              used ? 'border-lime/50 bg-lime/[0.06]' : reason ? 'border-ink-700 bg-ink-900/50 opacity-70' : 'border-ink-700 bg-ink-850'
+            }`}
+          >
+            <div className="flex items-start gap-3">
+              <span
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border-2"
+                style={{ background: `${def.color}1F`, borderColor: used ? '#4FBF83' : `${def.color}66`, color: def.color }}
+              >
+                <Icon name={(used ? 'check' : def.icon) as IconName} className="h-5 w-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="font-display text-2xl leading-none tracking-wide">{def.name}</div>
+                <p className="mt-1 text-[13px] leading-snug text-chalk/60">{def.blurb}</p>
+              </div>
+            </div>
+            <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold">
+              {def.cost > 0 ? <span className="text-gold">−{formatMoney(def.cost)}</span> : <span className="text-lime">Free</span>}
+              {def.energyCost !== 0 && (
+                <span className={def.energyCost > 0 ? 'text-flame-400' : 'text-lime'}>
+                  {def.energyCost > 0 ? `−${def.energyCost}` : `+${-def.energyCost}`} energy
+                </span>
+              )}
+              {def.strain !== 0 && (
+                <span className={def.strain > 0 ? 'text-gold' : 'text-cyan'}>
+                  {def.strain > 0 ? `+${def.strain}` : `−${-def.strain}`} strain
+                </span>
+              )}
+              {def.xp > 0 && <span className="text-cyan">+{def.xp} XP</span>}
+              {def.happiness > 0 && <span className="text-berry">+{def.happiness} happiness</span>}
+              {def.fame > 0 && <span className="text-cyan">+{def.fame} fame</span>}
+              {def.vacation && <span className="text-lime">Full recovery</span>}
+            </div>
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <span className="text-xs text-chalk/60">{used ? 'Done this week.' : reason ?? ''}</span>
+              <button
+                type="button"
+                className="btn-primary !px-4 !py-2 !text-xs"
+                disabled={!!reason}
+                onClick={() => handleActivity(def)}
+                data-testid={`life-activity-${def.id}`}
+              >
+                {used ? 'Done' : reason ? 'Locked' : 'Do it'}
+              </button>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /**
  * Lifestyle shop grid: one-time buys that give perks. Shown in the Life screen
  * (Lifestyle Shop tab) and in the Lifestyle tab inside Athlete.
@@ -135,30 +279,11 @@ export function LifestyleShop() {
 /** Full-screen life menu: BitLife-style activities, happiness, fame and a lifestyle shop. */
 export function LifeScreen() {
   const career = useGameStore((s) => s.career);
-  const doLifeActivity = useGameStore((s) => s.doLifeActivity);
-  const toast = useUiStore((s) => s.showToast);
   const navigate = useUiStore((s) => s.navigate);
   const [tab, setTab] = useState<LifeTab>('activities');
 
   if (!career) return null;
-  const life = normalizeLife(career.life);
-  const bonuses = lifestyleBonuses(career);
-  const happyXp = Math.round(happinessXpBonus(career) * 100);
   const rank = RANKS[career.rank];
-  const moodLabel = life.happiness >= 75 ? 'Thriving' : life.happiness >= 50 ? 'Content' : life.happiness >= 30 ? 'Restless' : 'Miserable';
-  const fameLabel = life.fame >= 70 ? 'Superstar' : life.fame >= 40 ? 'Rising star' : life.fame >= 15 ? 'Local name' : 'Unknown';
-
-  const handleActivity = (def: LifeActivityDef) => {
-    const res = doLifeActivity(def.id);
-    if (res.error) {
-      toast(res.error, 'warn');
-      audioEngine.playUI('warning');
-      return;
-    }
-    audioEngine.playUI(def.vacation || def.id === 'spaDay' ? 'confirm' : 'xp');
-    if (res.report) useUiStore.getState().showSessionReport(res.report);
-    else toast(res.messages.join(' · ') || `${def.name} done`, 'good');
-  };
 
   return (
     <div className="min-h-screen bg-ink-950">
@@ -188,48 +313,7 @@ export function LifeScreen() {
 
         {/* Life meters */}
         <section className="panel mt-4 p-4 sm:p-5">
-          <div className="grid gap-4 md:grid-cols-2">
-            <div>
-              <div className="mb-1 flex items-baseline justify-between gap-2">
-                <span className="flex items-center gap-1.5 font-pixel text-sm font-bold uppercase tracking-wide text-chalk/70">
-                  <Icon name="heart" className="h-4 w-4 text-berry" /> Happiness
-                </span>
-                <span className="font-display text-3xl leading-none text-berry">
-                  {Math.round(life.happiness)}
-                  <span className="ml-1.5 text-sm text-chalk/60">{moodLabel}</span>
-                </span>
-              </div>
-              <div className="meter h-3.5">
-                <span style={{ width: `${life.happiness}%`, background: '#F25F6B' }} />
-              </div>
-              <p className="mt-1.5 text-xs text-chalk/60">
-                Mood changes race and training XP by <span className="font-bold text-chalk/80">{happyXp >= 0 ? '+' : ''}{happyXp}%</span>.
-              </p>
-            </div>
-            <div>
-              <div className="mb-1 flex items-baseline justify-between gap-2">
-                <span className="flex items-center gap-1.5 font-pixel text-sm font-bold uppercase tracking-wide text-chalk/70">
-                  <Icon name="star" className="h-4 w-4 text-cyan" /> Fame
-                </span>
-                <span className="font-display text-3xl leading-none text-cyan">
-                  {Math.round(life.fame)}
-                  <span className="ml-1.5 text-sm text-chalk/60">{fameLabel}</span>
-                </span>
-              </div>
-              <div className="meter h-3.5">
-                <span style={{ width: `${life.fame}%`, background: '#45D6C4' }} />
-              </div>
-            </div>
-          </div>
-          <div className="mt-4 flex flex-wrap gap-1.5 border-t-2 border-ink-800 pt-3 text-[11px] font-bold">
-            <span className="chip bg-white/10 text-chalk/75">
-              <Icon name="briefcase" className="h-3 w-3" /> Lifestyle items owned: {life.owned.length}
-            </span>
-            {bonuses.xpBonus > 0 && <span className="chip bg-cyan/15 text-cyan">+{Math.round(bonuses.xpBonus * 100)}% XP</span>}
-            {bonuses.prizeBonus > 0 && <span className="chip bg-gold/20 text-gold">+{Math.round(bonuses.prizeBonus * 100)}% prize money</span>}
-            {bonuses.weeklyStrain > 0 && <span className="chip bg-lime/15 text-lime">−{bonuses.weeklyStrain} strain each week</span>}
-            {bonuses.injuryRelief > 0 && <span className="chip bg-turf/20 text-turf-light">Injuries heal faster</span>}
-          </div>
+          <LifeMeters />
         </section>
 
         <div className="mt-4 flex flex-wrap gap-2">
@@ -259,62 +343,8 @@ export function LifeScreen() {
         </div>
 
         {tab === 'activities' && (
-          <div className="stagger mt-4 grid gap-2.5 sm:grid-cols-2">
-            {LIFE_ACTIVITIES.map((def) => {
-              const reason = activityBlockReason(def, career, life.usedThisWeek);
-              const used = life.usedThisWeek.includes(def.id);
-              return (
-                <div
-                  key={def.id}
-                  className={`flex flex-col rounded-xl border-2 p-3.5 shadow-[0_4px_0_rgba(12,7,3,0.45)] ${
-                    used ? 'border-lime/50 bg-lime/[0.06]' : reason ? 'border-ink-700 bg-ink-900/50 opacity-70' : 'border-ink-700 bg-ink-850'
-                  }`}
-                >
-                  <div className="flex items-start gap-3">
-                    <span
-                      className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border-2"
-                      style={{ background: `${def.color}1F`, borderColor: used ? '#4FBF83' : `${def.color}66`, color: def.color }}
-                    >
-                      <Icon name={(used ? 'check' : def.icon) as IconName} className="h-5 w-5" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="font-display text-2xl leading-none tracking-wide">{def.name}</div>
-                      <p className="mt-1 text-[13px] leading-snug text-chalk/60">{def.blurb}</p>
-                    </div>
-                  </div>
-                  <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold">
-                    {def.cost > 0 ? <span className="text-gold">−{formatMoney(def.cost)}</span> : <span className="text-lime">Free</span>}
-                    {def.energyCost !== 0 && (
-                      <span className={def.energyCost > 0 ? 'text-flame-400' : 'text-lime'}>
-                        {def.energyCost > 0 ? `−${def.energyCost}` : `+${-def.energyCost}`} energy
-                      </span>
-                    )}
-                    {def.strain !== 0 && (
-                      <span className={def.strain > 0 ? 'text-gold' : 'text-cyan'}>
-                        {def.strain > 0 ? `+${def.strain}` : `−${-def.strain}`} strain
-                      </span>
-                    )}
-                    {def.xp > 0 && <span className="text-cyan">+{def.xp} XP</span>}
-                    {def.happiness > 0 && <span className="text-berry">+{def.happiness} happiness</span>}
-                    {def.fame > 0 && <span className="text-cyan">+{def.fame} fame</span>}
-                    {def.vacation && <span className="text-lime">Full recovery</span>}
-                  </div>
-                  <div className="mt-3 flex items-center justify-between gap-2">
-                    <span className="text-xs text-chalk/60">
-                      {used ? 'Done this week.' : reason ?? ''}
-                    </span>
-                    <button
-                      type="button"
-                      className="btn-primary !px-4 !py-2 !text-xs"
-                      disabled={!!reason}
-                      onClick={() => handleActivity(def)}
-                    >
-                      {used ? 'Done' : reason ? 'Locked' : 'Do it'}
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+          <div className="mt-4">
+            <LifeActivities />
           </div>
         )}
 
@@ -323,7 +353,6 @@ export function LifeScreen() {
             <LifestyleShop />
           </div>
         )}
-
       </main>
     </div>
   );

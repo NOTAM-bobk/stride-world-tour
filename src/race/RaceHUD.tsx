@@ -6,7 +6,6 @@ import { formatTime } from '../utils/format';
 import { KICK_MIN_GAUGE, toGameTime } from '../simulation/racePhysics';
 import { RIVAL_BANTER } from '../data/names';
 import { Icon } from '../ui/Icon';
-import { Flag } from '../ui/Flag';
 import { useHasKeyboard, useTouchControls } from './MobileControls';
 
 /* ----------------------------- Minimap ----------------------------- */
@@ -206,22 +205,24 @@ export function RaceHUD({ setup, ghostLabel }: RaceHUDProps) {
         <div className="absolute inset-0 ring-8 ring-inset ring-white/70 animate-pulse" />
       )}
 
-      {/* Top-left: event info */}
-      <div className="absolute left-3 top-3 sm:left-5 sm:top-5 flex flex-col gap-2 max-w-[44vw] lg:max-w-none">
-        <div className="panel-sm glass px-3 sm:px-3.5 py-2 sm:py-2.5 flex items-center gap-2.5">
-          <span className="hidden shrink-0 sm:block">
-            <Flag code={setup.playerCountryCode} className="h-5 w-8" />
-          </span>
-          <div className="min-w-0">
-            <div className="hidden sm:block label text-[9px] truncate">
-              {setup.venue.city} · {setup.meet.name}
+      {/* Top-left: position + clock, with lap and status chips below */}
+      <div className="absolute left-3 top-3 sm:left-5 sm:top-5 flex flex-col items-start gap-2 max-w-[70vw] sm:max-w-none">
+        {hud.phase !== 'COUNTDOWN' && (
+          <div className="panel-sm glass px-3 sm:px-5 py-1.5 sm:py-2 flex items-center gap-3 sm:gap-4" data-testid="race-position-time">
+            <div className="text-center">
+              <div className="label text-[7px] sm:text-[9px]">POSITION</div>
+              <div className={`font-display text-2xl sm:text-4xl font-black leading-none num ${posColor(hud.position)}`}>
+                {hud.position}
+                <span className="text-xs sm:text-lg text-chalk/60">/{hud.fieldSize}</span>
+              </div>
             </div>
-            <div className="font-display text-base sm:text-lg font-extrabold uppercase leading-none tracking-wide truncate">
-              {setup.event.shortName}
-              <span className="hidden sm:inline text-chalk/60"> · {setup.event.surfaceLabel}</span>
+            <div className="h-6 sm:h-9 w-px bg-white/15" />
+            <div className="text-center">
+              <div className="label text-[7px] sm:text-[9px]">TIME</div>
+              <div className="font-display text-2xl sm:text-4xl font-black leading-none num">{formatTime(hud.elapsed)}</div>
             </div>
           </div>
-        </div>
+        )}
         <div className="flex items-center gap-1.5 flex-wrap">
           {multiLap && (
             <span className="chip bg-cyan/20 text-cyan backdrop-blur-sm">
@@ -243,26 +244,6 @@ export function RaceHUD({ setup, ghostLabel }: RaceHUDProps) {
           )}
         </div>
       </div>
-
-      {/* Top-center: position + clock */}
-      {hud.phase !== 'COUNTDOWN' && (
-        <div className="absolute left-1/2 top-3 sm:top-5 -translate-x-1/2">
-          <div className="panel-sm glass px-2 sm:px-5 py-1 sm:py-2 flex items-center gap-1.5 sm:gap-4">
-            <div className="text-center">
-              <div className="label text-[7px] sm:text-[9px]">POSITION</div>
-              <div className={`font-display text-lg sm:text-4xl font-black leading-none num ${posColor(hud.position)}`}>
-                {hud.position}
-                <span className="text-xs sm:text-lg text-chalk/60">/{hud.fieldSize}</span>
-              </div>
-            </div>
-            <div className="h-5 sm:h-9 w-px bg-white/15" />
-            <div className="text-center">
-              <div className="label text-[7px] sm:text-[9px]">TIME</div>
-              <div className="font-display text-lg sm:text-4xl font-black leading-none num">{formatTime(hud.elapsed)}</div>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Top-right controls live in RaceScreen on their own top layer, so no
           HUD overlay can ever sit on top of the Pause button. */}

@@ -2,7 +2,7 @@ import { GameHeader } from './GameHeader';
 import { Icon } from './Icon';
 import { Flag } from './Flag';
 import { AthleteViewer } from './AthleteViewer';
-import { LifestyleShop } from './LifeScreen';
+import { LifeActivities, LifeMeters, LifestyleShop } from './LifeScreen';
 import { useGameStore } from '../store/useGameStore';
 import { useUiStore, type TrainTab } from '../store/useUiStore';
 import { audioEngine } from '../audio/AudioEngine';
@@ -213,9 +213,10 @@ export function TrainScreen() {
                   <button
                     type="button"
                     className="font-pixel text-sm font-bold uppercase tracking-wide text-gold hover:text-chalk"
-                    onClick={() => navigate('life')}
+                    onClick={() => setTab('lifestyle')}
+                    data-testid="open-lifestyle-tab"
                   >
-                    Open Life →
+                    Open Lifestyle →
                   </button>
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-3">
@@ -549,20 +550,28 @@ export function TrainScreen() {
         )}
 
         {tab === 'lifestyle' && (
-          <div className="mt-4 animate-rise-in">
+          <div className="mt-4 flex flex-col gap-3 animate-rise-in" data-testid="lifestyle-tab">
+            <section className="panel p-4 sm:p-5">
+              <h2 className="h-display text-3xl sm:text-4xl">Life Off the Track</h2>
+              <div className="mt-3">
+                <LifeMeters />
+              </div>
+            </section>
             <section className="panel p-4 sm:p-5">
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
-                  <h2 className="h-display text-3xl sm:text-4xl">Lifestyle Shop</h2>
-                  <p className="text-sm text-chalk/60">One-time buys that give perks for the rest of your career.</p>
+                  <h2 className="h-display text-3xl sm:text-4xl">Life Activities</h2>
+                  <p className="text-sm text-chalk/60">Things to do outside training. Each one can be done once per week.</p>
                 </div>
-                <button
-                  type="button"
-                  className="font-pixel text-sm font-bold uppercase tracking-wide text-gold hover:text-chalk"
-                  onClick={() => navigate('life')}
-                >
-                  Open Life →
-                </button>
+              </div>
+              <div className="mt-3">
+                <LifeActivities />
+              </div>
+            </section>
+            <section className="panel p-4 sm:p-5">
+              <div>
+                <h2 className="h-display text-3xl sm:text-4xl">Lifestyle Shop</h2>
+                <p className="text-sm text-chalk/60">One-time buys that give perks for the rest of your career.</p>
               </div>
               <div className="mt-3">
                 <LifestyleShop />
