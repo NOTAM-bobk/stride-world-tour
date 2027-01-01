@@ -18,10 +18,10 @@ import { formatMoney, formatTime, formatXp, ordinal } from '../utils/format';
 import type { StatKey } from '../types';
 
 const NEWS_COLOR: Record<string, string> = {
-  gold: '#FFC53D',
-  good: '#C6F135',
-  warn: '#E8552F',
-  info: '#45D6C4',
+  gold: '#FFD23F',
+  good: '#C6FF3D',
+  warn: '#FF3D5A',
+  info: '#3BE8FF',
 };
 
 /** Full-screen training menu: 3D athlete card, XP attributes and cash gear. */
@@ -93,8 +93,8 @@ export function TrainScreen() {
                 aria-pressed={tab === t.id}
                 className={`inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 font-pixel text-base font-bold uppercase tracking-wide transition-[background-color,box-shadow,transform] duration-100 sm:text-lg ${
                   tab === t.id
-                    ? 'border-ink-950 bg-gold text-ink-950 shadow-[0_4px_0_#8a6412]'
-                    : 'border-ink-600 bg-ink-800 text-chalk shadow-[0_4px_0_rgba(12,7,3,0.5)] hover:bg-ink-700'
+                    ? 'border-ink-950 bg-gold text-ink-950 shadow-[0_4px_0_#9a6400]'
+                    : 'border-ink-600 bg-ink-800 text-chalk shadow-[0_4px_0_rgba(3,2,18,0.55)] hover:bg-ink-700'
                 }`}
               >
                 <Icon name={t.icon} className="h-4 w-4" /> {t.label}
@@ -102,11 +102,11 @@ export function TrainScreen() {
             ))}
           </div>
           <div className="flex gap-2">
-            <div className="rounded-xl border-2 border-ink-700 bg-ink-850 px-3.5 py-2 shadow-[0_4px_0_rgba(12,7,3,0.45)]">
+            <div className="rounded-xl border-2 border-ink-700 bg-ink-850 px-3.5 py-2 shadow-[0_4px_0_rgba(3,2,18,0.5)]">
               <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/65">XP available</div>
               <div className="font-display text-2xl leading-none text-cyan">{formatXp(career.xp)}</div>
             </div>
-            <div className="rounded-xl border-2 border-ink-700 bg-ink-850 px-3.5 py-2 shadow-[0_4px_0_rgba(12,7,3,0.45)]">
+            <div className="rounded-xl border-2 border-ink-700 bg-ink-850 px-3.5 py-2 shadow-[0_4px_0_rgba(3,2,18,0.5)]">
               <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/65">Cash</div>
               <div className="font-display text-2xl leading-none text-gold">{formatMoney(career.money)}</div>
             </div>
@@ -228,7 +228,7 @@ export function TrainScreen() {
                       <span className="font-display text-2xl leading-none text-berry">{Math.round(life.happiness)}</span>
                     </div>
                     <div className="meter mt-1 h-2.5">
-                      <span style={{ width: `${life.happiness}%`, background: '#F25F6B' }} />
+                      <span style={{ width: `${life.happiness}%`, background: '#FF5C8A' }} />
                     </div>
                   </div>
                   <div>
@@ -239,7 +239,7 @@ export function TrainScreen() {
                       <span className="font-display text-2xl leading-none text-cyan">{Math.round(life.fame)}</span>
                     </div>
                     <div className="meter mt-1 h-2.5">
-                      <span style={{ width: `${life.fame}%`, background: '#45D6C4' }} />
+                      <span style={{ width: `${life.fame}%`, background: '#3BE8FF' }} />
                     </div>
                   </div>
                 </div>
@@ -428,7 +428,7 @@ export function TrainScreen() {
               const maxed = base >= MAX_STAT;
               const canAfford = career.xp >= cost;
               return (
-                <div key={key} className="lift rounded-xl border-2 border-ink-700 bg-ink-850 p-3.5 shadow-[0_4px_0_rgba(12,7,3,0.45)]">
+                <div key={key} className="lift rounded-xl border-2 border-ink-700 bg-ink-850 p-3.5 shadow-[0_4px_0_rgba(3,2,18,0.5)]">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
@@ -475,7 +475,7 @@ export function TrainScreen() {
               const current = tiers[slotDef.slot];
               const next = slotDef.tiers[current + 1];
               return (
-                <div key={slotDef.slot} className="rounded-xl border-2 border-ink-700 bg-ink-850 p-4 shadow-[0_4px_0_rgba(12,7,3,0.45)]">
+                <div key={slotDef.slot} className="rounded-xl border-2 border-ink-700 bg-ink-850 p-4 shadow-[0_4px_0_rgba(3,2,18,0.5)]">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
                       <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border-2 border-ink-600 bg-ink-900">

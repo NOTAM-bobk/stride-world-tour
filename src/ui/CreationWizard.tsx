@@ -171,7 +171,7 @@ export function CreationWizard() {
 
   return (
     <div className="min-h-screen bg-ink-950">
-      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(1000px_600px_at_85%_10%,rgba(232,85,47,0.16),transparent_60%),radial-gradient(800px_500px_at_0%_100%,rgba(69,214,196,0.1),transparent_60%)]" />
+      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(1000px_600px_at_85%_10%,rgba(255,61,90,0.18),transparent_60%),radial-gradient(800px_500px_at_0%_100%,rgba(59,232,255,0.12),transparent_60%)]" />
       <div className="relative mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-7">
         {/* header */}
         <header className="mb-5 flex flex-wrap items-center justify-between gap-3">

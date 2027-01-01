@@ -146,6 +146,9 @@ export default function App() {
       {modal === 'retire' && career && <RetireModal onClose={closeModal} />}
       {modal === 'olympicIntro' && career && <OlympicIntroModal onClose={closeModal} />}
 
+      {/* CRT glass: scanlines and corner vignette over the whole game. */}
+      <div className="arcade-crt pointer-events-none fixed inset-0 z-[90]" aria-hidden="true" />
+
       <ToastHost />
       <RotateOverlay />
     </div>

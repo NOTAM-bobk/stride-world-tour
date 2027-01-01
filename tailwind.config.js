@@ -4,46 +4,46 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Warm scoreboard-cabinet blacks: clay, espresso and lamp light. No navy, no violet.
+        // Neon arcade cabinet: midnight indigo cabinets, CRT neon paint, coin gold.
         ink: {
-          950: '#15100C',
-          900: '#1E1712',
-          850: '#282019',
-          800: '#34291F',
-          700: '#4A3A2A',
-          600: '#66513A',
-          500: '#866A4C',
+          950: '#07061A',
+          900: '#0D0B26',
+          850: '#141136',
+          800: '#1D1A4A',
+          700: '#302B73',
+          600: '#48409F',
+          500: '#655BC9',
         },
-        chalk: '#F7EDD3',
+        chalk: '#F6F1FF',
         flame: {
-          DEFAULT: '#E8552F',
-          400: '#FF7E52',
-          600: '#B93E1B',
+          DEFAULT: '#FF3D5A',
+          400: '#FF7189',
+          600: '#C21F44',
         },
         turf: {
-          DEFAULT: '#2B955C',
-          light: '#4FBF83',
-          dark: '#1A6740',
+          DEFAULT: '#28D17C',
+          light: '#5CF0A0',
+          dark: '#136B42',
         },
-        lime: '#C6F135',
-        cyan: '#45D6C4',
-        gold: '#FFC53D',
-        berry: '#F25F6B',
+        lime: '#C6FF3D',
+        cyan: '#3BE8FF',
+        gold: '#FFD23F',
+        berry: '#FF4FA3',
       },
       fontFamily: {
         display: ['"Jersey 15"', '"Arial Narrow"', 'Impact', 'sans-serif'],
         pixel: ['"Pixelify Sans"', 'system-ui', 'sans-serif'],
         sans: ['"Pixelify Sans"', 'system-ui', 'sans-serif'],
       },
-      // Chunky, near-square corners keep the whole UI in the 16-bit arcade family.
+      // Hard square pixel corners everywhere: rounded utilities collapse to 0.
       borderRadius: {
-        DEFAULT: '3px',
-        sm: '2px',
-        md: '4px',
-        lg: '6px',
-        xl: '8px',
-        '2xl': '10px',
-        '3xl': '12px',
+        DEFAULT: '0px',
+        sm: '0px',
+        md: '0px',
+        lg: '0px',
+        xl: '0px',
+        '2xl': '0px',
+        '3xl': '0px',
       },
       keyframes: {
         // These use the individual `translate` / `scale` properties (not `transform`)

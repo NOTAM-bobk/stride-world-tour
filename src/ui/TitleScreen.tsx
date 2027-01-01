@@ -23,7 +23,7 @@ function Ticker() {
     </div>
   );
   return (
-    <div className="marquee mt-6 w-full max-w-md rounded-lg border-2 border-ink-700 bg-ink-900/70 py-2.5">
+    <div className="marquee mt-6 w-full max-w-md border-2 border-ink-600 bg-ink-900/80 py-2.5 shadow-[0_4px_0_#030212]">
       <div className="marquee-track">
         {group(false)}
         {group(true)}
@@ -60,25 +60,22 @@ export function TitleScreen() {
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-ink-950">
-      {/* Dithered curtain + warm lane rings behind the menu side */}
-      <div className="pointer-events-none absolute inset-0 pixel-dither opacity-80" aria-hidden="true" />
+      {/* Night arcade backdrop: pixel stars, grid floor and a dithered curtain */}
+      <div className="pointer-events-none absolute inset-0 pixel-stars opacity-80" aria-hidden="true" />
       <div
-        className="ring-spin pointer-events-none absolute -right-48 top-1/2 hidden h-[48rem] w-[48rem] -translate-y-1/2 rounded-full border-[18px] border-dashed border-ink-900 lg:block"
+        className="pixel-grid pointer-events-none absolute inset-0 opacity-70 [mask-image:linear-gradient(180deg,transparent_10%,#000_60%,#000_100%)]"
         aria-hidden="true"
       />
       <div
-        className="float-soft pointer-events-none absolute -right-32 top-1/2 hidden h-[35rem] w-[35rem] -translate-y-1/2 rounded-full border-[10px] border-flame/20 lg:block"
+        className="pointer-events-none absolute -bottom-56 left-1/2 h-[36rem] w-[72rem] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(72,64,159,0.55)_0%,transparent_65%)]"
         aria-hidden="true"
       />
-      <div
-        className="pointer-events-none absolute -right-20 top-1/2 hidden h-[23rem] w-[23rem] -translate-y-1/2 rounded-full border-[6px] border-gold/15 lg:block"
-        aria-hidden="true"
-      />
+      <div className="pointer-events-none absolute inset-0 pixel-dither opacity-60" aria-hidden="true" />
 
       <div className="relative mx-auto flex min-h-screen max-w-6xl flex-col px-4 pb-5 pt-4 sm:px-6 sm:pt-6">
         <header className="flex items-center gap-3">
           <span
-            className="grid h-11 w-11 place-items-center rounded-lg border-2 border-ink-950 bg-gold text-ink-950 shadow-[0_4px_0_#8a6412]"
+            className="grid h-11 w-11 place-items-center border-2 border-ink-950 bg-gold text-ink-950 shadow-[0_4px_0_#9a6400]"
             aria-hidden="true"
           >
             <Icon name="medal" className="h-6 w-6" />
@@ -92,8 +89,8 @@ export function TitleScreen() {
               <span className="title-drop block">Road to</span>
               <span className="title-drop title-drop-2 block text-gold">Olympics</span>
             </h1>
-            <div className="ribbon-pop mt-4 inline-flex -rotate-1 items-center rounded-lg border-2 border-ink-950 bg-flame px-4 py-1.5 shadow-[0_5px_0_#7E2A10] sm:mt-5">
-              <span className="font-pixel text-xl font-bold uppercase leading-none tracking-wide text-white sm:text-2xl">
+            <div className="ribbon-pop mt-4 inline-flex -rotate-1 items-center border-[3px] border-ink-950 bg-flame px-4 py-1.5 shadow-[0_5px_0_#9e1438] sm:mt-5">
+              <span className="font-pixel text-xl font-bold uppercase leading-none tracking-wide text-ink-950 sm:text-2xl">
                 World Tour
               </span>
             </div>
@@ -107,7 +104,7 @@ export function TitleScreen() {
           <section className="slide-in-right slide-in-right-2 relative z-10 flex w-full min-w-0 justify-center lg:justify-end">
             <div className="panel w-full max-w-md p-4 sm:p-5">
               {hasActive && career && (
-                <div className="mb-3 flex items-center gap-3 rounded-lg border-2 border-ink-700 bg-ink-900 px-3 py-2.5">
+                <div className="mb-3 flex items-center gap-3 border-2 border-ink-600 bg-ink-900 px-3 py-2.5 shadow-[0_4px_0_#030212]">
                   <Flag code={career.profile.countryCode} className="h-5 w-8 shrink-0" />
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-display text-2xl leading-none">{career.profile.name}</div>
@@ -154,7 +151,7 @@ export function TitleScreen() {
           </section>
         </main>
 
-        <footer className="relative z-10 border-t-2 border-ink-800 pt-4 text-xs font-bold uppercase tracking-wide text-chalk/55">
+        <footer className="relative z-10 border-t-2 border-ink-700 pt-4 text-xs font-bold uppercase tracking-wide text-chalk/55">
           Progress saves automatically in this browser.
         </footer>
       </div>

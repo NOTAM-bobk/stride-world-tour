@@ -236,7 +236,7 @@ export function CareerHub() {
 
       <main className="mx-auto max-w-6xl px-3 py-4 sm:px-5 sm:py-6">
         {/* Scoreboard: athlete, condition, wallet */}
-        <section className="overflow-hidden rounded-2xl border-2 border-ink-700 bg-ink-850 shadow-[0_5px_0_rgba(12,7,3,0.55)]">
+        <section className="overflow-hidden rounded-2xl border-2 border-ink-700 bg-ink-850 shadow-[0_5px_0_rgba(3,2,18,0.6)]">
           <div className="flex h-2.5" aria-hidden="true">
             <span className="flex-1" style={{ background: profile.colorPrimary }} />
             <span className="w-1/3" style={{ background: profile.colorSecondary }} />
@@ -336,7 +336,7 @@ export function CareerHub() {
         <div className="mt-4">
           {/* This week, goals, training, recent races */}
           <div className="flex min-w-0 flex-col gap-4">
-            <section className="rounded-2xl border-2 border-ink-950 bg-chalk text-ink-950 shadow-[0_5px_0_rgba(12,7,3,0.55)]">
+            <section className="rounded-2xl border-2 border-ink-950 bg-chalk text-ink-950 shadow-[0_5px_0_rgba(3,2,18,0.6)]">
               <div className="p-4 sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">

@@ -12,7 +12,7 @@ interface WorldRecordFxProps {
   onDone?: () => void;
 }
 
-const SPARK_COLORS = ['#FFC53D', '#FFE08A', '#F7EDD3', '#E8B06A', '#FFF6D8', '#FF7E52'];
+const SPARK_COLORS = ['#FFD23F', '#FFE680', '#F6F1FF', '#3BE8FF', '#FFF8D6', '#FF7189'];
 const SPARK_COUNT = 34;
 
 interface Spark {
@@ -81,12 +81,12 @@ export function WorldRecordFx({ eventName, time, meetName, countryCode, onDone }
     >
       <div
         className="wr-flash absolute inset-0"
-        style={{ background: 'radial-gradient(circle at 50% 42%, rgba(255,224,138,0.9), rgba(255,197,61,0.3) 34%, transparent 68%)' }}
+        style={{ background: 'radial-gradient(circle at 50% 42%, rgba(255,230,128,0.9), rgba(255,210,63,0.3) 34%, transparent 68%)' }}
       />
       <div
         className="wr-rays absolute left-1/2 top-[42%] h-[170vmax] w-[170vmax] -translate-x-1/2 -translate-y-1/2"
         style={{
-          background: 'repeating-conic-gradient(from 0deg, rgba(255,197,61,0.2) 0deg 6deg, transparent 6deg 15deg)',
+          background: 'repeating-conic-gradient(from 0deg, rgba(255,210,63,0.2) 0deg 6deg, transparent 6deg 15deg)',
           maskImage: 'radial-gradient(circle, #000 0%, transparent 60%)',
           WebkitMaskImage: 'radial-gradient(circle, #000 0%, transparent 60%)',
         }}
@@ -111,7 +111,7 @@ export function WorldRecordFx({ eventName, time, meetName, countryCode, onDone }
       ))}
 
       <div className="absolute inset-x-0 top-[42%] flex -translate-y-1/2 justify-center px-4">
-        <div className="wr-slam relative flex flex-col items-center rounded-2xl border-4 border-gold bg-ink-950/[0.94] px-6 py-5 text-center shadow-[0_10px_0_rgba(8,5,2,0.6),0_0_90px_rgba(255,197,61,0.45)] sm:px-12 sm:py-7">
+        <div className="wr-slam relative flex flex-col items-center rounded-2xl border-4 border-gold bg-ink-950/[0.94] px-6 py-5 text-center shadow-[0_10px_0_rgba(3,2,18,0.65),0_0_90px_rgba(255,210,63,0.45)] sm:px-12 sm:py-7">
           <div className="flex items-center gap-2 font-pixel text-xs font-bold uppercase tracking-[0.22em] text-gold sm:text-sm">
             <Icon name="trophy" className="h-4 w-4 sm:h-5 sm:w-5" /> History made
           </div>

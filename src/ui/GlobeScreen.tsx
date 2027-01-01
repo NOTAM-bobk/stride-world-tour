@@ -477,9 +477,9 @@ export function GlobeScreen() {
   };
 
   return (
-    <div className="fixed inset-0 z-0 overflow-hidden bg-[#120D09]">
+    <div className="fixed inset-0 z-0 overflow-hidden bg-[#05041A]">
       {/* deep space backdrop */}
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,#3E2B1B_0%,#1E1712_45%,#0C0805_100%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,#2A2670_0%,#0D0B26_45%,#05041A_100%)]" />
       <div className="pointer-events-none absolute inset-0">
         {stars.map((s, i) => (
           <span
@@ -527,7 +527,7 @@ export function GlobeScreen() {
               btn.run();
               audioEngine.playUI('click');
             }}
-            className="grid h-10 w-10 place-items-center rounded-xl border-2 border-ink-600 bg-ink-900/90 text-chalk shadow-[0_3px_0_rgba(12,7,3,0.55)] backdrop-blur-sm transition-colors hover:bg-ink-700 active:translate-y-[2px] active:shadow-none"
+            className="grid h-10 w-10 place-items-center rounded-xl border-2 border-ink-600 bg-ink-900/90 text-chalk shadow-[0_3px_0_rgba(3,2,18,0.6)] backdrop-blur-sm transition-colors hover:bg-ink-700 active:translate-y-[2px] active:shadow-none"
           >
             {btn.icon === 'plus' ? (
               <span className="font-display text-3xl leading-none">+</span>

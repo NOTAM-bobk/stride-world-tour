@@ -134,8 +134,8 @@ export function StatsScreen() {
               aria-pressed={tab === t.id}
               className={`inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 font-pixel text-base font-bold uppercase tracking-wide transition-[background-color,box-shadow,transform] duration-100 sm:text-lg ${
                 tab === t.id
-                  ? 'border-ink-950 bg-gold text-ink-950 shadow-[0_4px_0_#8a6412]'
-                  : 'border-ink-600 bg-ink-800 text-chalk shadow-[0_4px_0_rgba(12,7,3,0.5)] hover:bg-ink-700'
+                  ? 'border-ink-950 bg-gold text-ink-950 shadow-[0_4px_0_#9a6400]'
+                  : 'border-ink-600 bg-ink-800 text-chalk shadow-[0_4px_0_rgba(3,2,18,0.55)] hover:bg-ink-700'
               }`}
             >
               <Icon name={t.icon} className="h-4 w-4" /> {t.label}
@@ -148,7 +148,7 @@ export function StatsScreen() {
           <div className="mt-4 flex flex-col gap-4 animate-rise-in">
             <div className="stagger grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
               {tiles.map((t) => (
-                <div key={t.label} className="lift rounded-xl border-2 border-ink-700 bg-ink-850 p-3.5 shadow-[0_4px_0_rgba(12,7,3,0.45)]">
+                <div key={t.label} className="lift rounded-xl border-2 border-ink-700 bg-ink-850 p-3.5 shadow-[0_4px_0_rgba(3,2,18,0.5)]">
                   <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-chalk/55">
                     <Icon name={t.icon} className={`h-3.5 w-3.5 ${t.tone}`} /> {t.label}
                   </div>
@@ -313,7 +313,7 @@ export function StatsScreen() {
                 {filtered.map((r) => {
                   const ev = EVENTS[r.eventId];
                   return (
-                    <li key={r.id} className="rounded-xl border-2 border-ink-700 bg-ink-850 p-3 shadow-[0_4px_0_rgba(12,7,3,0.45)]">
+                    <li key={r.id} className="rounded-xl border-2 border-ink-700 bg-ink-850 p-3 shadow-[0_4px_0_rgba(3,2,18,0.5)]">
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                         <span className={`w-11 shrink-0 text-center font-display text-2xl font-black leading-none ${placementTone(r.placement)}`}>
                           {ordinal(r.placement)}
@@ -458,7 +458,7 @@ export function StatsScreen() {
                 return (
                   <div
                     key={a.id}
-                    className={`rounded-xl border-2 p-3.5 shadow-[0_4px_0_rgba(12,7,3,0.45)] ${
+                    className={`rounded-xl border-2 p-3.5 shadow-[0_4px_0_rgba(3,2,18,0.5)] ${
                       done ? 'border-gold/50 bg-gold/[0.06]' : 'border-ink-700 bg-ink-850'
                     }`}
                   >

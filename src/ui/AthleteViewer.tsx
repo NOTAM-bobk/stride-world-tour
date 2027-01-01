@@ -178,7 +178,7 @@ export function AthleteViewer({ profile, gear }: AthleteViewerProps) {
 
   return (
     <div
-      className="relative h-[330px] cursor-grab touch-none select-none overflow-hidden rounded-2xl border-2 border-ink-700 bg-[radial-gradient(ellipse_at_50%_35%,#4A3220_0%,#251B13_55%,#120D09_100%)] shadow-[0_5px_0_rgba(12,7,3,0.55)] active:cursor-grabbing sm:h-[430px]"
+      className="relative h-[330px] cursor-grab touch-none select-none overflow-hidden border-[3px] border-ink-600 bg-[radial-gradient(ellipse_at_50%_35%,#3A35A0_0%,#1D1A4A_55%,#07061A_100%)] shadow-[0_5px_0_rgba(3,2,18,0.6)] active:cursor-grabbing sm:h-[430px]"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}

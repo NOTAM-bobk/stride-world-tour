@@ -52,35 +52,52 @@
     padding: 0;
   }
   input[type='color']::-webkit-color-swatch {
-    border: 2px solid rgba(247, 237, 211, 0.35);
-    border-radius: 4px;
+    border: 2px solid rgba(246, 241, 255, 0.35);
+    border-radius: 0;
   }
 }
 
 @layer components {
-  /* Chunky arcade-board panels: flat ink, thick edge, hard seated shadow. */
+  /* Pixel arcade cabinet frame: hard 3px edge, inner bevel, seated pixel shadow. */
   .panel {
-    @apply relative bg-ink-850 border-2 border-ink-700 rounded-2xl;
-    box-shadow: 0 5px 0 0 rgba(8, 5, 2, 0.6);
+    @apply relative bg-ink-850 border-[3px] border-ink-600 rounded-none;
+    box-shadow:
+      0 0 0 2px #030212,
+      inset 3px 3px 0 0 rgba(160, 150, 255, 0.14),
+      inset -3px -3px 0 0 rgba(3, 2, 18, 0.45),
+      5px 5px 0 0 #030212;
   }
 
   .panel-sm {
-    @apply relative bg-ink-900/95 border-2 border-ink-700 rounded-xl;
+    @apply relative bg-ink-900/95 border-2 border-ink-600 rounded-none;
+    box-shadow:
+      0 0 0 2px #030212,
+      inset 2px 2px 0 0 rgba(160, 150, 255, 0.12),
+      inset -2px -2px 0 0 rgba(3, 2, 18, 0.4);
   }
 
-  .clip-corner {
-    border-radius: 4px;
-  }
-
+  .clip-corner,
   .clip-btn {
-    border-radius: 6px;
+    border-radius: 0;
   }
 
+  /* Arcade push-button: beveled top light, dark lower lip, hard drop shadow. */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 font-pixel font-bold uppercase tracking-wide transition-[transform,box-shadow,background-color,border-color] duration-100 select-none rounded-lg px-5 py-3 text-sm border-2 border-ink-950/80;
+    @apply inline-flex items-center justify-center gap-2 font-pixel font-bold uppercase tracking-wide transition-[transform,box-shadow,background-color,border-color,filter] duration-100 select-none rounded-none px-5 py-3 text-sm border-[3px] border-ink-950;
+    --btn-drop: #030212;
+    --btn-hi: rgba(255, 255, 255, 0.28);
+    --btn-lo: rgba(0, 0, 0, 0.24);
+    box-shadow:
+      inset 0 4px 0 0 var(--btn-hi),
+      inset 0 -4px 0 0 var(--btn-lo),
+      0 5px 0 0 var(--btn-drop);
   }
   .btn:active:not(:disabled) {
     transform: translateY(3px);
+    box-shadow:
+      inset 0 4px 0 0 var(--btn-hi),
+      inset 0 -4px 0 0 var(--btn-lo),
+      0 2px 0 0 var(--btn-drop);
   }
   .btn:disabled {
     @apply opacity-40 cursor-not-allowed;
@@ -88,43 +105,40 @@
   }
 
   .btn-primary {
-    @apply btn bg-gold text-ink-950 hover:bg-[#FFD666];
-    box-shadow: 0 5px 0 0 #8a6412;
-  }
-  .btn-primary:active:not(:disabled) {
-    box-shadow: 0 2px 0 0 #8a6412;
+    @apply btn bg-gold text-ink-950 hover:brightness-110;
+    --btn-drop: #9a6400;
+    --btn-hi: rgba(255, 255, 255, 0.5);
+    --btn-lo: rgba(154, 100, 0, 0.55);
   }
 
   .btn-lime {
-    @apply btn bg-lime text-ink-950 hover:bg-[#D6FA5A];
-    box-shadow: 0 5px 0 0 #6c8719;
-  }
-  .btn-lime:active:not(:disabled) {
-    box-shadow: 0 2px 0 0 #6c8719;
+    @apply btn bg-lime text-ink-950 hover:brightness-110;
+    --btn-drop: #5c8a10;
+    --btn-hi: rgba(255, 255, 255, 0.45);
+    --btn-lo: rgba(92, 138, 16, 0.55);
   }
 
   .btn-cyan {
-    @apply btn bg-cyan text-ink-950 hover:bg-[#74E8D8];
-    box-shadow: 0 5px 0 0 #1C7F76;
-  }
-  .btn-cyan:active:not(:disabled) {
-    box-shadow: 0 2px 0 0 #1C7F76;
+    @apply btn bg-cyan text-ink-950 hover:brightness-110;
+    --btn-drop: #0e7a96;
+    --btn-hi: rgba(255, 255, 255, 0.45);
+    --btn-lo: rgba(14, 122, 150, 0.55);
   }
 
   .btn-ghost {
-    @apply btn bg-ink-800 text-chalk border-ink-600 hover:bg-ink-700 hover:border-ink-500;
-    box-shadow: 0 5px 0 0 rgba(8, 5, 2, 0.55);
-  }
-  .btn-ghost:active:not(:disabled) {
-    box-shadow: 0 2px 0 0 rgba(8, 5, 2, 0.55);
+    @apply btn bg-ink-800 text-chalk hover:bg-ink-700;
+    --btn-drop: #030212;
+    --btn-hi: rgba(160, 150, 255, 0.16);
+    --btn-lo: rgba(3, 2, 18, 0.5);
   }
 
   .chip {
-    @apply inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide;
+    @apply inline-flex items-center gap-1.5 rounded-none px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09);
   }
 
   .label {
-    @apply text-[11px] font-bold uppercase tracking-[0.1em] text-chalk/55;
+    @apply text-[11px] font-bold uppercase tracking-[0.12em] text-chalk/55;
   }
 
   .num {
@@ -136,33 +150,42 @@
     @apply font-display font-normal uppercase leading-[0.92];
   }
 
+  /* Pixel meter: hard frame, solid fill, 2px segment notches over the fill. */
   .meter {
-    @apply relative h-3 w-full overflow-hidden rounded-md bg-ink-950 border-2 border-ink-700;
+    @apply relative h-3 w-full overflow-hidden rounded-none bg-ink-950 border-2 border-ink-700;
+    box-shadow: inset 0 0 0 2px #030212;
   }
   .meter > span {
     @apply absolute inset-y-0 left-0 transition-[width] duration-200 ease-out;
   }
+  .meter::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(90deg, transparent 0 6px, rgba(3, 2, 18, 0.55) 6px 8px);
+  }
 
   .glass {
-    background: rgba(30, 23, 18, 0.94);
+    background: rgba(13, 11, 38, 0.94);
   }
 }
 
 @layer utilities {
   .text-shadow-hero {
-    text-shadow: 0 4px 0 rgba(8, 5, 2, 0.85);
+    text-shadow: 0 4px 0 #030212;
   }
   /* Layered hard pixel shadow for the title screen wordmark. */
   .text-shadow-pixel {
     text-shadow:
-      0 4px 0 #0b0705,
-      0 8px 0 rgba(232, 85, 47, 0.55);
+      0 4px 0 #030212,
+      0 8px 0 #ff3d5a;
   }
   /* Subtle checkerboard dither, like an old 16-bit curtain. */
   .pixel-dither {
     background-image:
-      linear-gradient(45deg, rgba(247, 237, 211, 0.04) 25%, transparent 25%, transparent 75%, rgba(247, 237, 211, 0.04) 75%),
-      linear-gradient(45deg, rgba(247, 237, 211, 0.04) 25%, transparent 25%, transparent 75%, rgba(247, 237, 211, 0.04) 75%);
+      linear-gradient(45deg, rgba(246, 241, 255, 0.04) 25%, transparent 25%, transparent 75%, rgba(246, 241, 255, 0.04) 75%),
+      linear-gradient(45deg, rgba(246, 241, 255, 0.04) 25%, transparent 25%, transparent 75%, rgba(246, 241, 255, 0.04) 75%);
     background-size: 8px 8px;
     background-position:
       0 0,
@@ -170,7 +193,33 @@
   }
   /* Faint CRT scanlines for framed "attract mode" screens. */
   .pixel-scan {
-    background-image: repeating-linear-gradient(0deg, rgba(8, 5, 2, 0.16) 0 2px, transparent 2px 4px);
+    background-image: repeating-linear-gradient(0deg, rgba(3, 2, 18, 0.2) 0 2px, transparent 2px 4px);
+  }
+  /* Pixel floor grid behind the title screen. */
+  .pixel-grid {
+    background-image:
+      linear-gradient(rgba(101, 91, 201, 0.14) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(101, 91, 201, 0.14) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+  /* Square pixel stars scattered on the night-arcade backdrop. */
+  .pixel-stars {
+    background-image:
+      radial-gradient(2px 2px at 18px 26px, rgba(246, 241, 255, 0.75) 50%, transparent 51%),
+      radial-gradient(2px 2px at 132px 84px, rgba(59, 232, 255, 0.6) 50%, transparent 51%),
+      radial-gradient(2px 2px at 72px 148px, rgba(255, 210, 63, 0.55) 50%, transparent 51%),
+      radial-gradient(2px 2px at 174px 38px, rgba(255, 79, 163, 0.5) 50%, transparent 51%);
+    background-size:
+      200px 200px,
+      260px 260px,
+      300px 300px,
+      220px 220px;
+  }
+  /* Full-screen CRT glass: soft scanlines and a corner vignette. */
+  .arcade-crt {
+    background:
+      repeating-linear-gradient(0deg, rgba(3, 2, 18, 0.16) 0 2px, transparent 2px 4px),
+      radial-gradient(ellipse at center, transparent 58%, rgba(3, 2, 18, 0.42) 100%);
   }
   .no-scrollbar::-webkit-scrollbar {
     display: none;
@@ -203,7 +252,7 @@
 }
 
 .redline-vignette {
-  background: radial-gradient(ellipse at center, transparent 48%, rgba(232, 85, 47, 0.38) 100%);
+  background: radial-gradient(ellipse at center, transparent 48%, rgba(255, 61, 90, 0.38) 100%);
 }
 
 /* Post-race podium confetti: pieces drift and tumble down inside the podium card. */
@@ -211,7 +260,7 @@
   position: absolute;
   top: -14px;
   opacity: 0;
-  border-radius: 1px;
+  border-radius: 0;
   animation-name: confetti-fall;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
@@ -316,20 +365,7 @@
   animation: tab-pop 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.3) backwards;
 }
 
-/* Buttons: light sheen sweep on hover and a small lift. */
-.btn {
-  position: relative;
-  overflow: hidden;
-}
-.btn::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(105deg, transparent 32%, rgba(255, 255, 255, 0.36) 50%, transparent 68%);
-  translate: -130% 0;
-  transition: translate 0.55s ease;
-}
+/* Buttons: small lift on hover; the press-and-drop is set on .btn above. */
 @keyframes icon-bob {
   0%,
   100% {
@@ -341,14 +377,11 @@
 }
 @media (hover: hover) {
   .btn:hover:not(:disabled) {
-    translate: 0 -1px;
-  }
-  .btn:hover:not(:disabled)::after {
-    translate: 130% 0;
+    translate: 0 -2px;
   }
   .lift:hover {
     translate: 0 -3px;
-    box-shadow: 0 9px 0 0 rgba(8, 5, 2, 0.5);
+    box-shadow: 0 8px 0 0 rgba(3, 2, 18, 0.7);
   }
   .nav-btn:hover svg {
     animation: icon-bob 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.4);
@@ -365,18 +398,10 @@
   transition-duration: 0.06s;
 }
 
-/* Meters: eased fill and a slow light sheen across the filled part. */
+/* Meters: eased fill; the sheen keyframes are used by world-record rows. */
 .meter > span {
   overflow: hidden;
   transition: width 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.meter > span::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(100deg, transparent 25%, rgba(255, 255, 255, 0.32) 50%, transparent 75%);
-  translate: -120% 0;
-  animation: meter-sheen 3.4s ease-in-out infinite;
 }
 @keyframes meter-sheen {
   0%,
@@ -563,7 +588,7 @@
   }
 }
 .wr-shine {
-  background-image: linear-gradient(105deg, #ffe08a 0%, #ffc53d 32%, #fff6d8 50%, #ffc53d 66%, #e8a21c 100%);
+  background-image: linear-gradient(105deg, #ffe680 0%, #ffd23f 32%, #fff8d6 50%, #ffd23f 66%, #e0a400 100%);
   background-size: 250% 100%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -573,10 +598,10 @@
 @keyframes wr-badge-pulse {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(255, 197, 61, 0.6);
+    box-shadow: 0 0 0 0 rgba(255, 210, 63, 0.6);
   }
   50% {
-    box-shadow: 0 0 0 6px rgba(255, 197, 61, 0);
+    box-shadow: 0 0 0 6px rgba(255, 210, 63, 0);
   }
 }
 .wr-badge {
@@ -621,7 +646,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(100deg, transparent 35%, rgba(255, 213, 102, 0.22) 50%, transparent 65%);
+  background: linear-gradient(100deg, transparent 35%, rgba(255, 210, 63, 0.22) 50%, transparent 65%);
   translate: -120% 0;
   animation: meter-sheen 4.2s ease-in-out infinite;
 }
@@ -641,10 +666,10 @@
   display: inline-block;
   padding: 1px 5px;
   margin-right: 3px;
-  border-radius: 3px;
-  border: 1px solid rgba(247, 237, 211, 0.3);
-  background: rgba(247, 237, 211, 0.1);
-  color: rgba(247, 237, 211, 0.85);
+  border-radius: 0;
+  border: 1px solid rgba(246, 241, 255, 0.3);
+  background: rgba(246, 241, 255, 0.1);
+  color: rgba(246, 241, 255, 0.85);
   font-family: inherit;
   font-size: 10px;
   font-weight: 700;
@@ -664,15 +689,15 @@
     align-items: center;
     justify-content: center;
     padding: 24px;
-    background: #15100c;
-    color: #f7edd3;
+    background: #07061a;
+    color: #f6f1ff;
     text-align: center;
   }
   .rotate-gate-card {
     max-width: 20rem;
   }
   .rotate-gate-icon {
-    color: #ffc53d;
+    color: #ffd23f;
     animation: rotate-phone 2.4s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
   }
   .rotate-gate-label {
@@ -682,7 +707,7 @@
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #45d6c4;
+    color: #3be8ff;
   }
   .rotate-gate-title {
     margin-top: 4px;
@@ -690,13 +715,13 @@
     font-size: 40px;
     line-height: 1;
     letter-spacing: 0.02em;
-    color: #f7edd3;
+    color: #f6f1ff;
   }
   .rotate-gate-text {
     margin-top: 8px;
     font-size: 15px;
     font-weight: 600;
-    color: rgba(247, 237, 211, 0.7);
+    color: rgba(246, 241, 255, 0.7);
   }
 }
 @keyframes rotate-phone {

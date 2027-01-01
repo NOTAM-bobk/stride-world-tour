@@ -109,15 +109,15 @@ export function TeamScreen() {
                 aria-pressed={tab === t.id}
                 className={`inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 font-pixel text-base font-bold uppercase tracking-wide transition-[background-color,box-shadow,transform] duration-100 sm:text-lg ${
                   tab === t.id
-                    ? 'border-ink-950 bg-gold text-ink-950 shadow-[0_4px_0_#8a6412]'
-                    : 'border-ink-600 bg-ink-800 text-chalk shadow-[0_4px_0_rgba(12,7,3,0.5)] hover:bg-ink-700'
+                    ? 'border-ink-950 bg-gold text-ink-950 shadow-[0_4px_0_#9a6400]'
+                    : 'border-ink-600 bg-ink-800 text-chalk shadow-[0_4px_0_rgba(3,2,18,0.55)] hover:bg-ink-700'
                 }`}
               >
                 <Icon name={t.icon} className="h-4 w-4" /> {t.label}
               </button>
             ))}
           </div>
-          <div className="rounded-xl border-2 border-ink-700 bg-ink-850 px-3.5 py-2 shadow-[0_4px_0_rgba(12,7,3,0.45)]">
+          <div className="rounded-xl border-2 border-ink-700 bg-ink-850 px-3.5 py-2 shadow-[0_4px_0_rgba(3,2,18,0.5)]">
             <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/65">Cash</div>
             <div className="font-display text-2xl leading-none text-gold">{formatMoney(career.money)}</div>
           </div>
@@ -132,7 +132,7 @@ export function TeamScreen() {
               return (
                 <div
                   key={coach.id}
-                  className={`rounded-xl border-2 p-4 shadow-[0_4px_0_rgba(12,7,3,0.45)] ${
+                  className={`rounded-xl border-2 p-4 shadow-[0_4px_0_rgba(3,2,18,0.5)] ${
                     current ? 'border-lime/60 bg-lime/[0.07]' : locked ? 'border-ink-700 bg-ink-900/50 opacity-70' : 'border-ink-700 bg-ink-850'
                   }`}
                 >
@@ -178,7 +178,7 @@ export function TeamScreen() {
         {tab === 'sponsors' && (
           <div className="stagger mt-4 flex flex-col gap-3">
             {activeSponsor && career.sponsor && (
-              <div className="rounded-xl border-2 border-cyan/50 bg-cyan/[0.07] p-4 shadow-[0_4px_0_rgba(12,7,3,0.45)]">
+              <div className="rounded-xl border-2 border-cyan/50 bg-cyan/[0.07] p-4 shadow-[0_4px_0_rgba(3,2,18,0.5)]">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div>
                     <div className="text-[11px] font-bold uppercase tracking-wide text-cyan">Active contract</div>
@@ -214,7 +214,7 @@ export function TeamScreen() {
               return (
                 <div
                   key={s.id}
-                  className={`rounded-xl border-2 p-4 shadow-[0_4px_0_rgba(12,7,3,0.45)] ${
+                  className={`rounded-xl border-2 p-4 shadow-[0_4px_0_rgba(3,2,18,0.5)] ${
                     isActive ? 'border-cyan/50 bg-cyan/[0.07]' : locked ? 'border-ink-700 bg-ink-900/50 opacity-70' : 'border-ink-700 bg-ink-850'
                   }`}
                 >
@@ -270,7 +270,7 @@ export function TeamScreen() {
               const rematchMeet = buildRematchMeet(career, r.id, r.lastMeet ?? undefined);
               const rematchCheck = rematchMeet ? canEnterMeet(career, rematchMeet) : null;
               return (
-                <div key={r.id} className="rounded-xl border-2 border-ink-700 bg-ink-850 p-4 shadow-[0_4px_0_rgba(12,7,3,0.45)]" data-testid={`rival-card-${r.id}`}>
+                <div key={r.id} className="rounded-xl border-2 border-ink-700 bg-ink-850 p-4 shadow-[0_4px_0_rgba(3,2,18,0.5)]" data-testid={`rival-card-${r.id}`}>
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <Flag code={r.countryCode} className="h-6 w-9" />
@@ -299,8 +299,8 @@ export function TeamScreen() {
                       </span>
                       <span className="chip bg-white/10 text-chalk/75 num">Heat {heat}/100</span>
                     </div>
-                    <div className="mt-1.5 h-2.5 overflow-hidden rounded-full border border-white/10 bg-ink-950">
-                      <div className="h-full rounded-full bg-gradient-to-r from-flame-400 to-gold" style={{ width: `${heat}%` }} />
+                    <div className="mt-1.5 h-2.5 overflow-hidden rounded-none border border-ink-600 bg-ink-950">
+                      <div className="h-full rounded-none bg-gradient-to-r from-flame-400 to-gold" style={{ width: `${heat}%` }} />
                     </div>
                     <p className="mt-1.5 text-xs text-chalk/65">{chapter.blurb}</p>
                     {r.talk && <p className="mt-2 text-sm italic leading-snug text-chalk/85">“{r.talk}”</p>}
@@ -347,7 +347,7 @@ export function TeamScreen() {
               return (
                 <div
                   key={m.id}
-                  className="rounded-xl border-2 border-ink-700 bg-ink-850 p-4 shadow-[0_4px_0_rgba(12,7,3,0.45)]"
+                  className="rounded-xl border-2 border-ink-700 bg-ink-850 p-4 shadow-[0_4px_0_rgba(3,2,18,0.5)]"
                   data-testid={`teammate-card-${m.id}`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3">
@@ -389,7 +389,7 @@ export function TeamScreen() {
               return (
                 <div
                   key={t.id}
-                  className={`flex flex-col rounded-xl border-2 p-3.5 shadow-[0_4px_0_rgba(12,7,3,0.45)] ${
+                  className={`flex flex-col rounded-xl border-2 p-3.5 shadow-[0_4px_0_rgba(3,2,18,0.5)] ${
                     done ? 'border-lime/50 bg-lime/[0.06]' : 'border-ink-700 bg-ink-850'
                   }`}
                 >

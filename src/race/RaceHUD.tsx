@@ -33,11 +33,11 @@ function Minimap({ course, hud }: { course: Course; hud: HudSnapshot }) {
     <svg viewBox="0 0 200 132" className="w-[13.5rem] xl:w-[15rem] block" role="img" aria-label="Course minimap">
       <defs>
         <radialGradient id="mm-bg" cx="50%" cy="50%" r="65%">
-          <stop offset="0%" stopColor="#34291F" />
-          <stop offset="100%" stopColor="#1E1712" />
+          <stop offset="0%" stopColor="#302B73" />
+          <stop offset="100%" stopColor="#0D0B26" />
         </radialGradient>
       </defs>
-      <rect x="0" y="0" width="200" height="132" rx="6" fill="url(#mm-bg)" />
+      <rect x="0" y="0" width="200" height="132" fill="url(#mm-bg)" />
       {/* faint grid */}
       {[40, 80, 120, 160].map((x) => (
         <line key={`v${x}`} x1={x} y1="0" x2={x} y2="132" stroke="rgba(255,255,255,0.035)" strokeWidth="1" />
@@ -50,8 +50,8 @@ function Minimap({ course, hud }: { course: Course; hud: HudSnapshot }) {
         if (p.kind === 'band') {
           return (
             <g key={i}>
-              <path d={d} fill="none" stroke={isXc ? '#1F5A45' : '#66513A'} strokeWidth={isXc ? 8 : 14} strokeLinejoin="round" />
-              <path d={d} fill="none" stroke={isXc ? '#4FBF83' : '#B99B6B'} strokeWidth="1.2" strokeLinejoin="round" opacity="0.8" />
+              <path d={d} fill="none" stroke={isXc ? '#1F5A45' : '#302B73'} strokeWidth={isXc ? 8 : 14} strokeLinejoin="round" />
+              <path d={d} fill="none" stroke={isXc ? '#4FBF83' : '#655BC9'} strokeWidth="1.2" strokeLinejoin="round" opacity="0.8" />
             </g>
           );
         }
@@ -60,7 +60,7 @@ function Minimap({ course, hud }: { course: Course; hud: HudSnapshot }) {
             key={i}
             d={d}
             fill="none"
-            stroke={isXc ? '#C6F135' : '#D9C8A0'}
+            stroke={isXc ? '#C6F135' : '#F6F1FF'}
             strokeWidth={isXc ? 1.3 : 1.2}
             strokeDasharray={isXc ? '3 4' : undefined}
             strokeLinejoin="round"
@@ -104,7 +104,7 @@ function Minimap({ course, hud }: { course: Course; hud: HudSnapshot }) {
           return (
             <g key={d.id}>
               <circle cx={x} cy={y} r="8" fill="rgba(255,255,255,0.16)" />
-              <circle cx={x} cy={y} r="4.4" fill="#FFFFFF" stroke="#1E1712" strokeWidth="1.6" />
+              <circle cx={x} cy={y} r="4.4" fill="#FFFFFF" stroke="#0D0B26" strokeWidth="1.6" />
             </g>
           );
         })}

@@ -42,7 +42,7 @@ export function GameHeader({ active, overlay = false }: GameHeaderProps) {
 
   return (
     <header
-      className={`${overlay ? 'absolute' : 'sticky'} inset-x-0 top-0 z-40 border-b-2 border-ink-700 bg-ink-950 safe-top`}
+      className={`${overlay ? 'absolute' : 'sticky'} inset-x-0 top-0 z-40 border-b-4 border-ink-600 bg-ink-950 shadow-[0_4px_0_#030212] safe-top`}
     >
       <div className="mx-auto grid max-w-6xl grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-1.5 px-3 py-2.5 sm:gap-4 sm:px-5 sm:py-3">
         <div className="flex justify-start" aria-hidden="true" />
@@ -53,10 +53,10 @@ export function GameHeader({ active, overlay = false }: GameHeaderProps) {
               const isActive = active === item.screen;
               const isRace = item.screen === 'globe';
               const tone = isActive
-                ? 'border-ink-950 bg-gold text-ink-950 shadow-[0_4px_0_#8a6412]'
+                ? 'border-ink-950 bg-gold text-ink-950 shadow-[0_4px_0_#9a6400]'
                 : isRace
-                  ? 'border-flame-600 bg-flame text-white shadow-[0_4px_0_#8f2b12] hover:bg-flame-400'
-                  : 'border-ink-600 bg-ink-800 text-chalk shadow-[0_4px_0_rgba(12,7,3,0.55)] hover:bg-ink-700';
+                  ? 'border-ink-950 bg-flame text-ink-950 shadow-[0_4px_0_#9e1438] hover:brightness-110'
+                  : 'border-ink-950 bg-ink-800 text-chalk shadow-[0_4px_0_#030212] hover:bg-ink-700';
               return (
                 <button
                   key={item.screen}
@@ -80,7 +80,7 @@ export function GameHeader({ active, overlay = false }: GameHeaderProps) {
             onClick={() => openModal('settings')}
             aria-label="Settings"
             title="Settings"
-            className="nav-btn grid h-11 w-11 place-items-center rounded-xl border-2 border-ink-600 bg-ink-800 text-chalk shadow-[0_3px_0_rgba(12,7,3,0.5)] transition-colors hover:bg-ink-700 active:translate-y-[2px] active:shadow-none"
+            className="nav-btn grid h-11 w-11 place-items-center border-2 border-ink-600 bg-ink-800 text-chalk shadow-[0_3px_0_#030212] transition-colors hover:bg-ink-700 active:translate-y-[2px] active:shadow-none"
           >
             <Icon name="settings" className="h-5 w-5" />
           </button>

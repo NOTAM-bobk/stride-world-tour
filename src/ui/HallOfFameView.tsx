@@ -87,7 +87,7 @@ function MedalPill({ label, medal, color }: { label: string; medal: MedalCount; 
 function Plaque({ plaque }: { plaque: HofPlaque }) {
   const peak = RANKS[plaque.peakRank];
   return (
-    <article className="relative overflow-hidden rounded-2xl border-2 border-gold/60 bg-[#1D1A10] p-5 shadow-[0_5px_0_rgba(12,7,3,0.55)]">
+    <article className="relative overflow-hidden rounded-2xl border-2 border-gold/60 bg-ink-850 p-5 shadow-[0_5px_0_rgba(3,2,18,0.6)]">
       <div className="relative">
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -319,7 +319,7 @@ export function HallOfFameView() {
                     </div>
 
                     <div
-                      className={`min-w-0 flex-1 rounded-2xl border-2 p-3.5 shadow-[0_4px_0_rgba(12,7,3,0.45)] sm:p-4 ${
+                      className={`min-w-0 flex-1 rounded-2xl border-2 p-3.5 shadow-[0_4px_0_rgba(3,2,18,0.5)] sm:p-4 ${
                         s.inProgress ? 'border-gold/50 bg-ink-850' : 'border-ink-700 bg-ink-850'
                       }`}
                     >

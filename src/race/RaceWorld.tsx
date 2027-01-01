@@ -216,7 +216,7 @@ function NameTag({ name, isPlayer, isRival, innerRef }: NameTagProps) {
       <div
         ref={innerRef}
         style={{ opacity: 0, visibility: 'hidden' }}
-        className={`pointer-events-none select-none whitespace-nowrap rounded-md border-2 px-1.5 py-0.5 text-[10px] font-black uppercase leading-none tracking-wide shadow-[0_2px_0_rgba(12,7,3,0.55)] ${
+        className={`pointer-events-none select-none whitespace-nowrap rounded-md border-2 px-1.5 py-0.5 text-[10px] font-black uppercase leading-none tracking-wide shadow-[0_2px_0_rgba(3,2,18,0.6)] ${
           isPlayer
             ? 'border-ink-950 bg-gold text-ink-950'
             : isRival

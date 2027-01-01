@@ -40,7 +40,7 @@ function Checklist({ checks, boxed = false }: { checks: PromotionCheck[]; boxed?
             <span className={`font-display text-lg leading-none ${c.done ? 'text-lime' : 'text-chalk/65'}`}>{c.value}</span>
           </div>
           <div className="meter mt-1.5 ml-7 h-1.5">
-            <span style={{ width: `${c.pct}%`, background: c.done ? '#C6F135' : '#45D6C4' }} />
+            <span style={{ width: `${c.pct}%`, background: c.done ? '#C6FF3D' : '#3BE8FF' }} />
           </div>
         </div>
       ))}
@@ -109,12 +109,12 @@ export function RanksScreen() {
           </div>
           <div className="relative mt-4 pb-1">
             <div
-              className="absolute left-[7.14%] right-[7.14%] top-[15px] h-1.5 rounded-full bg-ink-800 sm:top-[19px]"
+              className="absolute left-[7.14%] right-[7.14%] top-[15px] h-1.5 rounded-none bg-ink-800 sm:top-[19px]"
               aria-hidden="true"
             >
               <div
-                className="h-full rounded-full transition-[width] duration-500"
-                style={{ width: `${ladderPct}%`, background: 'linear-gradient(90deg, #4FBF83, #C6F135 55%, #FFC53D)' }}
+                className="h-full rounded-none transition-[width] duration-500"
+                style={{ width: `${ladderPct}%`, background: 'linear-gradient(90deg, #28D17C, #C6FF3D 55%, #FFD23F)' }}
               />
             </div>
             <div className="relative grid grid-cols-7 gap-1">
@@ -310,7 +310,7 @@ export function RanksScreen() {
 
                 {/* Card */}
                 <div
-                  className={`min-w-0 flex-1 overflow-hidden rounded-2xl border-2 shadow-[0_4px_0_rgba(12,7,3,0.45)] ${
+                  className={`min-w-0 flex-1 overflow-hidden rounded-2xl border-2 shadow-[0_4px_0_rgba(3,2,18,0.5)] ${
                     isCurrent
                       ? 'border-gold/70 bg-ink-850'
                       : isNext

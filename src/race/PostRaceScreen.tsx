@@ -24,7 +24,7 @@ interface PostRaceScreenProps {
   onOlympicFinal: () => void;
 }
 
-const CONFETTI_COLORS = ['#FFC53D', '#E8552F', '#45D6C4', '#C6F135', '#F7EDD3', '#E8B06A', '#F25F6B'];
+const CONFETTI_COLORS = ['#FFD23F', '#FF3D5A', '#3BE8FF', '#C6FF3D', '#F6F1FF', '#FF4FA3', '#28D17C'];
 
 interface ConfettiPiece {
   left: number;
@@ -513,8 +513,8 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
                       {rivalStory.heat > rivalStory.heatBefore ? `(+${rivalStory.heat - rivalStory.heatBefore})` : ''}
                     </span>
                   </div>
-                  <div className="h-2.5 w-full overflow-hidden rounded-full border border-white/10 bg-ink-950">
-                    <div className="h-full rounded-full bg-gradient-to-r from-flame-400 to-gold" style={{ width: `${rivalStory.heat}%` }} />
+                  <div className="h-2.5 w-full overflow-hidden rounded-none border border-ink-600 bg-ink-950">
+                    <div className="h-full rounded-none bg-gradient-to-r from-flame-400 to-gold" style={{ width: `${rivalStory.heat}%` }} />
                   </div>
                   <p className="mt-1.5 text-xs text-chalk/65">{rivalStory.chapterBlurb}</p>
                 </div>
