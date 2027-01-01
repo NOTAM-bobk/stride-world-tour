@@ -190,7 +190,6 @@ export class RaceEngine {
   elapsed = 0;
   photoT = 0;
   photoTriggered = false;
-  postFinishT = 0;
   playerDone = false;
   finishedOrder: SimRunner[] = [];
   input: EngineInput = { left: false, right: false, surge: false, tuck: false, steer: 0 };
@@ -448,7 +447,7 @@ export class RaceEngine {
       return;
     }
     if (this.phase === 'FINISHED') {
-      for (const r of this.runners) r.celebrationT += dt;
+      this.stepAfterFinish(dt);
       return;
     }
     const isPhoto = this.phase === 'PHOTO_FINISH';
@@ -462,20 +461,12 @@ export class RaceEngine {
     if (this.phase === 'PHOTO_FINISH') {
       if (this.photoT >= 2.4) {
         if (this.playerDone) {
-          this.fastForward();
+          // The player crossed the line during the photo finish: celebrate right away.
           this.phase = 'FINISHED';
         } else {
           // The leaders had a photo finish while the player is still racing: resume normal speed.
           this.phase = 'RACING';
         }
-      }
-      return;
-    }
-    if (this.playerDone && this.phase === 'RACING') {
-      this.postFinishT += dt;
-      if (this.postFinishT >= 0.85) {
-        this.fastForward();
-        this.phase = 'FINISHED';
       }
     }
   }
@@ -1021,7 +1012,8 @@ export class RaceEngine {
       }
       r.samples.push({ t: r.finishTime, s: this.totalMeters });
       this.playerDone = true;
-      this.postFinishT = 0;
+      // Start the player's celebration on the line, the instant they cross it.
+      this.phase = 'FINISHED';
       this.events.sounds.push('finish');
       this.pushCallout(r.placement === 1 ? 'VICTORY!' : `FINISH! ${r.placement}${r.placement === 1 ? 'ST' : r.placement === 2 ? 'ND' : r.placement === 3 ? 'RD' : 'TH'}`, r.placement === 1 ? 'gold' : 'white');
       const winner = this.finishedOrder[0];
@@ -1063,33 +1055,34 @@ export class RaceEngine {
     }
   }
 
-  private fastForward(): void {
-    let guard = 0;
+  /**
+   * After the player crosses the line: the player celebrates straight away
+   * while the rest of the field keeps running and crosses the line in their
+   * own time, one by one.
+   */
+  private stepAfterFinish(dt: number): void {
+    const all = this.runners;
     const total = this.totalMeters;
-    while (this.runners.some((r) => !r.finished) && guard < 60 * 150) {
-      guard++;
-      const all = this.runners;
-      this.elapsed += 1 / 60;
-      const prevElapsed = this.elapsed - 1 / 60;
-      for (const r of all) r.drafting = false;
-      const finishers: { runner: SimRunner; finishTime: number }[] = [];
-      for (const r of all) {
-        if (r.isPlayer || r.finished) continue;
-        const res = this.updateBot(r, 1 / 60, all);
-        if (res.nextS >= total) {
-          const denom = Math.max(1e-4, res.nextS - r.s);
-          const frac = clamp((total - r.s) / denom, 0, 1);
-          finishers.push({ runner: r, finishTime: prevElapsed + frac / 60 });
-        } else {
-          r.s = res.nextS;
-        }
+    this.elapsed += dt;
+    const prevElapsed = this.elapsed - dt;
+    for (const r of all) r.drafting = false;
+    const finishers: { runner: SimRunner; finishTime: number }[] = [];
+    for (const r of all) {
+      if (r.isPlayer || r.finished) continue;
+      const res = this.updateBot(r, dt, all);
+      if (res.nextS >= total) {
+        const denom = Math.max(1e-4, res.nextS - r.s);
+        const frac = clamp((total - r.s) / denom, 0, 1);
+        finishers.push({ runner: r, finishTime: prevElapsed + frac * dt });
+      } else {
+        r.s = res.nextS;
       }
-      finishers.sort((a, b) => a.finishTime - b.finishTime);
-      for (const f of finishers) this.registerFinish(f.runner, f.finishTime);
     }
-    // Safety net for any straggler
-    for (const r of this.runners) {
-      if (!r.finished) this.registerFinish(r, this.elapsed + 1);
+    finishers.sort((a, b) => a.finishTime - b.finishTime);
+    for (const f of finishers) this.registerFinish(f.runner, f.finishTime);
+    // Finished runners keep celebrating; the rest are still running in.
+    for (const r of all) {
+      if (r.finished) r.celebrationT += dt;
     }
   }
 
@@ -1098,15 +1091,18 @@ export class RaceEngine {
   finalize(): RaceOutcome {
     if (this.outcome) return this.outcome;
     const p = this.player;
-    const ordered = [...this.runners].sort((a, b) => {
-      if (a.finished && b.finished) return a.placement - b.placement;
-      if (a.finished) return -1;
-      if (b.finished) return 1;
-      return b.s - a.s;
-    });
-    // Assign placements for anyone who somehow has none
+    const total = this.totalMeters;
+    // Runners still out on the course get a projected finish time from their
+    // current position and pace, so the results list is complete.
+    for (const r of this.runners) {
+      if (r.finished) continue;
+      const remaining = Math.max(0, total - r.s);
+      r.finishTime = this.elapsed + remaining / Math.max(1.5, r.v);
+    }
+    const ordered = [...this.runners].sort((a, b) => a.finishTime - b.finishTime);
+    // Assign placements for anyone who has not crossed the line yet.
     ordered.forEach((r, i) => {
-      if (!r.placement) r.placement = i + 1;
+      if (!r.finished) r.placement = i + 1;
     });
     const event = this.setup.event;
     const results: RaceResultRow[] = ordered.map((r) => ({

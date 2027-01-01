@@ -207,7 +207,7 @@ export function createNewCareer(profile: RunnerProfile, now: number = Date.now()
   const mainRival = createRival([profile.name], rivalSeed, 'HS_JV');
   const base: CareerState = {
     version: 1,
-    timingVersion: 2,
+    timingVersion: 3,
     life: { ...DEFAULT_LIFE, owned: [], usedThisWeek: [] },
     promotedLog: { HS_JV: { year: 1, week: 1 } },
     momentum: { weeks: 0, best: 0 },
@@ -252,6 +252,7 @@ export function createNewCareer(profile: RunnerProfile, now: number = Date.now()
     weekly: { raced: false, usedActions: [], restCount: 0, classAttended: false, teamDone: [], rematches: 0 },
     achievements: { unlocked: {} },
     tutorial: { done: false },
+    idleWeeks: 0,
     weeksSinceClass: 0,
     gpa: 2.8,
     news: [
@@ -282,6 +283,7 @@ function ensureCareerBlocks(c: CareerState): void {
   c.tutorial = c.tutorial ?? { done: true };
   c.weekly.teamDone = Array.isArray(c.weekly.teamDone) ? c.weekly.teamDone : [];
   c.weekly.rematches = typeof c.weekly.rematches === 'number' ? c.weekly.rematches : 0;
+  c.idleWeeks = typeof c.idleWeeks === 'number' && c.idleWeeks > 0 ? Math.floor(c.idleWeeks) : 0;
   c.rivals = c.rivals ?? [];
   ensureDailyState(c, dayKeyOf());
 }
@@ -1208,6 +1210,46 @@ export function advanceWeek(career: CareerState, rng: () => number = Math.random
     c.momentum.weeks = 0;
     lines.push(`Momentum streak ended at ${ended} week${ended === 1 ? '' : 's'} — race this week to start a new one.`);
     c.news.unshift(news(c.year, c.week, `Momentum streak ended at ${ended} week${ended === 1 ? '' : 's'}. Race again to rebuild it.`, 'info'));
+  }
+
+  // Detraining: fitness slips when a full week passes with no training and no racing.
+  // Training sessions, the squad team session and any race (rematches included) keep it sharp.
+  c.idleWeeks = Math.max(0, Math.floor(c.idleWeeks ?? 0));
+  const trainedThisWeek =
+    c.weekly.usedActions.some((id) => ACTION_MAP[id]?.group === 'TRAIN') ||
+    c.weekly.teamDone.some((id) => TEAM_TASK_MAP[id]?.countsAs === 'TRAIN');
+  const racedOrRematch = c.weekly.raced || c.weekly.rematches > 0;
+  if (trainedThisWeek || racedOrRematch) {
+    if (c.idleWeeks > 0) {
+      lines.push(`Back to work: training and racing reset your fitness base after ${c.idleWeeks} idle week${c.idleWeeks === 1 ? '' : 's'}.`);
+    }
+    c.idleWeeks = 0;
+  } else {
+    c.idleWeeks += 1;
+    if (c.idleWeeks === 1) {
+      lines.push('No training or racing this week — your fitness will start to slip if this goes on.');
+    } else {
+      const heavy = c.idleWeeks >= 4 ? 2 : 1;
+      const keys: StatKey[] = c.idleWeeks >= 4 ? ['topSpeed', 'stamina', 'form', 'kick'] : ['topSpeed', 'stamina', 'form'];
+      const nextStats = { ...c.stats };
+      const lost: string[] = [];
+      for (const key of keys) {
+        const drop = Math.min(heavy, Math.max(0, nextStats[key] - 8));
+        if (drop > 0) {
+          nextStats[key] -= drop;
+          lost.push(`${STAT_META[key].label} −${drop}`);
+        }
+      }
+      if (lost.length > 0) {
+        c.stats = nextStats;
+        lines.push(`Detraining: ${c.idleWeeks} weeks without training or racing — ${lost.join(', ')}.`);
+        c.news.unshift(
+          news(c.year, c.week, `Detraining: ${c.idleWeeks} weeks off the track cost you ${lost.join(', ')}. Train or race to keep your fitness.`, 'warn'),
+        );
+      } else {
+        lines.push(`Detraining: ${c.idleWeeks} weeks without training or racing. Train or race to keep your fitness.`);
+      }
+    }
   }
 
   // Reset weekly flags for the new week

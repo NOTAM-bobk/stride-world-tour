@@ -7,8 +7,10 @@ import { clamp } from '../utils/hash';
  * - Track: an oval (400m outdoor / 200m indoor arena). Progress `s` is
  *   mapped to a lap fraction; lateral coordinate `lat` runs from the inside
  *   curb (0) to the outside edge (width).
- * - Cross country: a closed spline loop on rolling terrain. `lat` is signed
- *   (negative = inside / left of centerline, positive = outside / right).
+ * - Cross country: a spline trail on rolling terrain. It is a closed loop for
+ *   some events and an open point-to-point path (start and finish in different
+ *   places) for others. `lat` is signed (negative = inside / left of
+ *   centerline, positive = outside / right).
  * ------------------------------------------------------------------ */
 
 export interface Pose {
@@ -135,79 +137,127 @@ export function ovalPoint(uRaw: number, offset: number, layout: TrackLayout): Ov
 
 /* ----------------------------- Cross country ----------------------------- */
 
-/** Rolling terrain height used by the XC scene, path and runners. */
-export function xcHeightAt(x: number, z: number): number {
-  return (
+export interface XcHill {
+  x: number;
+  z: number;
+  height: number;
+  radius: number;
+}
+
+/** Rolling terrain height, plus any big hills from the course definition. */
+export function xcHeightAt(x: number, z: number, hills?: XcHill[]): number {
+  let h =
     1.7 * Math.sin(x * 0.028 + 0.4) +
     1.25 * Math.cos(z * 0.036 - 0.3) +
     0.8 * Math.sin((x - z) * 0.05 + 1.1) +
-    0.22 * Math.sin(x * 0.11) * Math.cos(z * 0.09)
-  );
+    0.22 * Math.sin(x * 0.11) * Math.cos(z * 0.09);
+  if (hills) {
+    for (const hill of hills) {
+      const dx = x - hill.x;
+      const dz = z - hill.z;
+      const d2 = dx * dx + dz * dz;
+      const r2 = hill.radius * hill.radius;
+      if (d2 < r2 * 6) h += hill.height * Math.exp(-d2 / (2 * r2));
+    }
+  }
+  return h;
 }
 
 export type XcCourseKey = 'river' | 'ridge' | 'forest' | 'championship';
 
 export interface XcCourseDef {
   name: string;
+  /** True for start-to-finish courses (start and finish are different places). */
+  open?: boolean;
   controls: [number, number][];
   mud: [number, number][];
+  /** Big hills added on top of the rolling terrain on this course. */
+  hills?: XcHill[];
 }
 
 /**
- * Four distinct cross-country loops, all laid out on the same rolling
- * terrain. Each event's `xcCourse` key picks the trail, so 5K, 6K, 8K and
- * 10K races each have their own shape, corners and mud patches.
+ * Four cross-country courses, all laid out on the same terrain. Each event's
+ * `xcCourse` key picks the trail. Courses use fewer, longer bends instead of
+ * tight switchbacks. The riverside and ridge courses are single loops; the
+ * forest and championship courses are point-to-point (start and end in
+ * different places). Ridge and championship include big hills.
  */
 export const XC_COURSE_DEFS: Record<XcCourseKey, XcCourseDef> = {
   river: {
     name: 'Riverside Loop',
     controls: [
-      [-58, -20], [-26, -38], [14, -38], [44, -28], [64, -6], [52, 16],
-      [26, 16], [8, 4], [-10, 14], [-28, 32], [-52, 34], [-72, 12],
+      [-64, 0],
+      [-36, -44],
+      [24, -46],
+      [66, -14],
+      [52, 38],
+      [-20, 46],
     ],
     mud: [
-      [0.14, 0.22],
-      [0.52, 0.6],
-      [0.83, 0.89],
+      [0.16, 0.22],
+      [0.55, 0.62],
+      [0.84, 0.9],
     ],
   },
   ridge: {
-    name: 'Ridge Loop',
+    name: 'Ridge Hill Loop',
+    hills: [
+      { x: -30, z: -24, height: 13, radius: 30 },
+      { x: 46, z: 26, height: 9, radius: 22 },
+    ],
     controls: [
-      [-72, -6], [-56, -34], [-24, -52], [14, -54], [46, -42], [72, -18],
-      [66, 12], [40, 28], [14, 20], [-8, 32], [-34, 44], [-60, 28],
+      [-70, 20],
+      [-48, -18],
+      [-14, -30],
+      [28, -42],
+      [68, -20],
+      [64, 26],
+      [12, 44],
     ],
     mud: [
-      [0.18, 0.25],
-      [0.56, 0.63],
-      [0.86, 0.92],
-    ],
-  },
-  forest: {
-    name: 'Forest Loop',
-    controls: [
-      [-66, 26], [-78, 2], [-60, -22], [-34, -12], [-16, -34], [8, -48],
-      [30, -30], [54, -42], [72, -18], [56, 6], [66, 30], [40, 38],
-      [18, 22], [-2, 36], [-26, 24], [-46, 40],
-    ],
-    mud: [
-      [0.08, 0.15],
-      [0.34, 0.41],
-      [0.6, 0.69],
+      [0.2, 0.27],
+      [0.6, 0.67],
       [0.86, 0.93],
     ],
   },
-  championship: {
-    name: 'Championship Loop',
+  forest: {
+    name: 'Forest Point-to-Point',
+    open: true,
+    hills: [{ x: 30, z: -14, height: 5.5, radius: 22 }],
     controls: [
-      [-74, 10], [-64, -26], [-36, -48], [-2, -42], [24, -58], [56, -44],
-      [78, -14], [70, 18], [46, 40], [14, 32], [-8, 16], [-24, 38], [-52, 42],
+      [-96, 26],
+      [-58, 6],
+      [-14, 18],
+      [28, -14],
+      [64, -26],
+      [98, 6],
     ],
     mud: [
-      [0.07, 0.13],
-      [0.3, 0.38],
-      [0.55, 0.64],
-      [0.82, 0.9],
+      [0.18, 0.26],
+      [0.52, 0.6],
+      [0.8, 0.88],
+    ],
+  },
+  championship: {
+    name: 'Championship Point-to-Point',
+    open: true,
+    hills: [
+      { x: -34, z: -20, height: 12, radius: 28 },
+      { x: 36, z: 24, height: 14, radius: 30 },
+    ],
+    controls: [
+      [-98, -22],
+      [-66, -34],
+      [-30, -22],
+      [4, -6],
+      [34, 26],
+      [66, 36],
+      [98, 10],
+    ],
+    mud: [
+      [0.12, 0.2],
+      [0.44, 0.52],
+      [0.76, 0.84],
     ],
   },
 };
@@ -227,19 +277,20 @@ interface XCSample {
   ideal: number;
 }
 
-function buildXCSamples(controls: [number, number][]): XCSample[] {
+function buildXCSamples(controls: [number, number][], open: boolean): XCSample[] {
   const curve = new THREE.CatmullRomCurve3(
     controls.map(([x, z]) => new THREE.Vector3(x, 0, z)),
-    true,
+    !open,
     'centripetal',
     0.5,
   );
   const pts = curve.getSpacedPoints(XC_SAMPLE_COUNT);
-  const n = XC_SAMPLE_COUNT;
+  const n = open ? XC_SAMPLE_COUNT + 1 : XC_SAMPLE_COUNT;
+  const idx = (i: number) => (open ? Math.min(n - 1, Math.max(0, i)) : ((i % n) + n) % n);
   const base: { x: number; z: number; tx: number; tz: number }[] = [];
   for (let i = 0; i < n; i++) {
-    const prev = pts[(i - 1 + n) % n];
-    const next = pts[(i + 1) % n];
+    const prev = pts[idx(i - 1)];
+    const next = pts[idx(i + 1)];
     let tx = next.x - prev.x;
     let tz = next.z - prev.z;
     const len = Math.hypot(tx, tz) || 1;
@@ -251,15 +302,15 @@ function buildXCSamples(controls: [number, number][]): XCSample[] {
   let perim = 0;
   for (let i = 0; i < n; i++) {
     const a = base[i];
-    const b = base[(i + 1) % n];
+    const b = base[idx(i + 1)];
     perim += Math.hypot(b.x - a.x, b.z - a.z);
   }
-  const ds = perim / n;
+  const ds = perim / Math.max(1, open ? n - 1 : n);
   const headings = base.map((p) => Math.atan2(p.tx, p.tz));
   const turns: number[] = [];
   for (let i = 0; i < n; i++) {
-    const a = headings[(i - 1 + n) % n];
-    let diff = headings[(i + 1) % n] - a;
+    const a = headings[idx(i - 1)];
+    let diff = headings[idx(i + 1)] - a;
     while (diff > Math.PI) diff -= Math.PI * 2;
     while (diff < -Math.PI) diff += Math.PI * 2;
     turns.push(diff / (2 * ds));
@@ -270,7 +321,7 @@ function buildXCSamples(controls: [number, number][]): XCSample[] {
     let sum = 0;
     let count = 0;
     for (let k = -14; k <= 14; k++) {
-      sum += turns[(i + k + n) % n];
+      sum += turns[idx(i + k)];
       count++;
     }
     smoothed.push(sum / count);
@@ -282,7 +333,7 @@ function buildXCSamples(controls: [number, number][]): XCSample[] {
     let sum = 0;
     let count = 0;
     for (let k = -20; k <= 20; k++) {
-      sum += rawIdeal[(i + k + n) % n];
+      sum += rawIdeal[idx(i + k)];
       count++;
     }
     ideal.push(sum / count);
@@ -308,7 +359,7 @@ const xcSampleCache = new Map<string, XCSample[]>();
 function getXCSamples(key: XcCourseKey, def: XcCourseDef): XCSample[] {
   let samples = xcSampleCache.get(key);
   if (!samples) {
-    samples = buildXCSamples(def.controls);
+    samples = buildXCSamples(def.controls, !!def.open);
     xcSampleCache.set(key, samples);
   }
   return samples;
@@ -332,6 +383,8 @@ export interface MinimapPath {
 export interface Course {
   kind: 'TRACK' | 'XC';
   indoor: boolean;
+  /** True for a start-to-finish cross-country course. */
+  open: boolean;
   loopMeters: number;
   totalMeters: number;
   latMin: number;
@@ -339,6 +392,8 @@ export interface Course {
   latStartPlayer: number;
   layout: TrackLayout | null;
   poseAt(s: number, lat: number): Pose;
+  /** Terrain height at a world position (cross-country only; 0 on track). */
+  heightAt(x: number, z: number): number;
   curvatureAt(s: number): number; // 0 on straights / > 0 in bends (track); signed turn rate for XC
   bestLineLat(s: number): number | null;
   isBestLine(s: number, lat: number): boolean;
@@ -358,6 +413,7 @@ class TrackCourse implements Course {
   kind = 'TRACK' as const;
   layout: TrackLayout;
   indoor: boolean;
+  open = false;
   loopMeters: number;
   totalMeters: number;
   latMin = 0.5;
@@ -431,6 +487,10 @@ class TrackCourse implements Course {
     return { x: p.x, y: 0.02, z: p.z, tx: p.tx, tz: p.tz, nx: p.nx, nz: p.nz };
   }
 
+  heightAt(): number {
+    return 0;
+  }
+
   curvatureAt(s: number): number {
     const u = ((s / this.loopMeters) % 1 + 1) % 1;
     const sf = this.layout.straightFrac;
@@ -480,6 +540,7 @@ class XCCourse implements Course {
   latMin = -(XC_HALF_WIDTH - 0.5);
   latMax = XC_HALF_WIDTH - 0.5;
   latStartPlayer = 0.2;
+  open: boolean;
   chevrons: { x: number; y: number; z: number; angle: number; s: number }[] = [];
   barriers: BarrierDef[] = [];
   mudRanges: [number, number][];
@@ -487,15 +548,27 @@ class XCCourse implements Course {
   minimapPaths: MinimapPath[] = [];
   private samples: XCSample[];
   private n: number;
+  private hills: XcHill[];
+  private worldPerim: number;
 
   constructor(private event: EventDef) {
     const courseKey: XcCourseKey = (event.xcCourse as XcCourseKey) ?? 'river';
     const def = XC_COURSE_DEFS[courseKey] ?? XC_COURSE_DEFS.river;
-    this.loopMeters = event.xcLoopMeters ?? 600;
+    this.open = !!def.open;
+    this.hills = def.hills ?? [];
     this.totalMeters = event.courseMeters;
+    // Every cross-country race is one lap: a single loop, or one start-to-finish run.
+    this.loopMeters = this.open ? this.totalMeters : (event.xcLoopMeters ?? this.totalMeters);
     this.mudRanges = def.mud;
     this.samples = getXCSamples(XC_COURSE_DEFS[courseKey] ? courseKey : 'river', def);
     this.n = this.samples.length;
+    let perim = 0;
+    for (let i = 0; i < this.n; i++) {
+      const a = this.samples[i];
+      const b = this.samples[this.open ? Math.min(this.n - 1, i + 1) : (i + 1) % this.n];
+      perim += Math.hypot(b.x - a.x, b.z - a.z);
+    }
+    this.worldPerim = Math.max(1, perim);
     let minX = Infinity;
     let maxX = -Infinity;
     let minZ = Infinity;
@@ -510,8 +583,10 @@ class XCCourse implements Course {
     const mz = 6;
     this.bounds = { minX: minX - mx, maxX: maxX + mx, minZ: minZ - mz, maxZ: maxZ + mz };
 
-    // Chevron trail along the ideal racing line.
-    for (let s = 2; s < this.loopMeters; s += 4.5) {
+    // Chevron trail along the ideal racing line; spacing follows the trail so
+    // long one-lap courses do not get crowded with markers.
+    const chevronStep = Math.max(2, this.loopMeters * 0.0075);
+    for (let s = 2; s < this.loopMeters; s += chevronStep) {
       const ideal = this.bestLineLat(s) ?? 0;
       const p = this.poseAt(s, ideal);
       const c = this.centerAt(s);
@@ -524,30 +599,30 @@ class XCCourse implements Course {
       const m = this.toMap(p.x, p.z);
       line.push([m.u, m.v]);
     }
-    this.minimapPaths.push({ points: line, closed: true, kind: 'line' });
+    if (this.open && this.n > 0) {
+      const p = this.samples[this.n - 1];
+      const m = this.toMap(p.x, p.z);
+      line.push([m.u, m.v]);
+    }
+    this.minimapPaths.push({ points: line, closed: !this.open, kind: 'line' });
   }
 
-  private wrapIndex(f: number): number {
-    const n = this.n;
-    return ((f % n) + n) % n;
+  heightAt(x: number, z: number): number {
+    return xcHeightAt(x, z, this.hills);
   }
 
-  private centerAt(s: number): XCSample & { x: number; y: number; z: number } {
-    const f = (((s / this.loopMeters) % 1 + 1) % 1) * this.n;
-    const i0 = Math.floor(f) % this.n;
-    const i1 = (i0 + 1) % this.n;
-    const t = f - Math.floor(f);
-    const a = this.samples[i0];
-    const b = this.samples[i1];
+  private lerpSample(a: XCSample, b: XCSample, t: number): XCSample {
     let tx = a.tx + (b.tx - a.tx) * t;
     let tz = a.tz + (b.tz - a.tz) * t;
     const len = Math.hypot(tx, tz) || 1;
     tx /= len;
     tz /= len;
+    const x = a.x + (b.x - a.x) * t;
+    const z = a.z + (b.z - a.z) * t;
     return {
-      x: a.x + (b.x - a.x) * t,
-      y: a.y + (b.y - a.y) * t,
-      z: a.z + (b.z - a.z) * t,
+      x,
+      y: this.heightAt(x, z),
+      z,
       tx,
       tz,
       nx: -tz,
@@ -557,11 +632,46 @@ class XCCourse implements Course {
     };
   }
 
+  /** Point along the trail past either end (used by the chase and countdown cameras). */
+  private beyond(base: XCSample, offset: number): XCSample {
+    const x = base.x + base.tx * offset;
+    const z = base.z + base.tz * offset;
+    return {
+      x,
+      y: this.heightAt(x, z),
+      z,
+      tx: base.tx,
+      tz: base.tz,
+      nx: base.nx,
+      nz: base.nz,
+      turn: 0,
+      ideal: base.ideal,
+    };
+  }
+
+  private centerAt(s: number): XCSample {
+    const n = this.n;
+    if (this.open) {
+      const worldPerMeter = this.worldPerim / this.loopMeters;
+      if (s < 0) return this.beyond(this.samples[0], s * worldPerMeter);
+      if (s > this.loopMeters) return this.beyond(this.samples[n - 1], (s - this.loopMeters) * worldPerMeter);
+      const f = (s / this.loopMeters) * (n - 1);
+      const i0 = Math.min(n - 2, Math.max(0, Math.floor(f)));
+      const t = f - i0;
+      return this.lerpSample(this.samples[i0], this.samples[i0 + 1], t);
+    }
+    const f = (((s / this.loopMeters) % 1 + 1) % 1) * n;
+    const i0 = Math.floor(f) % n;
+    const i1 = (i0 + 1) % n;
+    const t = f - Math.floor(f);
+    return this.lerpSample(this.samples[i0], this.samples[i1], t);
+  }
+
   poseAt(s: number, lat: number): Pose {
     const c = this.centerAt(s);
     const x = c.x + c.nx * lat;
     const z = c.z + c.nz * lat;
-    return { x, y: xcHeightAt(x, z) + 0.07, z, tx: c.tx, tz: c.tz, nx: c.nx, nz: c.nz };
+    return { x, y: this.heightAt(x, z) + 0.07, z, tx: c.tx, tz: c.tz, nx: c.nx, nz: c.nz };
   }
 
   curvatureAt(s: number): number {
@@ -578,13 +688,16 @@ class XCCourse implements Course {
   }
 
   gradientAt(s: number): number {
-    const a = this.centerAt(s - 8).y;
-    const b = this.centerAt(s + 8).y;
+    // Sample the terrain over the same world distance at any course length, so
+    // a hill has the same effect on every course.
+    const half = Math.max(1e-3, (5 * this.loopMeters) / this.worldPerim);
+    const a = this.centerAt(s - half).y;
+    const b = this.centerAt(s + half).y;
     return (b - a) / 16;
   }
 
   mudAt(s: number, lat: number): number {
-    const u = ((s / this.loopMeters) % 1 + 1) % 1;
+    const u = this.open ? clamp(s / this.loopMeters, 0, 1) : ((s / this.loopMeters) % 1 + 1) % 1;
     for (const [a, b] of this.mudRanges) {
       if (u >= a && u <= b) {
         const edge = Math.min(u - a, b - u);

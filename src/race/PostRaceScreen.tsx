@@ -244,13 +244,14 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
   const career = useGameStore((s) => s.career);
   const rivalStory = summary.rivalStory ?? null;
   const rivalPayoff = summary.rivalPayoff ?? null;
+  // Rematch offers appear only when a rival beat you in this race, not after every meet.
   const rematchInfo = useMemo(() => {
-    if (!career || !rivalStory) return null;
+    if (!career || !rivalStory || summary.rivalBeaten !== false) return null;
     const meet = buildRematchMeet(career, rivalStory.rivalId, { venueId: setup.venue.id, eventId: setup.event.id });
     if (!meet) return null;
     const check = canEnterMeet(career, meet);
     return { meet, ok: check.ok, reason: check.ok ? null : check.reason };
-  }, [career, rivalStory, setup.venue.id, setup.event.id]);
+  }, [career, rivalStory, summary.rivalBeaten, setup.venue.id, setup.event.id]);
 
   const startRematch = () => {
     const fresh = useGameStore.getState().career;

@@ -8,8 +8,27 @@ import { toRealTime } from '../simulation/racePhysics';
 import { formatTime } from './format';
 
 export const SAVE_VERSION = 1;
-/** 2 = race times stored as realistic seconds (fast-clock scale applied). */
-const TIMING_VERSION = 2;
+/** 2 = race times stored as realistic seconds (fast-clock scale applied). 3 = faster race clock; ghost samples rescaled. */
+const TIMING_VERSION = 3;
+const REAL_TIME_VERSION = 2;
+
+/** Base durations (game seconds) used before the faster race clock. */
+const LEGACY_BASE_DURATION: Partial<Record<EventId, number>> = {
+  '200m': 14.6,
+  '400m': 27.5,
+  '600m': 34.5,
+  '800m': 45,
+  '1000m': 54,
+  '1500m': 68,
+  '2000m_SC': 62,
+  '3000m_SC': 92,
+  '5000m': 100,
+  '10000m': 125,
+  XC_5K: 88,
+  XC_6K: 97,
+  XC_8K: 104,
+  XC_10K: 120,
+};
 
 function migrateHistoryLabel(label: string, time: number): string {
   // Old labels look like "1st · 1:28.00" or "2nd · 14.60 · FINAL".
@@ -121,42 +140,66 @@ export function normalizeCareer(career: CareerState): CareerState {
   let ghostPR = career.ghostPR ?? {};
   let ghostSB = career.ghostSB ?? {};
   let history = career.history ?? [];
-  if (timingVersion < TIMING_VERSION) {
+  // Old game-clock marks are scaled to the current race clock before conversion.
+  const clockFactor = (ev: (typeof EVENTS)[EventId]) => ev.baseDuration / (LEGACY_BASE_DURATION[ev.id] ?? ev.baseDuration);
+  if (timingVersion < REAL_TIME_VERSION) {
     const raceDivision = career.profile?.division ?? 'MALE';
     const convertedPrs: typeof prs = { ...prs };
     for (const id of Object.keys(convertedPrs) as EventId[]) {
       const ev = EVENTS[id];
       const t = convertedPrs[id];
-      if (ev && typeof t === 'number') convertedPrs[id] = toRealTime(ev, t, raceDivision);
+      if (ev && typeof t === 'number') convertedPrs[id] = toRealTime(ev, t * clockFactor(ev), raceDivision);
     }
     prs = convertedPrs;
     const convertedSB: typeof seasonBests = { ...seasonBests };
     for (const id of Object.keys(convertedSB) as EventId[]) {
       const ev = EVENTS[id];
       const sb = convertedSB[id];
-      if (ev && sb) convertedSB[id] = { ...sb, time: toRealTime(ev, sb.time, raceDivision) };
+      if (ev && sb) convertedSB[id] = { ...sb, time: toRealTime(ev, sb.time * clockFactor(ev), raceDivision) };
     }
     seasonBests = convertedSB;
     const convertedGhostPR: typeof ghostPR = { ...ghostPR };
     for (const id of Object.keys(convertedGhostPR) as EventId[]) {
       const ev = EVENTS[id];
       const g = convertedGhostPR[id];
-      if (ev && g) convertedGhostPR[id] = migrateGhost(g, (t) => toRealTime(ev, t, raceDivision), 'PR');
+      if (ev && g) convertedGhostPR[id] = migrateGhost(g, (t) => toRealTime(ev, t * clockFactor(ev), raceDivision), 'PR');
     }
     ghostPR = convertedGhostPR;
     const convertedGhostSB: typeof ghostSB = { ...ghostSB };
     for (const id of Object.keys(convertedGhostSB) as EventId[]) {
       const ev = EVENTS[id];
       const g = convertedGhostSB[id];
-      if (ev && g) convertedGhostSB[id] = migrateGhost(g, (t) => toRealTime(ev, t, raceDivision), 'SB');
+      if (ev && g) convertedGhostSB[id] = migrateGhost(g, (t) => toRealTime(ev, t * clockFactor(ev), raceDivision), 'SB');
     }
     ghostSB = convertedGhostSB;
     history = history.map((r) => {
       const ev = EVENTS[r.eventId];
       if (!ev || typeof r.time !== 'number') return r;
-      const t = toRealTime(ev, r.time, raceDivision);
+      const t = toRealTime(ev, r.time * clockFactor(ev), raceDivision);
       return { ...r, time: t, label: typeof r.label === 'string' ? migrateHistoryLabel(r.label, t) : r.label };
     });
+  }
+  // v3: races run faster (shorter base durations), so ghost samples recorded
+  // on the old game clock are rescaled to the new clock.
+  if (timingVersion < 3) {
+    const rescaleGhost = (g: GhostProfile, ev: (typeof EVENTS)[EventId]): GhostProfile => {
+      const factor = clockFactor(ev);
+      return { ...g, samples: g.samples.map((s) => ({ ...s, t: s.t * factor })) };
+    };
+    const nextPr: typeof ghostPR = { ...ghostPR };
+    for (const id of Object.keys(nextPr) as EventId[]) {
+      const ev = EVENTS[id];
+      const g = nextPr[id];
+      if (ev && g) nextPr[id] = rescaleGhost(g, ev);
+    }
+    ghostPR = nextPr;
+    const nextSb: typeof ghostSB = { ...ghostSB };
+    for (const id of Object.keys(nextSb) as EventId[]) {
+      const ev = EVENTS[id];
+      const g = nextSb[id];
+      if (ev && g) nextSb[id] = rescaleGhost(g, ev);
+    }
+    ghostSB = nextSb;
   }
   const out: CareerState = {
     ...career,
@@ -176,6 +219,7 @@ export function normalizeCareer(career: CareerState): CareerState {
     daily: validDaily(career.daily) ? career.daily : undefined,
     achievements: normalizeAchievements(career.achievements),
     tutorial: normalizeTutorial(career.tutorial),
+    idleWeeks: typeof career.idleWeeks === 'number' && career.idleWeeks > 0 ? Math.floor(career.idleWeeks) : 0,
     weeksSinceClass: career.weeksSinceClass ?? 0,
     gpa: career.gpa ?? 2.8,
     olympicMedals: career.olympicMedals ?? { gold: 0, silver: 0, bronze: 0 },

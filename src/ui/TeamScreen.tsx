@@ -92,100 +92,35 @@ export function TeamScreen() {
     <div className="min-h-screen bg-ink-950">
       <GameHeader active="team" />
       <main className="mx-auto max-w-5xl px-3 py-5 sm:px-5 sm:py-7">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <h1 className="h-display text-4xl sm:text-5xl">Your Team</h1>
+        {/* Tabs first: coaches, sponsors and rivals. Cash sits on the right. */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                { id: 'coaches', label: 'Coaches', icon: 'users' },
+                { id: 'sponsors', label: 'Sponsors', icon: 'briefcase' },
+                { id: 'rivals', label: 'Rivals', icon: 'target' },
+              ] as const
+            ).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id)}
+                aria-pressed={tab === t.id}
+                className={`inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 font-pixel text-base font-bold uppercase tracking-wide transition-[background-color,box-shadow,transform] duration-100 sm:text-lg ${
+                  tab === t.id
+                    ? 'border-ink-950 bg-gold text-ink-950 shadow-[0_4px_0_#8a6412]'
+                    : 'border-ink-600 bg-ink-800 text-chalk shadow-[0_4px_0_rgba(12,7,3,0.5)] hover:bg-ink-700'
+                }`}
+              >
+                <Icon name={t.icon} className="h-4 w-4" /> {t.label}
+              </button>
+            ))}
+          </div>
           <div className="rounded-xl border-2 border-ink-700 bg-ink-850 px-3.5 py-2 shadow-[0_4px_0_rgba(12,7,3,0.45)]">
             <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/65">Cash</div>
             <div className="font-display text-2xl leading-none text-gold">{formatMoney(career.money)}</div>
           </div>
-        </div>
-
-        {/* Team Room: free weekly tasks open from week 1 */}
-        <section className="panel mt-4 p-4 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <div className="label text-cyan">Free every week</div>
-              <h2 className="h-display text-2xl sm:text-3xl">Team Room</h2>
-            </div>
-            <span className="chip bg-white/10 text-chalk/70 num">
-              {teamDone.length}/{TEAM_TASKS.length} done this week
-            </span>
-          </div>
-          <div className="stagger mt-3 grid gap-2.5 sm:grid-cols-2">
-            {TEAM_TASKS.map((t) => {
-              const done = teamDone.includes(t.id);
-              const lowEnergy = t.energy < 0 && career.energy < -t.energy;
-              return (
-                <div
-                  key={t.id}
-                  className={`flex flex-col rounded-xl border-2 p-3.5 shadow-[0_4px_0_rgba(12,7,3,0.45)] ${
-                    done ? 'border-lime/50 bg-lime/[0.06]' : 'border-ink-700 bg-ink-850'
-                  }`}
-                >
-                  <div className="flex items-start gap-3">
-                    <span
-                      className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border-2"
-                      style={{ background: `${t.color}1F`, borderColor: done ? '#4FBF83' : `${t.color}66`, color: t.color }}
-                    >
-                      <Icon name={(done ? 'check' : (t.icon as IconName))} className="h-5 w-5" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="font-display text-2xl leading-none tracking-wide">{t.name}</div>
-                      <p className="mt-1 text-xs leading-snug text-chalk/60">{t.blurb}</p>
-                    </div>
-                  </div>
-                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold">
-                    <span className="text-cyan">+{t.xp} XP</span>
-                    <span className={t.energy < 0 ? 'text-flame-400' : 'text-lime'}>
-                      {t.energy < 0 ? `−${-t.energy}` : `+${t.energy}`} energy
-                    </span>
-                    <span className={t.strain > 0 ? 'text-gold' : 'text-cyan'}>
-                      {t.strain > 0 ? `+${t.strain}` : `−${-t.strain}`} strain
-                    </span>
-                    <span className="text-chalk/55">{t.countsAs === 'TRAIN' ? 'Counts as training' : 'Counts as recovery'}</span>
-                  </div>
-                  <div className="mt-3 flex items-center justify-between gap-2">
-                    <span className="text-[11px] text-chalk/60">
-                      {done ? 'Back next week.' : lowEnergy ? 'Not enough energy.' : 'Does not use a training slot.'}
-                    </span>
-                    <button
-                      type="button"
-                      className="btn-primary !px-4 !py-2 !text-xs"
-                      disabled={done || lowEnergy}
-                      onClick={() => handleTeamTask(t.id)}
-                      data-testid={`team-task-${t.id}`}
-                    >
-                      {done ? 'Done' : 'Do it'}
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        <div className="mt-4 flex flex-wrap gap-2">
-          {(
-            [
-              { id: 'coaches', label: 'Coaches', icon: 'users' },
-              { id: 'sponsors', label: 'Sponsors', icon: 'briefcase' },
-              { id: 'rivals', label: 'Rivals', icon: 'target' },
-            ] as const
-          ).map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              aria-pressed={tab === t.id}
-              className={`inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 font-pixel text-base font-bold uppercase tracking-wide transition-[background-color,box-shadow,transform] duration-100 sm:text-lg ${
-                tab === t.id
-                  ? 'border-ink-950 bg-gold text-ink-950 shadow-[0_4px_0_#8a6412]'
-                  : 'border-ink-600 bg-ink-800 text-chalk shadow-[0_4px_0_rgba(12,7,3,0.5)] hover:bg-ink-700'
-              }`}
-            >
-              <Icon name={t.icon} className="h-4 w-4" /> {t.label}
-            </button>
-          ))}
         </div>
 
         {tab === 'coaches' && (
@@ -379,12 +314,11 @@ export function TeamScreen() {
                   </div>
 
                   <div className="mt-3 flex flex-wrap items-center gap-2">
-                    {rematchMeet && rematchCheck && (
+                    {rematchMeet && rematchCheck?.ok && (
                       <button
                         type="button"
-                        className={`${rematchCheck.ok ? 'btn-lime' : 'btn-ghost'} !px-4 !py-2 !text-xs`}
-                        disabled={!rematchCheck.ok}
-                        title={rematchCheck.ok ? 'Free rematch: no travel cost, does not use your weekly race' : rematchCheck.reason ?? ''}
+                        className="btn-lime !px-4 !py-2 !text-xs"
+                        title="Free rematch: no travel cost, does not use your weekly race"
                         onClick={() => handleRematch(r.id, r.lastMeet ?? undefined)}
                       >
                         <Icon name="target" className="h-4 w-4" /> Rematch {r.name}
@@ -401,6 +335,70 @@ export function TeamScreen() {
             })}
           </div>
         )}
+
+        {/* Team Room: free weekly tasks open from week 1 */}
+        <section className="panel mt-4 p-4 sm:p-5" data-testid="team-room">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="label text-cyan">Free every week</div>
+              <h2 className="h-display text-2xl sm:text-3xl">Team Room</h2>
+            </div>
+            <span className="chip bg-white/10 text-chalk/70 num">
+              {teamDone.length}/{TEAM_TASKS.length} done this week
+            </span>
+          </div>
+          <div className="stagger mt-3 grid gap-2.5 sm:grid-cols-2">
+            {TEAM_TASKS.map((t) => {
+              const done = teamDone.includes(t.id);
+              const lowEnergy = t.energy < 0 && career.energy < -t.energy;
+              return (
+                <div
+                  key={t.id}
+                  className={`flex flex-col rounded-xl border-2 p-3.5 shadow-[0_4px_0_rgba(12,7,3,0.45)] ${
+                    done ? 'border-lime/50 bg-lime/[0.06]' : 'border-ink-700 bg-ink-850'
+                  }`}
+                >
+                  <div className="flex items-start gap-3">
+                    <span
+                      className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border-2"
+                      style={{ background: `${t.color}1F`, borderColor: done ? '#4FBF83' : `${t.color}66`, color: t.color }}
+                    >
+                      <Icon name={(done ? 'check' : (t.icon as IconName))} className="h-5 w-5" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="font-display text-2xl leading-none tracking-wide">{t.name}</div>
+                      <p className="mt-1 text-xs leading-snug text-chalk/60">{t.blurb}</p>
+                    </div>
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold">
+                    <span className="text-cyan">+{t.xp} XP</span>
+                    <span className={t.energy < 0 ? 'text-flame-400' : 'text-lime'}>
+                      {t.energy < 0 ? `−${-t.energy}` : `+${t.energy}`} energy
+                    </span>
+                    <span className={t.strain > 0 ? 'text-gold' : 'text-cyan'}>
+                      {t.strain > 0 ? `+${t.strain}` : `−${-t.strain}`} strain
+                    </span>
+                    <span className="text-chalk/55">{t.countsAs === 'TRAIN' ? 'Counts as training' : 'Counts as recovery'}</span>
+                  </div>
+                  <div className="mt-3 flex items-center justify-between gap-2">
+                    <span className="text-[11px] text-chalk/60">
+                      {done ? 'Back next week.' : lowEnergy ? 'Not enough energy.' : 'Does not use a training slot.'}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn-primary !px-4 !py-2 !text-xs"
+                      disabled={done || lowEnergy}
+                      onClick={() => handleTeamTask(t.id)}
+                      data-testid={`team-task-${t.id}`}
+                    >
+                      {done ? 'Done' : 'Do it'}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
       </main>
     </div>
   );

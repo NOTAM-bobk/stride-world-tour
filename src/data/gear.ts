@@ -282,6 +282,14 @@ export const GEAR_SLOTS: GearSlotDef[] = [
         blurb: 'Science in Sport carb gel in a 1:0.8 ratio, with 40 g of carbs per gel.',
         swatch: '#F25F6B',
       },
+      {
+        id: 'nutrition_6',
+        name: 'Bicarb (Sodium Bicarbonate)',
+        cost: 2400,
+        bonus: { stamina: 4, form: 3, kick: 7 },
+        blurb: 'Sodium bicarbonate shots buffer acid in the legs. Built for hard, fast finishes and a blistering closing kick.',
+        swatch: '#8FD3FF',
+      },
     ],
   },
 ];

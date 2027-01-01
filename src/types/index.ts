@@ -446,6 +446,8 @@ export interface CareerState {
   sponsor: SponsorState | null;
   rivals: RivalState[];
   weekly: WeeklyFlags;
+  /** Weeks in a row with no training and no racing. Fitness slips after two. */
+  idleWeeks?: number;
   weeksSinceClass: number;
   gpa: number;
   news: NewsItem[];
@@ -517,7 +519,7 @@ export interface EventDef {
   barriers: number;
   waterJumps: number;
   xcLoopMeters?: number;
-  /** Cross-country loop key (river / ridge / forest / championship). */
+  /** Cross-country course key (river / ridge / forest / championship). */
   xcCourse?: string;
   isXc?: boolean;
   isSteeple?: boolean;
