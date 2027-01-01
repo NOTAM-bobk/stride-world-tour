@@ -1,9 +1,10 @@
-import { useMemo, type CSSProperties } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import type { RaceResultRow, RaceRewardSummary, RaceSetup } from '../types';
 import { RANKS } from '../data/ranks';
 import { formatGap, formatMoney, formatTime, ordinal } from '../utils/format';
 import { Flag } from '../ui/Flag';
 import { WorldRecordFx } from '../ui/WorldRecordFx';
+import { RunnerStatsModal } from './RunnerStatsModal';
 import { Icon, type IconName } from '../ui/Icon';
 import { useGameStore } from '../store/useGameStore';
 import { useUiStore } from '../store/useUiStore';
@@ -263,6 +264,7 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
   };
   const pendingFinal = !!career?.pendingOlympicFinal;
   const canAdvanceAndRace = !olympicFinalAvailable && !pendingFinal;
+  const [statsRunner, setStatsRunner] = useState<RaceResultRow | null>(null);
 
   /**
    * One tap between races: advance the week, then start the first open meet
@@ -406,30 +408,51 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
                 </span>
               </div>
               <div className="stagger flex flex-col gap-1">
-                {summary.results.map((r) => (
-                  <div
-                    key={r.id}
-                    className={`flex items-center gap-2.5 sm:gap-3 px-2.5 py-2 rounded-sm ${
-                      r.isPlayer
-                        ? 'bg-flame/20 border-l-4 border-flame'
-                        : r.isRival
-                          ? 'bg-gold/10 border-l-4 border-gold'
-                          : 'bg-white/[0.035]'
-                    }`}
-                  >
-                    <span className="w-6 text-right font-display text-xl font-black text-chalk/70 num">{r.placement}</span>
-                    <Flag code={r.countryCode} className="h-4 w-6" />
-                    <span className="flex-1 min-w-0 flex items-center gap-1.5">
-                      <span className="font-bold truncate">{r.name}</span>
-                      {r.isPlayer && <span className="chip bg-flame text-white !px-1.5 !py-0.5 !text-[9px]">YOU</span>}
-                      {r.isRival && <span className="chip bg-gold text-ink-900 !px-1.5 !py-0.5 !text-[9px]">RIVAL</span>}
-                    </span>
-                    <span className="font-display text-lg sm:text-xl font-extrabold num">{formatTime(r.time)}</span>
-                    <span className="w-14 sm:w-16 text-right text-xs text-chalk/65 font-bold num">
-                      {r.placement === 1 ? '—' : formatGap(r.time - winnerTime)}
-                    </span>
-                  </div>
-                ))}
+                {summary.results.map((r) => {
+                  const rowTone = r.isPlayer
+                    ? 'bg-flame/20 border-l-4 border-flame'
+                    : r.isRival
+                      ? 'bg-gold/10 border-l-4 border-gold'
+                      : 'bg-white/[0.035]';
+                  const rowBody = (
+                    <>
+                      <span className="w-6 text-right font-display text-xl font-black text-chalk/70 num">{r.placement}</span>
+                      <Flag code={r.countryCode} className="h-4 w-6" />
+                      <span className="flex-1 min-w-0 flex items-center gap-1.5">
+                        <span className="font-bold truncate">{r.name}</span>
+                        {r.isPlayer && <span className="chip bg-flame text-white !px-1.5 !py-0.5 !text-[9px]">YOU</span>}
+                        {r.isRival && <span className="chip bg-gold text-ink-900 !px-1.5 !py-0.5 !text-[9px]">RIVAL</span>}
+                      </span>
+                      <span className="font-display text-lg sm:text-xl font-extrabold num">{formatTime(r.time)}</span>
+                      <span className="w-14 sm:w-16 text-right text-xs text-chalk/65 font-bold num">
+                        {r.placement === 1 ? '—' : formatGap(r.time - winnerTime)}
+                      </span>
+                    </>
+                  );
+                  if (r.isPlayer) {
+                    return (
+                      <div key={r.id} className={`flex items-center gap-2.5 sm:gap-3 px-2.5 py-2 rounded-sm ${rowTone}`}>
+                        {rowBody}
+                      </div>
+                    );
+                  }
+                  return (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => setStatsRunner(r)}
+                      className={`flex w-full items-center gap-2.5 sm:gap-3 px-2.5 py-2 rounded-sm text-left transition-colors hover:bg-white/[0.09] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${rowTone}`}
+                      aria-label={`View ${r.name} season stats`}
+                      data-testid={`result-runner-${r.id}`}
+                    >
+                      {rowBody}
+                      <Icon name="chevronRight" className="h-4 w-4 shrink-0 text-chalk/35" />
+                    </button>
+                  );
+                })}
+                <div className="mt-1 px-1 text-[11px] font-bold uppercase tracking-wide text-chalk/45">
+                  Tap a runner to see their season stats.
+                </div>
               </div>
 
               {summary.splits.length > 1 && (
@@ -648,6 +671,8 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
           </div>
         </div>
       </div>
+
+      {statsRunner && <RunnerStatsModal setup={setup} result={statsRunner} onClose={() => setStatsRunner(null)} />}
     </div>
   );
 }

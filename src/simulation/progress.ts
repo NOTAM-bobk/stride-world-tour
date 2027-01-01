@@ -1,4 +1,4 @@
-import { EVENTS, worldRecordFor } from '../data/events';
+import { EVENTS, currentWorldRecordFor } from '../data/events';
 import { RANKS, RANK_ORDER } from '../data/ranks';
 import { COACH_MAP } from '../data/coaches';
 import { SPONSOR_MAP } from '../data/sponsors';
@@ -236,6 +236,7 @@ export function createNewCareer(profile: RunnerProfile, now: number = Date.now()
     worldMedals: { gold: 0, silver: 0, bronze: 0 },
     nationalTitles: 0,
     worldRecords: 0,
+    worldRecordTimes: {},
     nationalRecords: 0,
     careerWins: 0,
     careerRaces: 0,
@@ -496,7 +497,7 @@ export function applyRaceToCareer(
   const pr = previousPr === null || time < previousPr;
   const sbMarker = c.seasonBests[eventId];
   const sb = !sbMarker || sbMarker.year !== c.year || time < sbMarker.time;
-  const worldRecord = time < worldRecordFor(event, c.profile.division);
+  const worldRecord = time < currentWorldRecordFor(event, c.profile.division, c.worldRecordTimes);
   const nationalRecord = time < event.nrSeconds;
 
   // Ghost samples always use the simulated race clock, never realistic seconds.
@@ -513,7 +514,11 @@ export function applyRaceToCareer(
     c.seasonBests[eventId] = { time, year: c.year };
     c.ghostSB[eventId] = { time, year: c.year, samples, label: `SB ${formatTime(time)}` };
   }
-  if (worldRecord) c.worldRecords += 1;
+  if (worldRecord) {
+    c.worldRecords += 1;
+    // The player's time becomes the new world record for this event.
+    c.worldRecordTimes = { ...(c.worldRecordTimes ?? {}), [eventId]: time };
+  }
   if (nationalRecord) c.nationalRecords += 1;
 
   // --- XP ---

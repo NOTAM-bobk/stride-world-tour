@@ -1,4 +1,4 @@
-import { EVENTS, EVENT_ORDER, worldRecordFor } from '../data/events';
+import { EVENTS, EVENT_ORDER, currentWorldRecordFor } from '../data/events';
 import { RANKS, RANK_ORDER } from '../data/ranks';
 import { VENUES, VENUE_MAP } from '../data/venues';
 import { SPONSOR_MAP } from '../data/sponsors';
@@ -739,7 +739,11 @@ export function defaultMeetFor(career: CareerState): DefaultMeetPick {
   return { meet: first, ok: false, reason: canEnterMeet(career, first).reason ?? 'No meet is open right now.' };
 }
 
-/** A friendly reference for the world-record ghost of an event. */
-export function formatWorldRecord(event: EventDef, division: Division = 'MALE'): string {
-  return formatTime(worldRecordFor(event, division));
+/** A friendly reference for the current world record of an event. */
+export function formatWorldRecord(
+  event: EventDef,
+  division: Division = 'MALE',
+  recordTimes?: Partial<Record<EventId, number>>,
+): string {
+  return formatTime(currentWorldRecordFor(event, division, recordTimes));
 }

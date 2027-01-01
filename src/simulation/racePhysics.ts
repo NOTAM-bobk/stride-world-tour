@@ -112,6 +112,15 @@ export function eventBaseSpeed(event: EventDef): number {
 }
 
 /**
+ * Stride cycles per second for a runner at world speed `v` (m/s). Fast
+ * runners lengthen their stride, so cadence rises gently and caps at a
+ * smooth, readable rate instead of spinning faster than the eye can follow.
+ */
+export function strideRateFor(v: number): number {
+  return clamp(0.95 + Math.max(0, v) * 0.185, 0.95, 3.15);
+}
+
+/**
  * Realistic race clock. The simulation still runs a compact race (e.g. ~88 s
  * for a cross-country 5K), but the clock ticks fast and every displayed or
  * saved time is multiplied by `gameTimeScale` so a 5K finishes around 13–16

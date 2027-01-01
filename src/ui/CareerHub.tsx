@@ -51,10 +51,10 @@ const ACTION_ICONS: Record<ActionId, IconName> = {
   psych: 'brain',
 };
 
-const ACTION_GROUPS: { id: ActionGroup; label: string; blurb: string; color: string }[] = [
-  { id: 'TRAIN', label: 'Run & Strength', blurb: 'Hard sessions that build race fitness.', color: '#45D6C4' },
-  { id: 'RECOVER', label: 'Recovery & Body', blurb: 'Bring strain down and get fresh for race day.', color: '#4FBF83' },
-  { id: 'LIFE', label: 'Life & Career', blurb: 'School, paychecks and the mental game.', color: '#FFC53D' },
+const ACTION_GROUPS: { id: ActionGroup; label: string; color: string }[] = [
+  { id: 'TRAIN', label: 'Run & Strength', color: '#45D6C4' },
+  { id: 'RECOVER', label: 'Recovery & Body', color: '#4FBF83' },
+  { id: 'LIFE', label: 'Life & Career', color: '#FFC53D' },
 ];
 
 function statGainText(a: WeeklyActionDef): string | null {
@@ -618,7 +618,6 @@ export function CareerHub() {
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
                   <h2 className="h-display text-3xl sm:text-4xl">Weekly Training</h2>
-                  <p className="text-sm text-chalk/60">Pick each action once per week.</p>
                 </div>
                 <span className="font-display text-3xl leading-none text-gold">
                   {career.weekly.usedActions.length}
@@ -634,7 +633,6 @@ export function CareerHub() {
                       <div className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                         <span className="h-2.5 w-2.5 rounded-sm" style={{ background: group.color }} />
                         <h3 className="font-pixel text-base font-bold uppercase tracking-wide text-chalk/85 sm:text-lg">{group.label}</h3>
-                        <span className="text-xs text-chalk/55">{group.blurb}</span>
                       </div>
                       <div className="stagger grid gap-2.5 sm:grid-cols-2">
                         {actions.map((a) => {
@@ -749,12 +747,6 @@ export function CareerHub() {
 
         </div>
 
-        <footer className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t-2 border-ink-800 pb-4 pt-4 text-xs text-chalk/60">
-          <span>Your career saves automatically in this browser.</span>
-          <button type="button" className="font-bold uppercase tracking-wide text-chalk/60 hover:text-chalk" onClick={() => navigate('title')}>
-            Title screen
-          </button>
-        </footer>
       </main>
     </div>
   );

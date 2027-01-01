@@ -16,25 +16,33 @@ interface FinishArchProps {
 }
 
 /** Height of the finish tape above the base of the arch. */
-const TAPE_Y = 1.14;
-/** Number of ribbon segments in each half of the tape. */
-const TAPE_SEGMENTS = 10;
+const TAPE_Y = 1.26;
+/** Number of ribbon segments in each half of the tape (post to centre). */
+const TAPE_SEGMENTS = 12;
+/** Tiny sag at the centre so the tape looks stretched, not rigid. */
+const TAPE_SAG = 0.03;
+/** Half-height of the ribbon. */
+const RIBBON_H = 0.07;
 
 /**
- * Finish tape stretched across the line between the gantry posts. It sways
- * gently while the race is live, then snaps and hangs down in two fluttering
- * halves when the first runner breaks it.
+ * Finish tape stretched along the finish line between the gantry posts, high
+ * in the air at chest height. It hangs straight across the line with a light
+ * breeze ripple, then snaps and drops in two fluttering halves from the posts
+ * when the first runner breaks it.
  */
 function FinishTape({ span, accent, getBroken }: { span: number; accent: string; getBroken?: () => boolean }) {
   const leftRef = useRef<THREE.Group>(null);
   const rightRef = useRef<THREE.Group>(null);
   const half = Math.max(0.4, span / 2);
   const segLen = half / TAPE_SEGMENTS;
+  // Each half starts at its post (t = 0) and reaches the centre of the line
+  // (t = 1). Segments stay horizontal, with a small symmetric sag at centre.
   const segs = useMemo(
     () =>
       Array.from({ length: TAPE_SEGMENTS }, (_, i) => {
         const t = (i + 0.5) / TAPE_SEGMENTS;
-        return { t, x: t * half, y: -0.2 * t * t, ang: Math.atan(0.4 * t) };
+        const slope = (2 * TAPE_SAG * t) / half;
+        return { x: t * half, y: -TAPE_SAG * t * t, ang: Math.atan(slope) };
       }),
     [half],
   );
@@ -51,7 +59,8 @@ function FinishTape({ span, accent, getBroken }: { span: number; accent: string;
     const next = cur + ((broken ? 1 : 0) - cur) * (1 - Math.exp(-8 * dt));
     L.userData.droop = next;
     R.userData.droop = next;
-    const idle = broken ? 0 : Math.sin(t * 2.2) * 0.03 + Math.sin(t * 4.9) * 0.012;
+    // A light breeze ripple travels along the tape while the race is live.
+    const idle = broken ? 0 : Math.sin(t * 2.2) * 0.018 + Math.sin(t * 4.9) * 0.008;
     if (next < 0.001) {
       L.rotation.z = idle;
       R.rotation.z = -idle;
@@ -63,11 +72,17 @@ function FinishTape({ span, accent, getBroken }: { span: number; accent: string;
     R.rotation.z = droop - flutter;
   });
 
-  const halfRibbon = (sign: 1 | -1, ref: React.MutableRefObject<THREE.Group | null>) => (
-    <group ref={ref} position={[sign * half, TAPE_Y, 0]}>
+  // Left half: the group sits on the left post and the segments reach inward.
+  // Right half: mirrored. rotation.z tilts each segment down toward the centre.
+  const halfRibbon = (side: -1 | 1, ref: React.MutableRefObject<THREE.Group | null>) => (
+    <group ref={ref} position={[side * half, TAPE_Y, 0]}>
       {segs.map((s, i) => (
-        <mesh key={i} position={[sign * s.x, s.y, 0]} rotation={[0, 0, sign > 0 ? -s.ang : s.ang]}>
-          <boxGeometry args={[segLen * 1.04, 0.13, 0.028]} />
+        <mesh
+          key={i}
+          position={[-side * s.x, s.y, 0]}
+          rotation={[0, 0, side > 0 ? s.ang : -s.ang]}
+        >
+          <boxGeometry args={[segLen * 1.06, RIBBON_H * 2, 0.028]} />
           <meshStandardMaterial color={ribbonColor(i)} roughness={0.55} />
         </mesh>
       ))}
@@ -117,7 +132,7 @@ export function FinishArch({
           </mesh>
           {/* tape mount on the inside of the post */}
           <mesh position={[-Math.sign(x) * (postR + 0.03), TAPE_Y, 0]}>
-            <boxGeometry args={[0.07, 0.24, 0.12]} />
+            <boxGeometry args={[0.07, 0.26, 0.12]} />
             <meshStandardMaterial color="#1E1712" roughness={0.6} />
           </mesh>
         </group>

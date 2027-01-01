@@ -25,6 +25,7 @@ import {
   kickSpeedMult,
   runnerPower,
   speedFactor,
+  strideRateFor,
   toGameTime,
   toRealTime,
   weatherAtProgress,
@@ -802,7 +803,7 @@ export class RaceEngine {
     }
 
     // ----- Animation phase & footsteps -----
-    const freq = clamp(p.v * 0.38, 0, 8.2);
+    const freq = strideRateFor(p.v);
     p.stridePhase += freq * dt * Math.PI * 2;
     p.stepCooldown = Math.max(0, p.stepCooldown - dt);
     const stepIdx = Math.floor(p.stridePhase / Math.PI);
@@ -963,7 +964,7 @@ export class RaceEngine {
       }
     }
 
-    b.stridePhase += clamp(b.v * 0.38, 0, 8.2) * dt * Math.PI * 2;
+    b.stridePhase += strideRateFor(b.v) * dt * Math.PI * 2;
     return { nextS: b.s + b.v * dt };
   }
 

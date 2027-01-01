@@ -1,11 +1,10 @@
-import { useState } from 'react';
 import { GameHeader } from './GameHeader';
 import { Icon } from './Icon';
 import { Flag } from './Flag';
 import { AthleteViewer } from './AthleteViewer';
 import { LifestyleShop } from './LifeScreen';
 import { useGameStore } from '../store/useGameStore';
-import { useUiStore } from '../store/useUiStore';
+import { useUiStore, type TrainTab } from '../store/useUiStore';
 import { audioEngine } from '../audio/AudioEngine';
 import { STAT_KEYS, STAT_META } from '../simulation/racePhysics';
 import { HOF_THRESHOLD, MAX_STAT, effectiveStats, hofSummary, promotionStatus, statUpgradeCost } from '../simulation/progress';
@@ -17,8 +16,6 @@ import { countryName } from '../data/countries';
 import { CELEBRATIONS, HAIR_STYLES, SKIN_TONES } from '../scenes/RunnerModel';
 import { formatMoney, formatTime, formatXp, ordinal } from '../utils/format';
 import type { StatKey } from '../types';
-
-type TrainTab = 'athlete' | 'stats' | 'gear' | 'lifestyle';
 
 const NEWS_COLOR: Record<string, string> = {
   gold: '#FFC53D',
@@ -34,7 +31,8 @@ export function TrainScreen() {
   const buyGear = useGameStore((s) => s.buyGear);
   const toast = useUiStore((s) => s.showToast);
   const navigate = useUiStore((s) => s.navigate);
-  const [tab, setTab] = useState<TrainTab>('athlete');
+  const tab = useUiStore((s) => s.trainTab);
+  const setTab = useUiStore((s) => s.setTrainTab);
 
   if (!career) return null;
   const eff = effectiveStats(career.stats, career.gear);

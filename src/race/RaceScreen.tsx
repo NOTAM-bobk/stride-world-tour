@@ -477,34 +477,6 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
           >
             <Icon name="pause" className="h-4 w-4" />
           </button>
-          <button
-            type="button"
-            onClick={toggleCamera}
-            className="pointer-events-auto grid h-10 w-10 place-items-center border border-white/20 bg-ink-850/95 clip-btn hover:bg-white/10 sm:h-11 sm:w-11"
-            aria-label="Toggle camera"
-            title={`Camera: ${camMode === 'THIRD_PERSON' ? 'Chase' : 'First person'}${hasKeyboard ? ' (C)' : ''}`}
-          >
-            <span className="relative grid place-items-center">
-              <Icon name="camera" className="h-4 w-4" />
-              <span className="absolute -bottom-2 text-[7px] font-black tracking-wider">
-                {camMode === 'THIRD_PERSON' ? '3P' : '1P'}
-              </span>
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={cycleGhosts}
-            className="pointer-events-auto grid h-10 w-10 place-items-center border border-white/20 bg-ink-850/95 clip-btn hover:bg-white/10 sm:h-11 sm:w-11"
-            aria-label="Cycle ghosts"
-            title={`Ghosts: ${ghostLabel}${hasKeyboard ? ' (G)' : ''}`}
-          >
-            <span className="relative grid place-items-center">
-              <Icon name="ghost" className="h-4 w-4" />
-              <span className="absolute -bottom-2 text-[7px] font-black tracking-wider">
-                {ghostLabel === 'OFF' ? 'OFF' : ghostLabel === 'ALL' ? 'ALL' : ghostLabel.toUpperCase()}
-              </span>
-            </span>
-          </button>
         </div>
       )}
 
@@ -534,9 +506,6 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
               </button>
               <button type="button" className="btn-ghost w-full" onClick={cycleGhosts}>
                 <Icon name="ghost" className="h-4 w-4" /> Ghosts: {ghostLabel}
-              </button>
-              <button type="button" className="btn-ghost w-full" onClick={toggleCamera}>
-                <Icon name="camera" className="h-4 w-4" /> Camera: {camMode === 'THIRD_PERSON' ? 'Chase' : 'First Person'}
               </button>
               <button type="button" className="btn-ghost w-full" onClick={quitToHub}>
                 <Icon name="exit" className="h-4 w-4" /> Quit to Hub

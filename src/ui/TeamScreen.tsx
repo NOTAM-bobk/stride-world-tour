@@ -1,10 +1,9 @@
-import { useState } from 'react';
 import { GameHeader } from './GameHeader';
 import { Icon, type IconName } from './Icon';
 import { Flag } from './Flag';
 import { startMeet } from './startMeet';
 import { useGameStore } from '../store/useGameStore';
-import { useUiStore } from '../store/useUiStore';
+import { useUiStore, type TeamTab } from '../store/useUiStore';
 import { audioEngine } from '../audio/AudioEngine';
 import { COACHES, COACH_MAP } from '../data/coaches';
 import { SPONSORS, SPONSOR_MAP } from '../data/sponsors';
@@ -16,8 +15,6 @@ import { buildRematchMeet, canEnterMeet } from '../simulation/calendarEngine';
 import { formatMoney, formatXp } from '../utils/format';
 import type { EventId, TeamTaskId } from '../types';
 
-type TeamTab = 'coaches' | 'sponsors' | 'rivals';
-
 /** Full-screen team menu: coaches, sponsors and rivals. */
 export function TeamScreen() {
   const career = useGameStore((s) => s.career);
@@ -26,7 +23,8 @@ export function TeamScreen() {
   const dropSponsor = useGameStore((s) => s.dropSponsor);
   const teamTaskAction = useGameStore((s) => s.teamTask);
   const toast = useUiStore((s) => s.showToast);
-  const [tab, setTab] = useState<TeamTab>('coaches');
+  const tab = useUiStore((s) => s.teamTab);
+  const setTab = useUiStore((s) => s.setTeamTab);
 
   if (!career) return null;
   const rank = RANKS[career.rank];

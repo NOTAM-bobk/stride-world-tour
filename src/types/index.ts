@@ -432,6 +432,8 @@ export interface CareerState {
   worldMedals: MedalCount;
   nationalTitles: number;
   worldRecords: number;
+  /** World records set by this career: event id to the player's time (realistic seconds). */
+  worldRecordTimes?: Partial<Record<EventId, number>>;
   nationalRecords: number;
   careerWins: number;
   careerRaces: number;

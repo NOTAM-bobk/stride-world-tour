@@ -106,6 +106,18 @@ function normalizeTutorial(tutorial: TutorialState | undefined | null): Tutorial
   return { done: tutorial.done !== false };
 }
 
+function normalizeWorldRecordTimes(raw: unknown): Partial<Record<EventId, number>> {
+  const out: Partial<Record<EventId, number>> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (!(id in EVENTS)) continue;
+    if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
+      out[id as EventId] = value;
+    }
+  }
+  return out;
+}
+
 function normalizeRival(r: RivalState): RivalState {
   return {
     ...r,
@@ -226,6 +238,7 @@ export function normalizeCareer(career: CareerState): CareerState {
     worldMedals: career.worldMedals ?? { gold: 0, silver: 0, bronze: 0 },
     nationalTitles: career.nationalTitles ?? 0,
     worldRecords: career.worldRecords ?? 0,
+    worldRecordTimes: normalizeWorldRecordTimes(career.worldRecordTimes),
     nationalRecords: career.nationalRecords ?? 0,
     seasonWins: career.seasonWins ?? 0,
     seasonRaces: career.seasonRaces ?? 0,

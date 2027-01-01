@@ -379,31 +379,36 @@ export function RunnerModel({ look, getAnim, hideBody, register }: RunnerModelPr
       const s = Math.max(0, Math.sin(x));
       return s * s;
     };
-    const legAmp = (0.6 + 0.52 * run) * run * (1 - fatigue * 0.16);
+    // High-speed form: as the runner goes faster, the stride lengthens, the
+    // knee drive and heel kick grow, the lean deepens and the arms drive
+    // harder. The joints stay smooth so the cycle never snaps or stutters.
+    const sprint = clamp((run - 0.55) / 0.57, 0, 1);
+    const legAmp = (0.58 + 0.56 * run + 0.1 * sprint) * run * (1 - fatigue * 0.14);
     const liftL = posSq(p + 0.55);
     const liftR = posSq(p + 0.55 + Math.PI);
     const heelL = posSq(p + 0.2 + Math.PI);
     const heelR = posSq(p + 0.2);
-    const kneeDrive = 1.55 - fatigue * 0.32;
-    let torsoLean = 0.07 + 0.24 * run * (1 - fatigue * 0.35) + fatigue * 0.06 + Math.sin(p * 2) * 0.015 * run;
-    let torsoYaw = -Math.sin(p) * (0.15 + 0.05 * run) * run;
-    let torsoRoll = Math.sin(p) * 0.035 * run + fatigue * Math.sin(p * 0.5 + a.idleT * 0.6) * 0.09 + Math.sin(a.idleT * 1.7) * 0.012;
-    let bodyY = Math.sin(p) ** 2 * 0.07 * run * (1 - fatigue * 0.25) + Math.sin(a.idleT * 2.1) * 0.007;
+    const kneeDrive = 1.45 + 0.35 * sprint - fatigue * 0.34;
+    const heelKick = 0.95 + 0.35 * sprint;
+    let torsoLean = 0.06 + (0.22 * run + 0.1 * sprint) * (1 - fatigue * 0.35) + fatigue * 0.06 + Math.sin(p * 2) * 0.016 * run;
+    let torsoYaw = -Math.sin(p) * (0.15 + 0.07 * run) * run;
+    let torsoRoll = Math.sin(p) * (0.03 + 0.02 * sprint) * run + fatigue * Math.sin(p * 0.5 + a.idleT * 0.6) * 0.09 + Math.sin(a.idleT * 1.7) * 0.012;
+    let bodyY = Math.sin(p) ** 2 * (0.065 + 0.03 * sprint) * run * (1 - fatigue * 0.25) + Math.sin(a.idleT * 2.1) * 0.007;
     let headPitch = -torsoLean * 0.62 + fatigue * 0.1 + Math.sin(p * 2 + 0.6) * 0.02 * run;
     let headYaw = -torsoYaw * 0.55;
-    let thL = moving ? -Math.sin(p) * legAmp - liftL * 0.26 * run : 0;
-    let thR = moving ? Math.sin(p) * legAmp - liftR * 0.26 * run : 0;
-    let knL = moving ? 0.16 + liftL * kneeDrive * run + heelL * 1.1 * run : 0.04;
-    let knR = moving ? 0.16 + liftR * kneeDrive * run + heelR * 1.1 * run : 0.04;
+    let thL = moving ? -Math.sin(p) * legAmp - liftL * (0.26 + 0.08 * sprint) * run : 0;
+    let thR = moving ? Math.sin(p) * legAmp - liftR * (0.26 + 0.08 * sprint) * run : 0;
+    let knL = moving ? 0.16 + liftL * kneeDrive * run + heelL * heelKick * run : 0.04;
+    let knR = moving ? 0.16 + liftR * kneeDrive * run + heelR * heelKick * run : 0.04;
     // Bent-elbow arm swing: hands drive cheek-to-hip, a little lower when tired.
-    const armSwing = (0.72 - fatigue * 0.24) * run;
-    const elbowBend = 0.42 + 1.12 * run * (1 - fatigue * 0.2);
+    const armSwing = (0.68 + 0.24 * sprint - fatigue * 0.24) * run;
+    const elbowBend = 0.4 + (1.06 + 0.22 * sprint) * run * (1 - fatigue * 0.2);
     let shLx = Math.sin(p) * armSwing - 0.06 * run;
     let shRx = -Math.sin(p) * armSwing - 0.06 * run;
-    let shLz = -0.12 - 0.07 * run + fatigue * 0.03;
-    let shRz = 0.12 + 0.07 * run - fatigue * 0.03;
-    let elL = -elbowBend - posSq(-p) * 0.32 * run;
-    let elR = -elbowBend - posSq(p) * 0.32 * run;
+    let shLz = -0.12 - 0.06 * run - 0.04 * sprint + fatigue * 0.03;
+    let shRz = 0.12 + 0.06 * run + 0.04 * sprint - fatigue * 0.03;
+    let elL = -elbowBend - posSq(-p) * (0.3 + 0.12 * sprint) * run;
+    let elR = -elbowBend - posSq(p) * (0.3 + 0.12 * sprint) * run;
     let legSpread = 0.045;
     let bodyRotX = 0;
     let bodyRotZ = 0;

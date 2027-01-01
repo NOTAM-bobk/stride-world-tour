@@ -1,7 +1,7 @@
 import { BOT_KIT_COLORS, FIRST_NAMES, LAST_NAMES } from '../data/names';
 import { ATHLETE_POOLS, athleteArchetype, athleteCountryCode, pickOpponents } from '../data/athletes';
 import { COUNTRIES } from '../data/countries';
-import { worldRecordFor } from '../data/events';
+import { currentWorldRecordFor } from '../data/events';
 import { DIFFICULTY_META, eventBaseSpeed, speedFactor, toGameTime } from './racePhysics';
 import { fieldSizeForMeet } from './calendarEngine';
 import type {
@@ -10,6 +10,7 @@ import type {
   Difficulty,
   Division,
   EventDef,
+  EventId,
   GhostSpec,
   Meet,
   RankId,
@@ -87,8 +88,12 @@ export function createRival(existingNames: string[], seed: number, sinceRank: Ra
  * `time` and the label are realistic seconds; the samples use the simulated
  * (fast) race clock so the ghost moves in step with the live race.
  */
-export function buildWorldRecordGhost(event: EventDef, division: Division = 'MALE'): GhostSpec {
-  const wr = worldRecordFor(event, division);
+export function buildWorldRecordGhost(
+  event: EventDef,
+  division: Division = 'MALE',
+  recordTimes?: Partial<Record<EventId, number>>,
+): GhostSpec {
+  const wr = currentWorldRecordFor(event, division, recordTimes);
   const gameWr = toGameTime(event, wr, division);
   const samples: { t: number; s: number }[] = [];
   const step = 0.5;

@@ -326,6 +326,20 @@ export function worldRecordFor(event: EventDef, division: Division = 'MALE'): nu
   return division === 'FEMALE' ? event.wrSecondsWomen : event.wrSeconds;
 }
 
+/**
+ * Current world record for an event. A record set by the player in this
+ * career replaces the real-world mark once it is faster.
+ */
+export function currentWorldRecordFor(
+  event: EventDef,
+  division: Division = 'MALE',
+  recordTimes?: Partial<Record<EventId, number>>,
+): number {
+  const base = worldRecordFor(event, division);
+  const custom = recordTimes?.[event.id];
+  return typeof custom === 'number' && Number.isFinite(custom) && custom > 0 ? Math.min(base, custom) : base;
+}
+
 export const EVENT_ORDER: EventId[] = [
   '200m',
   '400m',

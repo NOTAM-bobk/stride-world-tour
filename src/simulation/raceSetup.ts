@@ -49,7 +49,9 @@ export function buildRaceSetup(career: CareerState, meet: Meet, settings: Settin
   });
 
   const ghosts = createGhostSpecs(career, event);
-  if (!ghosts.some((g) => g.kind === 'WR')) ghosts.push(buildWorldRecordGhost(event, career.profile.division));
+  if (!ghosts.some((g) => g.kind === 'WR')) {
+    ghosts.push(buildWorldRecordGhost(event, career.profile.division, career.worldRecordTimes));
+  }
 
   return {
     meet,

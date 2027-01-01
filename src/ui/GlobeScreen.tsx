@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Meet } from '../types';
 import { VENUES, resolveVenue, pinColorForMeet, PIN_COLORS } from '../data/venues';
 import { COUNTRIES, COUNTRY_MAP } from '../data/countries';
-import { EVENTS, worldRecordFor } from '../data/events';
+import { EVENTS, currentWorldRecordFor } from '../data/events';
 import { RANKS, RANK_ORDER } from '../data/ranks';
 import { useGameStore } from '../store/useGameStore';
 import { useUiStore } from '../store/useUiStore';
@@ -441,7 +441,7 @@ export function GlobeScreen() {
 
         {!compact && (
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px] text-chalk/65">
-            <span className="chip bg-white/5 text-chalk/60">WR {formatTime(worldRecordFor(ev, career.profile.division))}</span>
+            <span className="chip bg-white/5 text-chalk/60">WR {formatTime(currentWorldRecordFor(ev, career.profile.division, career.worldRecordTimes))}</span>
             <span className="chip bg-white/5 text-chalk/60">NR {formatTime(ev.nrSeconds)}</span>
             <span className="chip bg-white/5 text-chalk/60">{ev.surfaceLabel}</span>
             {meet.olympic && <span className="chip bg-gold/10 text-gold">Top 6 reaches the final</span>}
