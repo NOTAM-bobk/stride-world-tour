@@ -466,7 +466,7 @@ export function CareerHub() {
                 </div>
               </div>
 
-              <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
+              <div className="stagger mt-3 grid gap-2.5 sm:grid-cols-3">
                 {missions.map((m) => (
                   <div
                     key={m.id}
@@ -557,7 +557,7 @@ export function CareerHub() {
                   </span>
                 </div>
               </div>
-              <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+              <div className="stagger mt-3 grid gap-2.5 sm:grid-cols-2">
                 {dailyGoals.map((g) => (
                   <div
                     key={g.id}
@@ -642,7 +642,7 @@ export function CareerHub() {
                         <h3 className="font-pixel text-base font-bold uppercase tracking-wide text-chalk/85 sm:text-lg">{group.label}</h3>
                         <span className="text-xs text-chalk/55">{group.blurb}</span>
                       </div>
-                      <div className="grid gap-2.5 sm:grid-cols-2">
+                      <div className="stagger grid gap-2.5 sm:grid-cols-2">
                         {actions.map((a) => {
                           const reason = actionDisabledReason(a, career);
                           const used = career.weekly.usedActions.includes(a.id);
@@ -719,7 +719,7 @@ export function CareerHub() {
                   No races yet. Open the globe and line up your first meet.
                 </div>
               ) : (
-                <div className="mt-3 flex flex-col gap-2">
+                <div className="stagger mt-3 flex flex-col gap-2">
                   {career.history.slice(0, 5).map((r) => (
                     <div key={r.id} className="flex items-center gap-3 rounded-lg border-2 border-ink-700 bg-ink-900 px-3 py-2">
                       <span

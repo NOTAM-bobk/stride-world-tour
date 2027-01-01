@@ -136,8 +136,13 @@ export function effectiveStats(stats: RunnerStats, gear: CareerState['gear']): R
   return out;
 }
 
+/**
+ * XP needed to buy the next point in a stat. Costs climb steeply with the
+ * current level, so each upgrade is a real investment and a runner cannot
+ * turn overpowered after a handful of races.
+ */
 export function statUpgradeCost(level: number): number {
-  return Math.round(22 + level * 2 + Math.pow(Math.max(0, level - 35), 1.55));
+  return Math.round(45 + level * 3.5 + Math.pow(Math.max(0, level - 15), 1.65) * 0.45);
 }
 
 /* ----------------------------- Life & lifestyle ----------------------------- */

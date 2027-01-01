@@ -122,17 +122,20 @@ export default function App() {
 
   return (
     <div className="relative min-h-screen bg-ink-950 text-chalk">
-      {view === 'title' && <TitleScreen />}
-      {view === 'create' && <CreationWizard />}
-      {view === 'hub' && <CareerHub />}
-      {view === 'globe' && <GlobeScreen />}
-      {view === 'train' && <TrainScreen />}
-      {view === 'team' && <TeamScreen />}
-      {view === 'race' && <RaceScreen />}
-      {view === 'hall' && <HallOfFameView />}
-      {view === 'ranks' && <RanksScreen />}
-      {view === 'life' && <LifeScreen />}
-      {view === 'stats' && <StatsScreen />}
+      {/* Keyed by view so every screen fades in when it opens. */}
+      <div key={view} className="screen-enter">
+        {view === 'title' && <TitleScreen />}
+        {view === 'create' && <CreationWizard />}
+        {view === 'hub' && <CareerHub />}
+        {view === 'globe' && <GlobeScreen />}
+        {view === 'train' && <TrainScreen />}
+        {view === 'team' && <TeamScreen />}
+        {view === 'race' && <RaceScreen />}
+        {view === 'hall' && <HallOfFameView />}
+        {view === 'ranks' && <RanksScreen />}
+        {view === 'life' && <LifeScreen />}
+        {view === 'stats' && <StatsScreen />}
+      </div>
 
       {modal === 'settings' && <SettingsModal onClose={closeModal} />}
       {modal === 'tutorial' && <TutorialModal />}

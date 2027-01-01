@@ -184,7 +184,7 @@ export function RanksScreen() {
               </div>
             </div>
 
-            <div className="mt-4 grid gap-4 md:grid-cols-2">
+            <div className="stagger mt-4 grid gap-4 md:grid-cols-2">
               <div>
                 <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-chalk/60">
                   {promo.isMax ? 'You are at the top' : 'Promotion checklist'}
@@ -241,7 +241,7 @@ export function RanksScreen() {
 
         {/* Timeline */}
         <h2 className="mt-6 font-pixel text-sm font-bold uppercase tracking-wide text-chalk/70">Full rank timeline</h2>
-        <ol className="relative mt-2.5 flex flex-col gap-3">
+        <ol className="stagger relative mt-2.5 flex flex-col gap-3">
           {RANK_LIST.map((rank) => {
             const isCurrent = rank.id === career.rank;
             const reached = rank.index <= currentIdx;

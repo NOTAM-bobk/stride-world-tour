@@ -186,7 +186,7 @@ export function LifeScreen() {
         </div>
 
         {tab === 'activities' && (
-          <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+          <div className="stagger mt-4 grid gap-2.5 sm:grid-cols-2">
             {LIFE_ACTIVITIES.map((def) => {
               const reason = activityBlockReason(def, career, life.usedThisWeek);
               const used = life.usedThisWeek.includes(def.id);
@@ -246,7 +246,7 @@ export function LifeScreen() {
         )}
 
         {tab === 'lifestyle' && (
-          <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+          <div className="stagger mt-4 grid gap-2.5 sm:grid-cols-2">
             {LIFESTYLE_ITEMS.map((def) => {
               const reason = lifestyleBlockReason(def, career, life.owned);
               const owned = life.owned.includes(def.id);

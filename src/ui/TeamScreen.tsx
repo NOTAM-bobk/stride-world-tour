@@ -111,7 +111,7 @@ export function TeamScreen() {
               {teamDone.length}/{TEAM_TASKS.length} done this week
             </span>
           </div>
-          <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+          <div className="stagger mt-3 grid gap-2.5 sm:grid-cols-2">
             {TEAM_TASKS.map((t) => {
               const done = teamDone.includes(t.id);
               const lowEnergy = t.energy < 0 && career.energy < -t.energy;
@@ -189,7 +189,7 @@ export function TeamScreen() {
         </div>
 
         {tab === 'coaches' && (
-          <div className="mt-4 flex flex-col gap-3">
+          <div className="stagger mt-4 flex flex-col gap-3">
             {COACHES.map((coach) => {
               const current = coach.id === career.coachId;
               const locked = rank.index < coach.rankMin;
@@ -241,7 +241,7 @@ export function TeamScreen() {
         )}
 
         {tab === 'sponsors' && (
-          <div className="mt-4 flex flex-col gap-3">
+          <div className="stagger mt-4 flex flex-col gap-3">
             {activeSponsor && career.sponsor && (
               <div className="rounded-xl border-2 border-cyan/50 bg-cyan/[0.07] p-4 shadow-[0_4px_0_rgba(12,7,3,0.45)]">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -322,7 +322,7 @@ export function TeamScreen() {
         )}
 
         {tab === 'rivals' && (
-          <div className="mt-4 flex flex-col gap-3">
+          <div className="stagger mt-4 flex flex-col gap-3">
             <p className="text-xs leading-relaxed text-chalk/60">
               One free rematch per week (no travel cost). Win it to settle the feud and claim the cash + XP payoff.
             </p>

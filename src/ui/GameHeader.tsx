@@ -115,7 +115,7 @@ export function GameHeader({ active, overlay = false }: GameHeaderProps) {
                     onClick={() => handleNav(item.screen)}
                     aria-current={isActive ? 'page' : undefined}
                     title={isRace ? 'Race: run live or simulate' : isActive ? 'Back to career home' : undefined}
-                    className={`flex min-h-[48px] min-w-0 items-center justify-center gap-1.5 rounded-xl border-2 px-1 font-pixel text-[13px] font-bold uppercase tracking-wide transition-[transform,background-color,box-shadow] duration-100 active:translate-y-[3px] active:shadow-none sm:min-h-[56px] sm:gap-2 sm:px-2 sm:text-lg lg:px-4 lg:text-2xl ${tone}`}
+                    className={`nav-btn flex min-h-[48px] min-w-0 items-center justify-center gap-1.5 rounded-xl border-2 px-1 font-pixel text-[13px] font-bold uppercase tracking-wide transition-[transform,translate,background-color,box-shadow] duration-100 active:translate-y-[3px] active:shadow-none sm:min-h-[56px] sm:gap-2 sm:px-2 sm:text-lg lg:px-4 lg:text-2xl ${tone}`}
                   >
                     <Icon name={item.icon} className="hidden h-4 w-4 shrink-0 sm:block lg:h-5 lg:w-5" />
                     <span className="whitespace-nowrap">{item.label}</span>
@@ -131,7 +131,7 @@ export function GameHeader({ active, overlay = false }: GameHeaderProps) {
               onClick={() => openModal('settings')}
               aria-label="Settings"
               title="Settings"
-              className="grid h-11 w-11 place-items-center rounded-xl border-2 border-ink-600 bg-ink-800 text-chalk shadow-[0_3px_0_rgba(12,7,3,0.5)] transition-colors hover:bg-ink-700 active:translate-y-[2px] active:shadow-none"
+              className="nav-btn grid h-11 w-11 place-items-center rounded-xl border-2 border-ink-600 bg-ink-800 text-chalk shadow-[0_3px_0_rgba(12,7,3,0.5)] transition-colors hover:bg-ink-700 active:translate-y-[2px] active:shadow-none"
             >
               <Icon name="settings" className="h-5 w-5" />
             </button>
@@ -142,7 +142,7 @@ export function GameHeader({ active, overlay = false }: GameHeaderProps) {
       {/* Race action sheet: two ways to race the default meet. */}
       {raceMenuOpen && defaultMeet && (
         <div
-          className="fixed inset-0 z-[65] grid place-items-center bg-ink-950/75 px-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[65] grid place-items-center bg-ink-950/75 px-4 backdrop-blur-sm animate-fade-in"
           role="dialog"
           aria-modal="true"
           aria-label="Race actions"

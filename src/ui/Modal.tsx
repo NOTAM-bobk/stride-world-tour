@@ -80,7 +80,7 @@ export function ModalShell({ eyebrow, title, onClose, children, wide = false, he
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto overscroll-contain bg-ink-950/85 p-0 sm:p-4"
+      className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto overscroll-contain bg-ink-950/85 p-0 animate-fade-in sm:p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -143,7 +143,7 @@ export function Toggle({ checked, onChange, label, hint }: ToggleProps) {
       </span>
       <span className={`relative h-7 w-12 shrink-0 rounded-full border-2 transition-colors ${checked ? 'border-lime bg-lime' : 'border-ink-600 bg-ink-950'}`}>
         <span
-          className={`absolute top-0.5 h-5 w-5 rounded-full bg-chalk transition-transform ${checked ? 'translate-x-[1.35rem]' : 'translate-x-0.5'}`}
+          className={`absolute top-0.5 h-5 w-5 rounded-full bg-chalk transition-transform duration-200 ease-out ${checked ? 'translate-x-[1.35rem]' : 'translate-x-0.5'}`}
         />
       </span>
     </button>

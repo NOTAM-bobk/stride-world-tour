@@ -294,7 +294,7 @@ export function HallOfFameView() {
                 {seasons.length} season{seasons.length === 1 ? '' : 's'} on the books
               </span>
             </div>
-            <ol className="relative flex flex-col gap-3">
+            <ol className="stagger relative flex flex-col gap-3">
               {seasons.map((s) => {
                 const rk = RANKS[s.rankReached];
                 return (
@@ -425,7 +425,7 @@ export function HallOfFameView() {
               </p>
             </div>
           ) : (
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="stagger grid gap-4 lg:grid-cols-2">
               {trophyRoom.map((p) => (
                 <Plaque key={p.id} plaque={p} />
               ))}

@@ -74,6 +74,7 @@ export function StatsScreen() {
     () => [...history].sort((a, b) => b.year - a.year || b.week - a.week),
     [history],
   );
+  const wrRaces = useMemo(() => sortedHistory.filter((r) => r.worldRecord), [sortedHistory]);
   const standings = useMemo(() => (career ? allSeasonStandings(career) : []), [career]);
   if (!career) return null;
   const unlockedMap = career.achievements?.unlocked ?? {};
@@ -88,6 +89,13 @@ export function StatsScreen() {
     { label: 'Races', value: `${career.careerRaces}`, sub: `${career.seasonRaces} this season`, tone: 'text-cyan', icon: 'flag' },
     { label: 'Wins', value: `${career.careerWins}`, sub: `${winRate}% win rate`, tone: 'text-gold', icon: 'trophy' },
     { label: 'Podiums', value: `${career.careerPodiums}`, sub: `${podRate}% podium rate`, tone: 'text-flame-400', icon: 'medal' },
+    {
+      label: 'World Records',
+      value: `${career.worldRecords ?? 0}`,
+      sub: `${career.nationalRecords ?? 0} national record${(career.nationalRecords ?? 0) === 1 ? '' : 's'}`,
+      tone: 'text-gold',
+      icon: 'trophy',
+    },
     { label: 'Personal Records', value: `${prCount(career)}/${EVENT_ORDER.length}`, sub: 'Events with a PR', tone: 'text-lime', icon: 'trend' },
     { label: 'Career Income', value: formatMoney(career.totalEarned), sub: `Cash in hand ${formatMoney(career.money)}`, tone: 'text-lime', icon: 'briefcase' },
     { label: 'Hall of Fame', value: `${career.hallOfFameScore ?? 0}`, sub: 'Legacy points', tone: 'text-gold', icon: 'sparkle' },
@@ -137,10 +145,10 @@ export function StatsScreen() {
 
         {/* Overview */}
         {tab === 'overview' && (
-          <div className="mt-4 flex flex-col gap-4">
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+          <div className="mt-4 flex flex-col gap-4 animate-rise-in">
+            <div className="stagger grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
               {tiles.map((t) => (
-                <div key={t.label} className="rounded-xl border-2 border-ink-700 bg-ink-850 p-3.5 shadow-[0_4px_0_rgba(12,7,3,0.45)]">
+                <div key={t.label} className="lift rounded-xl border-2 border-ink-700 bg-ink-850 p-3.5 shadow-[0_4px_0_rgba(12,7,3,0.45)]">
                   <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-chalk/55">
                     <Icon name={t.icon} className={`h-3.5 w-3.5 ${t.tone}`} /> {t.label}
                   </div>
@@ -196,6 +204,47 @@ export function StatsScreen() {
               </section>
 
               <div className="flex flex-col gap-3">
+                <section className="panel glass p-4 sm:p-5" data-testid="stats-world-records">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="h-display flex items-center gap-2 text-2xl">
+                      <Icon name="trophy" className="h-5 w-5 text-gold" /> World Records
+                    </h2>
+                    <span className="font-display text-3xl font-black leading-none text-gold num" data-testid="stats-world-records-count">
+                      {career.worldRecords ?? 0}
+                    </span>
+                  </div>
+                  {wrRaces.length === 0 ? (
+                    <p className="mt-2 text-xs leading-snug text-chalk/60">
+                      No world records yet. Beat the world record mark in any event and it hangs here.
+                    </p>
+                  ) : (
+                    <ul className="stagger mt-3 flex flex-col gap-2">
+                      {wrRaces.map((r) => (
+                        <li
+                          key={r.id}
+                          className="wr-row relative flex items-center gap-3 overflow-hidden rounded-lg border-2 border-gold/45 bg-gold/[0.08] px-3 py-2"
+                        >
+                          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-gold text-ink-950">
+                            <Icon name="trophy" className="h-5 w-5" />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-baseline gap-x-2">
+                              <span className="font-display text-2xl leading-none tracking-wide text-gold">
+                                {EVENTS[r.eventId]?.shortName ?? r.eventId}
+                              </span>
+                              <span className="num font-display text-2xl leading-none">{formatTime(r.time)}</span>
+                            </div>
+                            <div className="truncate text-[11px] font-bold text-chalk/60">
+                              {r.meetName} · Year {r.year}, Week {r.week}
+                            </div>
+                          </div>
+                          <span className="chip bg-gold text-ink-950">WR</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+
                 {recentForm.length > 0 && (
                   <section className="panel glass p-4 sm:p-5">
                     <div className="label mb-2">Recent Form</div>
@@ -226,12 +275,6 @@ export function StatsScreen() {
                       <span className="text-chalk/60">GPA</span>
                       <span className="num text-chalk">{career.gpa.toFixed(2)}</span>
                     </div>
-                    <div className="flex items-center justify-between gap-2 rounded-lg bg-white/[0.035] px-2.5 py-1.5">
-                      <span className="text-chalk/60">Records</span>
-                      <span className="num text-chalk">
-                        {career.worldRecords ?? 0} WR · {career.nationalRecords ?? 0} NR
-                      </span>
-                    </div>
                   </div>
                 </section>
               </div>
@@ -241,7 +284,7 @@ export function StatsScreen() {
 
         {/* Past races */}
         {tab === 'races' && (
-          <div className="mt-4">
+          <div className="mt-4 animate-rise-in">
             <div className="mb-3 flex flex-wrap items-center gap-2">
               {FILTERS.map((f) => (
                 <button
@@ -266,7 +309,7 @@ export function StatsScreen() {
                 {sortedHistory.length === 0 ? 'No races yet. Your first start is waiting on the globe.' : 'No races match this filter.'}
               </div>
             ) : (
-              <ol className="flex flex-col gap-2">
+              <ol className="stagger flex flex-col gap-2">
                 {filtered.map((r) => {
                   const ev = EVENTS[r.eventId];
                   return (
@@ -321,7 +364,7 @@ export function StatsScreen() {
 
         {/* Season standings */}
         {tab === 'standings' && (
-          <div className="mt-4 flex flex-col gap-4">
+          <div className="mt-4 flex flex-col gap-4 animate-rise-in">
             {standings.length === 0 ? (
               <div className="panel glass p-6 text-center text-sm text-chalk/60">
                 No standings yet. Race any meet to open the season table. Points go to the top 10 (10-8-7-6-5-4-3-2-1-1), and
@@ -391,7 +434,7 @@ export function StatsScreen() {
 
         {/* Achievements */}
         {tab === 'achievements' && (
-          <div className="mt-4">
+          <div className="mt-4 animate-rise-in">
             <div className="panel glass mb-4 p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="h-display text-2xl flex items-center gap-2">
@@ -406,7 +449,7 @@ export function StatsScreen() {
               </div>
               <p className="mt-1.5 text-xs text-chalk/60">Each achievement unlocks once and pays XP and cash into your career.</p>
             </div>
-            <div className="grid gap-2.5 sm:grid-cols-2">
+            <div className="stagger grid gap-2.5 sm:grid-cols-2">
               {ACHIEVEMENTS.map((a) => {
                 const at = unlockedMap[a.id];
                 const done = !!at;

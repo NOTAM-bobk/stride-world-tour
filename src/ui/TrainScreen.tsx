@@ -114,7 +114,7 @@ export function TrainScreen() {
         </div>
 
         {tab === 'athlete' && (
-          <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
+          <div className="mt-4 grid gap-4 animate-rise-in lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
             <div className="flex flex-col gap-4">
               <AthleteViewer profile={profile} gear={career.gear} />
 
@@ -417,7 +417,7 @@ export function TrainScreen() {
         )}
 
         {tab === 'stats' && (
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div className="stagger mt-4 grid gap-3 animate-rise-in sm:grid-cols-2">
             {STAT_KEYS.map((key) => {
               const meta = STAT_META[key];
               const base = career.stats[key];
@@ -427,7 +427,7 @@ export function TrainScreen() {
               const maxed = base >= MAX_STAT;
               const canAfford = career.xp >= cost;
               return (
-                <div key={key} className="rounded-xl border-2 border-ink-700 bg-ink-850 p-3.5 shadow-[0_4px_0_rgba(12,7,3,0.45)]">
+                <div key={key} className="lift rounded-xl border-2 border-ink-700 bg-ink-850 p-3.5 shadow-[0_4px_0_rgba(12,7,3,0.45)]">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
@@ -462,13 +462,14 @@ export function TrainScreen() {
               );
             })}
             <p className="text-xs text-chalk/65 sm:col-span-2">
-              XP comes from races and training. Some weekly sessions also add +1 to a stat.
+              XP comes from races and training. Each level costs more XP than the last, so pick your upgrades with care.
+              Some weekly sessions also add +1 to a stat.
             </p>
           </div>
         )}
 
         {tab === 'gear' && (
-          <div className="mt-4 flex flex-col gap-3">
+          <div className="mt-4 flex flex-col gap-3 animate-rise-in">
             {GEAR_SLOTS.map((slotDef) => {
               const current = tiers[slotDef.slot];
               const next = slotDef.tiers[current + 1];
@@ -509,7 +510,7 @@ export function TrainScreen() {
                       )}
                     </div>
                   </div>
-                  <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="stagger mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                     {slotDef.tiers.map((tier, i) => {
                       const owned = i === current;
                       const isNext = i === current + 1;

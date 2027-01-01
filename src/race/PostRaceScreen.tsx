@@ -3,6 +3,7 @@ import type { RaceResultRow, RaceRewardSummary, RaceSetup } from '../types';
 import { RANKS } from '../data/ranks';
 import { formatGap, formatMoney, formatTime, ordinal } from '../utils/format';
 import { Flag } from '../ui/Flag';
+import { WorldRecordFx } from '../ui/WorldRecordFx';
 import { Icon, type IconName } from '../ui/Icon';
 import { useGameStore } from '../store/useGameStore';
 import { useUiStore } from '../store/useUiStore';
@@ -214,7 +215,7 @@ function WhatChanged({ summary, setup }: { summary: RaceRewardSummary; setup: Ra
         </h2>
         <span className="label">{setup.meet.name}</span>
       </div>
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="stagger grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
         {tiles.map((t) => (
           <div key={t.key} className="border border-white/10 bg-white/[0.035] p-3 clip-corner">
             <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-chalk/55">
@@ -343,6 +344,15 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
 
   return (
     <div className="fixed inset-0 z-40 overflow-y-auto bg-ink-950/[0.97] animate-fade-in">
+      {summary.worldRecord && (
+        <WorldRecordFx
+          key={`${setup.meet.id}-${setup.event.id}-${summary.time}`}
+          eventName={setup.event.name}
+          time={summary.time}
+          meetName={setup.meet.name}
+          countryCode={setup.playerCountryCode}
+        />
+      )}
       <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-8">
         {/* Header */}
         <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
@@ -356,7 +366,7 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
             </h1>
             <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
               {badges.map((b) => (
-                <span key={b.text} className={`chip ${b.cls}`}>
+                <span key={b.text} className={`chip ${b.cls}${b.text === 'WORLD RECORD' ? ' wr-badge' : ''}`}>
                   {b.icon && <Icon name={b.icon} className="h-3.5 w-3.5" />}
                   {b.text}
                 </span>
@@ -394,7 +404,7 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
                   {setup.event.surfaceLabel} · {setup.weather.tempC}°C · {setup.weather.label}
                 </span>
               </div>
-              <div className="flex flex-col gap-1">
+              <div className="stagger flex flex-col gap-1">
                 {summary.results.map((r) => (
                   <div
                     key={r.id}
