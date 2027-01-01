@@ -104,6 +104,12 @@ function RunnerEntity({ runner, engine, look, hideBody = false, celebration, fir
   const tagRef = useRef<HTMLDivElement | null>(null);
   const tagAlpha = useRef(runner.isPlayer ? 1 : 0);
   const tagVec = useMemo(() => new THREE.Vector3(), []);
+  // Phone screens are small: keep the pack readable and show name pills only
+  // for the player and the rival. Larger screens keep every runner's name.
+  const keepTag =
+    runner.isPlayer ||
+    runner.isRival ||
+    !(typeof window !== 'undefined' && window.matchMedia?.('(max-width: 1023px) and (max-height: 540px)').matches);
 
   useFrame((state, delta) => {
     const g = group.current;
@@ -174,6 +180,8 @@ function RunnerEntity({ runner, engine, look, hideBody = false, celebration, fir
       let want: number;
       if (runner.isPlayer) {
         want = hideBody ? 0 : 1;
+      } else if (!keepTag) {
+        want = 0;
       } else {
         tagVec.set(g.position.x, g.position.y + 2.0, g.position.z);
         const dist = state.camera.position.distanceTo(tagVec);

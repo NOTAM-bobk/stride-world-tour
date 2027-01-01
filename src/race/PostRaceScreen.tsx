@@ -57,7 +57,7 @@ function makeConfetti(count: number): ConfettiPiece[] {
   }));
 }
 
-const PODIUM_HEIGHTS: Record<number, string> = { 1: 'h-20 sm:h-24', 2: 'h-14 sm:h-16', 3: 'h-10 sm:h-12' };
+const PODIUM_HEIGHTS: Record<number, string> = { 1: 'h-20 sm:h-24 short:h-16', 2: 'h-14 sm:h-16 short:h-11', 3: 'h-10 sm:h-12 short:h-9' };
 const PODIUM_TONES: Record<number, string> = {
   1: 'from-gold via-gold/80 to-gold/35 border-gold',
   2: 'from-chalk/60 via-chalk/30 to-chalk/10 border-chalk/50',
@@ -209,16 +209,16 @@ function WhatChanged({ summary, setup }: { summary: RaceRewardSummary; setup: Ra
     },
   ];
   return (
-    <div className="panel glass mb-4 lg:mb-5 p-4 sm:p-5 animate-rise-in" data-testid="race-what-changed">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="h-display text-2xl flex items-center gap-2">
+    <div className="panel glass mb-4 lg:mb-5 p-4 sm:p-5 short:mb-3 short:p-3 animate-rise-in" data-testid="race-what-changed">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 short:mb-2">
+        <h2 className="h-display text-2xl flex items-center gap-2 short:text-xl">
           <Icon name="trend" className="h-5 w-5 text-lime" /> What Changed
         </h2>
         <span className="label">{setup.meet.name}</span>
       </div>
-      <div className="stagger grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="stagger grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5 short:grid-cols-5 short:gap-2">
         {tiles.map((t) => (
-          <div key={t.key} className="border border-white/10 bg-white/[0.035] p-3 clip-corner">
+          <div key={t.key} className="border border-white/10 bg-white/[0.035] p-3 clip-corner short:p-2">
             <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-chalk/55">
               <Icon name={t.icon} className={`h-3.5 w-3.5 ${t.tone}`} /> {t.label}
             </div>
@@ -356,9 +356,9 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
           countryCode={setup.playerCountryCode}
         />
       )}
-      <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-8">
+      <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-8 short:px-4 short:py-4">
         {/* Header */}
-        <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
+        <div className="flex flex-wrap items-end justify-between gap-4 mb-5 short:mb-3 short:gap-3">
           <div className="min-w-0">
             <div className="label text-cyan mb-1">
               {setup.meet.name} · {setup.venue.city}
@@ -376,16 +376,16 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
               ))}
             </div>
           </div>
-          <div className="panel glass px-5 py-3.5 flex items-center gap-4 sm:gap-6">
+          <div className="panel glass px-5 py-3.5 flex items-center gap-4 sm:gap-6 short:gap-4 short:px-4 short:py-2.5">
             <div className="text-center">
               <div className="label">Placing</div>
-              <div className={`font-display text-5xl font-black leading-none ${placeColor}`}>{ordinal(summary.placement)}</div>
+              <div className={`font-display text-5xl short:text-4xl font-black leading-none ${placeColor}`}>{ordinal(summary.placement)}</div>
               <div className="text-[11px] text-chalk/65 font-bold">of {summary.fieldSize}</div>
             </div>
-            <div className="h-14 w-px bg-white/15" />
+            <div className="h-14 short:h-10 w-px bg-white/15" />
             <div className="text-center">
               <div className="label">Time</div>
-              <div className="font-display text-5xl font-black leading-none num">{formatTime(summary.time)}</div>
+              <div className="font-display text-5xl short:text-4xl font-black leading-none num">{formatTime(summary.time)}</div>
               <div className="text-[11px] text-chalk/65 font-bold">
                 {setup.event.name} · {setup.event.distance}m
               </div>

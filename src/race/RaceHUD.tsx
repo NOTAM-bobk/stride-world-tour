@@ -206,31 +206,31 @@ export function RaceHUD({ setup, ghostLabel }: RaceHUDProps) {
       )}
 
       {/* Top-left: position + clock, with lap and status chips below */}
-      <div className="absolute left-3 top-3 sm:left-5 sm:top-5 flex flex-col items-start gap-2 max-w-[70vw] sm:max-w-none">
+      <div className="absolute left-3 top-3 sm:left-5 sm:top-5 flex flex-col items-start gap-2 max-w-[70vw] sm:max-w-none short:left-2 short:top-2 short:max-w-none short:gap-1">
         {hud.phase !== 'COUNTDOWN' && (
-          <div className="panel-sm glass px-3 sm:px-5 py-1.5 sm:py-2 flex items-center gap-3 sm:gap-4" data-testid="race-position-time">
+          <div className="panel-sm glass px-3 sm:px-5 py-1.5 sm:py-2 flex items-center gap-3 sm:gap-4 short:gap-2.5 short:px-2.5 short:py-1" data-testid="race-position-time">
             <div className="text-center">
               <div className="label text-[7px] sm:text-[9px]">POSITION</div>
-              <div className={`font-display text-2xl sm:text-4xl font-black leading-none num ${posColor(hud.position)}`}>
+              <div className={`font-display text-2xl sm:text-4xl short:text-xl font-black leading-none num ${posColor(hud.position)}`}>
                 {hud.position}
                 <span className="text-xs sm:text-lg text-chalk/60">/{hud.fieldSize}</span>
               </div>
             </div>
-            <div className="h-6 sm:h-9 w-px bg-white/15" />
+            <div className="h-6 sm:h-9 short:h-5 w-px bg-white/15" />
             <div className="text-center">
               <div className="label text-[7px] sm:text-[9px]">TIME</div>
-              <div className="font-display text-2xl sm:text-4xl font-black leading-none num">{formatTime(hud.elapsed)}</div>
+              <div className="font-display text-2xl sm:text-4xl short:text-xl font-black leading-none num">{formatTime(hud.elapsed)}</div>
             </div>
           </div>
         )}
-        <div className="flex items-center gap-1.5 flex-wrap">
+        <div className="flex items-center gap-1.5 flex-wrap short:gap-1">
           {multiLap && (
             <span className="chip bg-cyan/20 text-cyan backdrop-blur-sm">
               LAP {hud.lap}/{hud.totalLaps}
             </span>
           )}
           {multiLap && hud.lastLap !== null && (
-            <span className="hidden sm:inline-flex chip bg-white/10 text-chalk/80 backdrop-blur-sm num">
+            <span className="hidden sm:inline-flex chip bg-white/10 text-chalk/80 backdrop-blur-sm num short:hidden">
               <Icon name="clock" className="h-3.5 w-3.5" /> {formatTime(hud.lastLap)}
             </span>
           )}
@@ -240,7 +240,7 @@ export function RaceHUD({ setup, ghostLabel }: RaceHUDProps) {
             </span>
           )}
           {hud.injuryPenalty > 0 && (
-            <span className="hidden sm:inline-flex chip bg-berry/25 text-berry">INJURY −{Math.round(hud.injuryPenalty * 100)}%</span>
+            <span className="hidden sm:inline-flex chip bg-berry/25 text-berry short:hidden">INJURY −{Math.round(hud.injuryPenalty * 100)}%</span>
           )}
         </div>
       </div>
@@ -249,11 +249,11 @@ export function RaceHUD({ setup, ghostLabel }: RaceHUDProps) {
           HUD overlay can ever sit on top of the Pause button. */}
 
       {/* Callouts */}
-      <div className="absolute left-1/2 top-[17%] sm:top-[19%] -translate-x-1/2 flex flex-col items-center gap-1 w-full px-4">
+      <div className="absolute left-1/2 top-[17%] sm:top-[19%] short:top-[15%] -translate-x-1/2 flex flex-col items-center gap-1 w-full px-4">
         {callouts.map((c) => (
           <div
             key={c.id}
-            className={`animate-callout font-display text-4xl sm:text-6xl font-black uppercase italic tracking-wide text-shadow-hero whitespace-nowrap ${calloutClass(c.kind)}`}
+            className={`animate-callout font-display text-4xl sm:text-6xl short:text-3xl font-black uppercase italic tracking-wide text-shadow-hero whitespace-nowrap ${calloutClass(c.kind)}`}
           >
             {c.text}
           </div>
@@ -265,23 +265,23 @@ export function RaceHUD({ setup, ghostLabel }: RaceHUDProps) {
         <div className="absolute inset-0 flex flex-col items-center justify-center px-4 text-center">
           <div className="absolute inset-0 bg-ink-950/20" />
           <div key={hud.countdownLabel} className="relative animate-pop-in">
-            <div className="label text-cyan tracking-[0.3em] mb-2">
+            <div className="label text-cyan tracking-[0.3em] mb-2 short:mb-1 short:text-[9px]">
               {setup.event.name} · {setup.event.surfaceLabel}
             </div>
             <div
               className={`font-display font-black uppercase leading-[0.85] text-shadow-hero ${
                 hud.countdownLabel === 'GO!'
-                  ? 'text-lime text-8xl sm:text-9xl'
-                  : 'text-chalk text-6xl sm:text-8xl'
+                  ? 'text-lime text-8xl sm:text-9xl short:text-6xl'
+                  : 'text-chalk text-6xl sm:text-8xl short:text-5xl'
               }`}
             >
               {hud.countdownLabel}
             </div>
-            <div className="mt-4 text-sm sm:text-base text-chalk/85 font-semibold max-w-md mx-auto">
+            <div className="mt-4 text-sm sm:text-base text-chalk/85 font-semibold max-w-md mx-auto short:mt-2 short:text-xs">
               {keyboardHints ? hud.countdownSub : hud.countdownSub.replace('Tap SURGE', 'Push the stick up')}
             </div>
             {setup.firstRace && (
-              <div className="mt-4 inline-flex max-w-md flex-col items-center gap-1 rounded-xl border-2 border-white/15 bg-ink-950/75 px-4 py-2.5 text-[11px] font-bold uppercase tracking-wide text-chalk/80 sm:text-xs">
+              <div className="mt-4 inline-flex max-w-md flex-col items-center gap-1 rounded-xl border-2 border-white/15 bg-ink-950/75 px-4 py-2.5 text-[11px] font-bold uppercase tracking-wide text-chalk/80 sm:text-xs short:mt-2 short:px-3 short:py-1.5 short:text-[10px]">
                 {keyboardHints ? (
                   <>
                     <span>
@@ -303,7 +303,7 @@ export function RaceHUD({ setup, ghostLabel }: RaceHUDProps) {
             )}
           </div>
           {setup.rival && (
-            <div className="relative mt-6 panel-sm glass px-4 py-2.5 text-sm max-w-md">
+            <div className="relative mt-6 panel-sm glass px-4 py-2.5 text-sm max-w-md short:mt-2.5 short:px-3 short:py-1.5 short:text-xs">
               <span className="text-gold font-extrabold tracking-wider">RIVAL WATCH</span>
               <span className="text-chalk/75"> — {setup.rival.name} ({setup.rival.countryCode}) is in this field</span>
               {rivalBanter && <div className="mt-1 text-xs italic leading-snug text-chalk/60">“{rivalBanter}”</div>}
@@ -314,8 +314,8 @@ export function RaceHUD({ setup, ghostLabel }: RaceHUDProps) {
 
       {/* First-race controls coach: stays up for the first few seconds of the run */}
       {setup.firstRace && hud.phase === 'RACING' && toGameTime(setup.event, hud.elapsed, setup.playerDivision) < 8 && (
-        <div className="absolute left-1/2 top-[5.9rem] sm:top-[7rem] -translate-x-1/2 w-[94vw] max-w-md">
-          <div className="panel-sm glass px-3 py-2 text-center text-[11px] font-bold uppercase tracking-wide text-chalk/85 sm:text-xs">
+        <div className="absolute left-1/2 top-[5.9rem] sm:top-[7rem] short:top-[3.7rem] -translate-x-1/2 w-[94vw] max-w-md short:w-auto short:max-w-md">
+          <div className="panel-sm glass px-3 py-2 text-center text-[11px] font-bold uppercase tracking-wide text-chalk/85 sm:text-xs short:px-2.5 short:py-1 short:text-[10px]">
             {keyboardHints
               ? 'A / D steer · hold W surge · S tuck · Shift kick · C camera · Esc pause'
               : 'Stick: left/right steer · up Surge · down Tuck · tap KICK to sprint home'}
@@ -326,7 +326,7 @@ export function RaceHUD({ setup, ghostLabel }: RaceHUDProps) {
       {/* Start reaction hint */}
       {hud.startReactionHint && (
         <div className="absolute left-1/2 top-[54%] -translate-x-1/2 animate-pop-in">
-          <div className="px-5 py-2 bg-lime text-ink-900 font-display text-2xl sm:text-3xl font-black uppercase italic tracking-wide clip-corner shadow-[0_6px_0_0_#78951a]">
+          <div className="px-5 py-2 bg-lime text-ink-900 font-display text-2xl sm:text-3xl short:text-xl font-black uppercase italic tracking-wide clip-corner shadow-[0_6px_0_0_#78951a]">
             {keyboardHints ? 'TAP SURGE!' : 'PUSH UP!'}
           </div>
         </div>
@@ -351,7 +351,7 @@ export function RaceHUD({ setup, ghostLabel }: RaceHUDProps) {
       )}
 
       {/* Gauges */}
-      <div className="absolute left-3 lg:left-5 bottom-[10.75rem] lg:bottom-5">
+      <div className="absolute left-3 lg:left-5 bottom-[10.75rem] lg:bottom-5 short:hidden">
         <div className="panel-sm glass px-3.5 py-3 w-[15rem] sm:w-[17rem]">
           <div className="flex items-center justify-between mb-1">
             <span className="label flex items-center gap-1.5">
@@ -417,6 +417,52 @@ export function RaceHUD({ setup, ghostLabel }: RaceHUDProps) {
         </div>
       </div>
 
+      {/* Phone landscape: compact meters sit between the touch stick and the action button */}
+      <div
+        className="panel-sm glass pointer-events-none absolute bottom-2 left-1/2 z-10 hidden w-[min(24rem,calc(100vw-16rem))] -translate-x-1/2 px-2.5 py-1.5 short:block"
+        data-testid="race-compact-gauges"
+      >
+        <div className="flex items-end gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="label flex items-center gap-1 text-[9px]">
+                <Icon name="heart" className="h-3 w-3 text-flame" /> Energy
+              </span>
+              <span className={`font-display text-base font-extrabold leading-none num ${redline ? 'text-flame-400' : 'text-chalk'}`}>
+                {Math.round(hud.energy)}%
+              </span>
+            </div>
+            <div className="meter mt-0.5 h-2.5">
+              <span style={{ width: `${Math.max(0, Math.min(100, hud.energy))}%` }} className={energyClass} />
+            </div>
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="label flex items-center gap-1 text-[9px]">
+                <Icon name="bolt" className="h-3 w-3 text-gold" /> Kick
+              </span>
+              <span className={`font-display text-base font-extrabold leading-none ${kickReady ? 'text-gold' : 'text-chalk/60'}`}>
+                {kicking ? 'KICK!' : kickReady ? 'READY' : `${Math.round(hud.kickGauge)}%`}
+              </span>
+            </div>
+            <div className="meter relative mt-0.5 h-2.5">
+              <span style={{ width: `${Math.max(0, Math.min(100, hud.kickGauge))}%` }} className={kickClass} />
+              <span className="absolute inset-y-0 w-[2px] bg-white/70" style={{ left: `${KICK_MIN_GAUGE}%` }} />
+            </div>
+          </div>
+        </div>
+        <div className="mt-1 flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-wide">
+          <span className="flex flex-1 items-end gap-0.5" aria-hidden="true">
+            {PACE_BANDS.map((z) => (
+              <span key={z.id} className={`h-1.5 flex-1 ${z.id === hud.paceZone ? z.bar : 'bg-white/10'}`} />
+            ))}
+          </span>
+          <span className={pace.text}>{pace.label}</span>
+          {hud.effort !== pace.label.toUpperCase() && <span className="text-chalk/65">{hud.effort}</span>}
+          <span className="num ml-auto text-chalk/80">{Math.round(hud.speedKph)} km/h</span>
+        </div>
+      </div>
+
       {/* Minimap */}
       <div className="hidden lg:block absolute right-5 bottom-5">
         <div className="panel-sm glass p-2.5">
@@ -443,10 +489,10 @@ export function RaceHUD({ setup, ghostLabel }: RaceHUDProps) {
 
       {/* Announcer caption */}
       {caption && (
-        <div key={caption.id} className="absolute left-1/2 bottom-[23.25rem] lg:bottom-[4.9rem] -translate-x-1/2 w-[92vw] max-w-[26rem] xl:max-w-xl animate-rise-in">
-          <div className="panel-sm glass border-l-4 border-l-gold px-4 py-2 flex items-start gap-2.5">
+        <div key={caption.id} className="absolute left-1/2 bottom-[23.25rem] short:bottom-[5.2rem] lg:bottom-[4.9rem] -translate-x-1/2 w-[92vw] short:w-[min(26rem,calc(100vw-17rem))] max-w-[26rem] short:max-w-none xl:max-w-xl animate-rise-in">
+          <div className="panel-sm glass border-l-4 border-l-gold px-4 py-2 short:px-3 short:py-1.5 flex items-start gap-2.5">
             <span className="chip bg-gold text-ink-900 mt-0.5 shrink-0">LIVE</span>
-            <p className="text-sm sm:text-base font-semibold leading-snug text-chalk">{caption.text}</p>
+            <p className="text-sm sm:text-base short:text-xs font-semibold leading-snug text-chalk">{caption.text}</p>
           </div>
         </div>
       )}

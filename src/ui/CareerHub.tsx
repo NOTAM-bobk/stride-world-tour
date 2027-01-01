@@ -234,20 +234,20 @@ export function CareerHub() {
     <div className="min-h-screen bg-ink-950">
       <GameHeader active="hub" />
 
-      <main className="mx-auto max-w-6xl px-3 py-4 sm:px-5 sm:py-6">
+      <main className="mx-auto max-w-6xl px-3 py-4 sm:px-5 sm:py-6 short:px-3 short:py-3">
         {/* Scoreboard: athlete, condition, wallet */}
         <section className="overflow-hidden rounded-2xl border-2 border-ink-700 bg-ink-850 shadow-[0_5px_0_rgba(3,2,18,0.6)]">
           <div className="flex h-2.5" aria-hidden="true">
             <span className="flex-1" style={{ background: profile.colorPrimary }} />
             <span className="w-1/3" style={{ background: profile.colorSecondary }} />
           </div>
-          <div className="grid gap-4 p-4 sm:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,auto)] sm:items-center sm:gap-6 sm:p-5">
-            <div className="flex min-w-0 items-center gap-3.5">
-              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl border-2 border-ink-600 bg-ink-900">
-                <Flag code={profile.countryCode} className="h-7 w-10" />
+          <div className="grid gap-4 p-4 sm:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,auto)] sm:items-center sm:gap-6 sm:p-5 short:gap-3 short:p-3">
+            <div className="flex min-w-0 items-center gap-3.5 short:gap-2.5">
+              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl border-2 border-ink-600 bg-ink-900 short:h-11 short:w-11">
+                <Flag code={profile.countryCode} className="h-7 w-10 short:h-5 short:w-7" />
               </span>
               <div className="min-w-0">
-                <div className="truncate font-display text-[2.1rem] leading-[0.9]">{profile.name}</div>
+                <div className="truncate font-display text-[2.1rem] leading-[0.9] short:text-2xl">{profile.name}</div>
                 <div className="truncate text-sm text-chalk/60">{profile.school}</div>
                 <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="rounded-md px-2 py-0.5 font-pixel text-xs font-bold uppercase tracking-wide text-ink-950" style={{ background: rank.color }}>
@@ -258,7 +258,7 @@ export function CareerHub() {
               </div>
             </div>
 
-            <div className="flex flex-col gap-2.5">
+            <div className="flex flex-col gap-2.5 short:gap-1.5">
               <div>
                 <div className="mb-1 flex items-baseline justify-between gap-2">
                   <span className="font-pixel text-sm font-bold uppercase tracking-wide text-chalk/65">Energy</span>
@@ -301,18 +301,18 @@ export function CareerHub() {
               )}
             </div>
 
-            <div className="grid grid-cols-3 gap-2 sm:w-[17rem]">
-              <div className="rounded-lg border-2 border-ink-700 bg-ink-900 px-2.5 py-1.5">
+            <div className="grid grid-cols-3 gap-2 sm:w-[17rem] short:w-auto short:gap-1.5">
+              <div className="rounded-lg border-2 border-ink-700 bg-ink-900 px-2.5 py-1.5 short:px-2 short:py-1">
                 <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/65">Cash</div>
-                <div className="font-display text-xl leading-none text-gold">{formatMoney(career.money)}</div>
+                <div className="font-display text-xl leading-none text-gold short:text-lg">{formatMoney(career.money)}</div>
               </div>
-              <div className="rounded-lg border-2 border-ink-700 bg-ink-900 px-2.5 py-1.5">
+              <div className="rounded-lg border-2 border-ink-700 bg-ink-900 px-2.5 py-1.5 short:px-2 short:py-1">
                 <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/65">XP</div>
-                <div className="font-display text-xl leading-none text-cyan">{formatXp(career.xp)}</div>
+                <div className="font-display text-xl leading-none text-cyan short:text-lg">{formatXp(career.xp)}</div>
               </div>
-              <div className="rounded-lg border-2 border-ink-700 bg-ink-900 px-2.5 py-1.5">
+              <div className="rounded-lg border-2 border-ink-700 bg-ink-900 px-2.5 py-1.5 short:px-2 short:py-1">
                 <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/65">HoF</div>
-                <div className="font-display text-xl leading-none">
+                <div className="font-display text-xl leading-none short:text-lg">
                   {hof.score}
                   <span className="text-sm text-chalk/60">/{HOF_THRESHOLD}</span>
                 </div>
@@ -369,7 +369,7 @@ export function CareerHub() {
                     <div className="mt-2 font-pixel text-sm font-bold uppercase tracking-wide text-ink-950/60">
                       Year {career.year} · Week {career.week}
                     </div>
-                    <h1 className="h-display mt-0.5 text-5xl text-ink-950 sm:text-6xl">{phaseLabel}</h1>
+                    <h1 className="h-display mt-0.5 text-5xl text-ink-950 sm:text-6xl short:text-4xl">{phaseLabel}</h1>
                   </div>
                   <div className="rounded-xl border-2 border-ink-950/15 bg-ink-950/[0.06] px-3 py-2">
                     <div className="text-[10px] font-bold uppercase tracking-wide text-ink-950/55">Next championship</div>
@@ -410,25 +410,25 @@ export function CareerHub() {
                   </div>
                 )}
 
-                <div className="mt-4 grid gap-2.5 sm:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)_auto]">
+                <div className="mt-4 grid gap-2.5 sm:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)_auto] short:mt-3 short:gap-2">
                   {defaultRace?.meet && defaultRace.ok ? (
                     <button
                       type="button"
-                      className="btn-lime !py-4 !text-lg"
+                      className="btn-lime !py-4 !text-lg short:!py-3 short:!text-base"
                       title={`Start ${defaultRace.meet.name}`}
                       onClick={() => startMeet(defaultRace.meet!)}
                     >
-                      <Icon name="play" className="h-5 w-5" /> Quick Race · {EVENTS[defaultRace.meet.eventId].shortName}
+                      <Icon name="play" className="h-5 w-5 short:h-4 short:w-4" /> Quick Race · {EVENTS[defaultRace.meet.eventId].shortName}
                     </button>
                   ) : (
-                    <button type="button" className="btn-lime !py-4 !text-lg" onClick={() => navigate('globe')}>
-                      <Icon name="flag" className="h-5 w-5" /> Choose a Race
+                    <button type="button" className="btn-lime !py-4 !text-lg short:!py-3 short:!text-base" onClick={() => navigate('globe')}>
+                      <Icon name="flag" className="h-5 w-5 short:h-4 short:w-4" /> Choose a Race
                     </button>
                   )}
-                  <button type="button" className="btn-ghost !py-4" onClick={() => navigate('globe')}>
-                    <Icon name="globe" className="h-5 w-5" /> World Tour Globe
+                  <button type="button" className="btn-ghost !py-4 short:!py-3 short:!text-xs" onClick={() => navigate('globe')}>
+                    <Icon name="globe" className="h-5 w-5 short:h-4 short:w-4" /> World Tour Globe
                   </button>
-                  <button type="button" className="btn-primary !py-4" onClick={handleAdvance}>
+                  <button type="button" className="btn-primary !py-4 short:!py-3 short:!text-xs" onClick={handleAdvance}>
                     Advance Week <Icon name="chevronRight" className="h-4 w-4" />
                   </button>
                 </div>

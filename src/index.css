@@ -13,11 +13,24 @@
     height: 100%;
   }
 
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
   body {
     @apply bg-ink-950 text-chalk font-sans antialiased;
     overflow-x: hidden;
     overscroll-behavior: none;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (max-width: 1023px) and (max-height: 540px) {
+    /* Phone landscape: smaller hit targets still stay thumb-sized (36px+). */
+    button,
+    [role='button'] {
+      -webkit-tap-highlight-color: transparent;
+    }
   }
 
   button,
@@ -233,6 +246,17 @@
   }
   .safe-top {
     padding-top: env(safe-area-inset-top, 0px);
+  }
+  .safe-x {
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+  /* Phone landscape gutters for notched phones held sideways. */
+  @media (max-width: 1023px) and (max-height: 540px) {
+    .phone-safe-x {
+      padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
+      padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
+    }
   }
 }
 

@@ -104,12 +104,12 @@ export function StatsScreen() {
   return (
     <div className="min-h-screen bg-ink-950">
       <GameHeader active="stats" />
-      <main className="mx-auto max-w-5xl px-3 py-5 sm:px-5 sm:py-7">
+      <main className="mx-auto max-w-5xl px-3 py-5 sm:px-5 sm:py-7 short:px-3 short:py-3">
         {/* Header */}
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-wrap items-end justify-between gap-3 short:gap-2">
           <div className="min-w-0">
             <div className="font-pixel text-sm font-bold uppercase tracking-wide text-gold">Career Stats</div>
-            <h1 className="h-display text-4xl sm:text-5xl">{career.profile.name}</h1>
+            <h1 className="h-display text-4xl sm:text-5xl short:text-3xl">{career.profile.name}</h1>
             <p className="mt-1 text-sm text-chalk/60">
               {rank.name} · Age {career.age} · Year {career.year}, Week {career.week} · {career.profile.countryCode}
             </p>
@@ -125,20 +125,20 @@ export function StatsScreen() {
         </div>
 
         {/* Tabs */}
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-4 flex flex-wrap gap-2 short:mt-3 short:gap-1.5">
           {TABS.map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
               aria-pressed={tab === t.id}
-              className={`inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 font-pixel text-base font-bold uppercase tracking-wide transition-[background-color,box-shadow,transform] duration-100 sm:text-lg ${
+              className={`inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 font-pixel text-base font-bold uppercase tracking-wide transition-[background-color,box-shadow,transform] duration-100 sm:text-lg short:gap-1 short:px-2.5 short:py-1.5 short:text-[11px] ${
                 tab === t.id
                   ? 'border-ink-950 bg-gold text-ink-950 shadow-[0_4px_0_#9a6400]'
                   : 'border-ink-600 bg-ink-800 text-chalk shadow-[0_4px_0_rgba(3,2,18,0.55)] hover:bg-ink-700'
               }`}
             >
-              <Icon name={t.icon} className="h-4 w-4" /> {t.label}
+              <Icon name={t.icon} className="h-4 w-4 short:h-3.5 short:w-3.5" /> {t.label}
             </button>
           ))}
         </div>
@@ -146,9 +146,9 @@ export function StatsScreen() {
         {/* Overview */}
         {tab === 'overview' && (
           <div className="mt-4 flex flex-col gap-4 animate-rise-in">
-            <div className="stagger grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+            <div className="stagger grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 short:grid-cols-4 short:gap-2">
               {tiles.map((t) => (
-                <div key={t.label} className="lift rounded-xl border-2 border-ink-700 bg-ink-850 p-3.5 shadow-[0_4px_0_rgba(3,2,18,0.5)]">
+                <div key={t.label} className="lift rounded-xl border-2 border-ink-700 bg-ink-850 p-3.5 shadow-[0_4px_0_rgba(3,2,18,0.5)] short:p-2.5">
                   <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-chalk/55">
                     <Icon name={t.icon} className={`h-3.5 w-3.5 ${t.tone}`} /> {t.label}
                   </div>

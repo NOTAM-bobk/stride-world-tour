@@ -75,9 +75,9 @@ export function TrainScreen() {
   return (
     <div className="min-h-screen bg-ink-950">
       <GameHeader active="train" />
-      <main className="mx-auto max-w-6xl px-3 py-4 sm:px-5 sm:py-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-2">
+      <main className="mx-auto max-w-6xl px-3 py-4 sm:px-5 sm:py-5 short:px-3 short:py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 short:gap-1.5">
+          <div className="flex flex-wrap gap-2 short:gap-1">
             {(
               [
                 { id: 'athlete', label: 'Athlete', icon: 'users' },
@@ -91,30 +91,30 @@ export function TrainScreen() {
                 type="button"
                 onClick={() => setTab(t.id)}
                 aria-pressed={tab === t.id}
-                className={`inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 font-pixel text-base font-bold uppercase tracking-wide transition-[background-color,box-shadow,transform] duration-100 sm:text-lg ${
+                className={`inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 font-pixel text-base font-bold uppercase tracking-wide transition-[background-color,box-shadow,transform] duration-100 sm:text-lg short:gap-1 short:px-2.5 short:py-1.5 short:text-[11px] ${
                   tab === t.id
                     ? 'border-ink-950 bg-gold text-ink-950 shadow-[0_4px_0_#9a6400]'
                     : 'border-ink-600 bg-ink-800 text-chalk shadow-[0_4px_0_rgba(3,2,18,0.55)] hover:bg-ink-700'
                 }`}
               >
-                <Icon name={t.icon} className="h-4 w-4" /> {t.label}
+                <Icon name={t.icon} className="h-4 w-4 short:h-3.5 short:w-3.5" /> {t.label}
               </button>
             ))}
           </div>
-          <div className="flex gap-2">
-            <div className="rounded-xl border-2 border-ink-700 bg-ink-850 px-3.5 py-2 shadow-[0_4px_0_rgba(3,2,18,0.5)]">
-              <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/65">XP available</div>
-              <div className="font-display text-2xl leading-none text-cyan">{formatXp(career.xp)}</div>
+          <div className="flex gap-2 short:gap-1.5">
+            <div className="rounded-xl border-2 border-ink-700 bg-ink-850 px-3.5 py-2 shadow-[0_4px_0_rgba(3,2,18,0.5)] short:px-2.5 short:py-1">
+              <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/65 short:text-[9px]">XP available</div>
+              <div className="font-display text-2xl leading-none text-cyan short:text-lg">{formatXp(career.xp)}</div>
             </div>
-            <div className="rounded-xl border-2 border-ink-700 bg-ink-850 px-3.5 py-2 shadow-[0_4px_0_rgba(3,2,18,0.5)]">
-              <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/65">Cash</div>
-              <div className="font-display text-2xl leading-none text-gold">{formatMoney(career.money)}</div>
+            <div className="rounded-xl border-2 border-ink-700 bg-ink-850 px-3.5 py-2 shadow-[0_4px_0_rgba(3,2,18,0.5)] short:px-2.5 short:py-1">
+              <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/65 short:text-[9px]">Cash</div>
+              <div className="font-display text-2xl leading-none text-gold short:text-lg">{formatMoney(career.money)}</div>
             </div>
           </div>
         </div>
 
         {tab === 'athlete' && (
-          <div className="mt-4 grid gap-4 animate-rise-in lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
+          <div className="mt-4 grid gap-4 animate-rise-in sm:grid-cols-2 sm:items-start short:mt-3 short:gap-3">
             <div className="flex flex-col gap-4">
               <AthleteViewer profile={profile} gear={career.gear} />
 
@@ -550,7 +550,7 @@ export function TrainScreen() {
         )}
 
         {tab === 'lifestyle' && (
-          <div className="mt-4 flex flex-col gap-3 animate-rise-in" data-testid="lifestyle-tab">
+          <div className="mt-4 flex flex-col gap-3 animate-rise-in short:mt-3 short:gap-2.5" data-testid="lifestyle-tab">
             <section className="panel p-4 sm:p-5">
               <h2 className="h-display text-3xl sm:text-4xl">Life Off the Track</h2>
               <div className="mt-3">

@@ -172,17 +172,17 @@ export function CreationWizard() {
   return (
     <div className="min-h-screen bg-ink-950">
       <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(1000px_600px_at_85%_10%,rgba(255,61,90,0.18),transparent_60%),radial-gradient(800px_500px_at_0%_100%,rgba(59,232,255,0.12),transparent_60%)]" />
-      <div className="relative mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-7">
+      <div className="relative mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-7 short:px-3 short:py-2.5">
         {/* header */}
-        <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <button type="button" className="btn-ghost !px-3.5 !py-2 !text-xs" onClick={back}>
-            <Icon name="chevronLeft" className="h-4 w-4" /> {step === 0 ? 'Title' : 'Back'}
+        <header className="relative mb-5 flex flex-wrap items-center justify-between gap-3 short:mb-2.5 short:gap-2">
+          <button type="button" className="btn-ghost !px-3.5 !py-2 !text-xs short:!px-2.5 short:!py-1.5 short:!text-[10px]" onClick={back}>
+            <Icon name="chevronLeft" className="h-4 w-4 short:h-3.5 short:w-3.5" /> {step === 0 ? 'Title' : 'Back'}
           </button>
-          <div className="text-center">
-            <div className="label text-cyan">Road to Olympics: World Tour</div>
-            <h1 className="h-display text-3xl sm:text-4xl">Create Your Runner</h1>
+          <div className="text-center short:absolute short:left-1/2 short:top-1/2 short:w-max short:-translate-x-1/2 short:-translate-y-1/2">
+            <div className="label text-cyan short:hidden">Road to Olympics: World Tour</div>
+            <h1 className="h-display text-3xl sm:text-4xl short:text-2xl">Create Your Runner</h1>
           </div>
-          <div className="hidden items-center gap-2 sm:flex">
+          <div className="hidden items-center gap-2 sm:flex short:hidden">
             {STEPS.map((s, i) => (
               <button
                 key={s}
@@ -204,11 +204,11 @@ export function CreationWizard() {
           </div>
         </header>
 
-        <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
+        <div className="grid gap-5 lg:grid-cols-[1fr_360px] short:grid-cols-[minmax(0,1fr)_11rem] short:items-start short:gap-3">
           {/* form */}
-          <div className="panel glass p-4 sm:p-6 order-2 lg:order-1">
+          <div className="panel glass p-4 sm:p-6 order-2 lg:order-1 short:order-1 short:p-3">
             {step === 0 && (
-              <div className="flex flex-col gap-5">
+              <div className="flex flex-col gap-5 short:gap-3.5">
                 <div>
                   <div className="label mb-1.5">Runner name</div>
                   <div className="flex gap-2">
@@ -321,7 +321,7 @@ export function CreationWizard() {
             )}
 
             {step === 1 && (
-              <div className="flex flex-col gap-5">
+              <div className="flex flex-col gap-5 short:gap-3.5">
                 <div>
                   <div className="label mb-1.5">Skin tone</div>
                   <div className="flex flex-wrap gap-2">
@@ -465,7 +465,7 @@ export function CreationWizard() {
             )}
 
             {step === 2 && (
-              <div className="flex flex-col gap-5">
+              <div className="flex flex-col gap-5 short:gap-3.5">
                 <div>
                   <div className="label mb-1.5">Choose your event focus</div>
                   <div className="grid gap-2 sm:grid-cols-2">
@@ -528,7 +528,7 @@ export function CreationWizard() {
             )}
 
             {step === 3 && (
-              <div className="flex flex-col gap-5">
+              <div className="flex flex-col gap-5 short:gap-3.5">
                 <div className="border border-white/10 bg-white/[0.03] p-4 clip-corner">
                   <div className="flex items-center gap-3">
                     <Flag code={profile.countryCode} className="h-8 w-12" />
@@ -572,18 +572,18 @@ export function CreationWizard() {
             )}
 
             {/* footer nav */}
-            <div className="mt-6 flex items-center justify-between gap-3 border-t border-white/10 pt-4 sm:justify-end">
-              <div className="flex items-center gap-1.5 sm:hidden">
+            <div className="mt-6 flex items-center justify-between gap-3 border-t border-white/10 pt-4 sm:justify-end short:mt-4 short:pt-3">
+              <div className="flex items-center gap-1.5 sm:hidden short:flex">
                 {STEPS.map((_, i) => (
                   <span key={i} className={`h-1.5 w-5 rounded-full ${i === step ? 'bg-lime' : i < step ? 'bg-lime/40' : 'bg-white/15'}`} />
                 ))}
               </div>
               {step < STEPS.length - 1 ? (
-                <button type="button" className="btn-lime" onClick={next} disabled={!canNext}>
+                <button type="button" className="btn-lime short:!px-4 short:!py-2.5 short:!text-xs" onClick={next} disabled={!canNext}>
                   Next <Icon name="chevronRight" className="h-4 w-4" />
                 </button>
               ) : (
-                <button type="button" className="btn-primary" onClick={finish}>
+                <button type="button" className="btn-primary short:!px-4 short:!py-2.5 short:!text-xs" onClick={finish}>
                   Start Career <Icon name="chevronRight" className="h-4 w-4" />
                 </button>
               )}
@@ -591,9 +591,9 @@ export function CreationWizard() {
           </div>
 
           {/* live preview */}
-          <aside className="order-1 lg:order-2 lg:sticky lg:top-6 self-start">
+          <aside className="order-1 lg:order-2 lg:sticky lg:top-6 self-start short:order-2 short:sticky short:top-2">
             <div className="panel glass overflow-hidden">
-              <div className="relative h-56 sm:h-72 lg:h-80">
+              <div className="relative h-56 sm:h-72 lg:h-80 short:h-[11rem]">
                 <GLBoundary resetKey={previewGl.key} onError={previewGl.onError}>
                   <Canvas
                     key={previewGl.key}
@@ -614,16 +614,16 @@ export function CreationWizard() {
                     onRestore={previewGl.restore}
                   />
                 )}
-                <div className="pointer-events-none absolute left-3 top-3">
+                <div className="pointer-events-none absolute left-3 top-3 short:left-2 short:top-2">
                   <div className="label text-[9px]">Live Preview</div>
-                  <div className="font-display text-2xl font-black uppercase leading-none">{profile.name || 'Your Runner'}</div>
+                  <div className="font-display text-2xl font-black uppercase leading-none short:hidden">{profile.name || 'Your Runner'}</div>
                 </div>
-                <div className="pointer-events-none absolute right-3 top-3 flex items-center gap-1.5">
+                <div className="pointer-events-none absolute right-3 top-3 flex items-center gap-1.5 short:right-2 short:top-2">
                   <Flag code={profile.countryCode} className="h-4 w-6" />
                   <span className="chip bg-white/10 text-chalk/80">#{profile.bibNumber}</span>
                 </div>
               </div>
-              <div className="border-t border-white/10 p-3.5">
+              <div className="border-t border-white/10 p-3.5 short:hidden">
                 <div className="flex items-center justify-between mb-2">
                   <span className="label text-[9px]">Attributes</span>
                   <span className="text-[11px] font-bold" style={{ color: focusDef.color }}>{focusDef.name}</span>

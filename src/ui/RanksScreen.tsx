@@ -87,10 +87,10 @@ export function RanksScreen() {
   return (
     <div className="min-h-screen bg-ink-950">
       <GameHeader active="ranks" />
-      <main className="mx-auto max-w-4xl px-3 py-5 sm:px-5 sm:py-7">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+      <main className="mx-auto max-w-4xl px-3 py-5 sm:px-5 sm:py-7 short:px-3 short:py-3">
+        <div className="flex flex-wrap items-end justify-between gap-3 short:gap-2">
           <div>
-            <h1 className="h-display text-4xl sm:text-5xl">Road to the Top</h1>
+            <h1 className="h-display text-4xl sm:text-5xl short:text-3xl">Road to the Top</h1>
             <p className="mt-1 text-sm text-chalk/60">Seven ranks from high school JV to the Olympics. Meet the criteria to move up.</p>
           </div>
           <button type="button" className="btn-ghost !px-3.5 !py-2 !text-xs" onClick={() => navigate('hub')}>
@@ -99,7 +99,7 @@ export function RanksScreen() {
         </div>
 
         {/* Ladder strip */}
-        <section className="panel mt-4 p-4 sm:p-5">
+        <section className="panel mt-4 p-4 sm:p-5 short:mt-3 short:p-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="font-pixel text-sm font-bold uppercase tracking-wide text-chalk/70">Your climb</h2>
             <span className="text-xs font-bold text-chalk/70">
@@ -164,13 +164,13 @@ export function RanksScreen() {
         </section>
 
         {/* Current standing */}
-        <section className="panel mt-4 overflow-hidden">
+        <section className="panel mt-4 overflow-hidden short:mt-3">
           <div className="h-2.5" aria-hidden="true" style={{ background: RANKS[career.rank].color }} />
-          <div className="p-4 sm:p-5">
+          <div className="p-4 sm:p-5 short:p-3">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="text-[11px] font-bold uppercase tracking-wide text-chalk/60">Current rank</div>
-                <div className="h-display text-4xl leading-none sm:text-5xl" style={{ color: RANKS[career.rank].color }}>
+                <div className="h-display text-4xl leading-none sm:text-5xl short:text-3xl" style={{ color: RANKS[career.rank].color }}>
                   {RANKS[career.rank].name}
                 </div>
                 <p className="mt-1.5 max-w-xl text-sm text-chalk/65">{RANKS[career.rank].blurb}</p>

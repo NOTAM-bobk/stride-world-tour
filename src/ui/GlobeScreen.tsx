@@ -53,7 +53,7 @@ function MeetListCard({ meet, venueName, venueCity, venueCode, selected, entryOk
     <button
       type="button"
       onClick={onSelect}
-      className={`w-full rounded-xl border-2 p-3 text-left transition-colors ${
+      className={`w-full rounded-xl border-2 p-3 text-left transition-colors short:p-2.5 ${
         selected
           ? 'border-gold bg-ink-800'
           : 'border-ink-700 bg-ink-900/90 hover:border-ink-500 hover:bg-ink-850'
@@ -69,7 +69,7 @@ function MeetListCard({ meet, venueName, venueCity, venueCode, selected, entryOk
           {!entryOk && <Icon name="lock" className="h-3.5 w-3.5 text-chalk/60" />}
         </span>
       </div>
-      <div className="mt-1 font-display text-xl font-extrabold uppercase leading-none">{meet.name}</div>
+      <div className="mt-1 font-display text-xl font-extrabold uppercase leading-none short:text-lg">{meet.name}</div>
       <div className="mt-1 text-xs text-chalk/55 truncate">{meet.subtitle}</div>
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         <span className="chip bg-white/10 text-chalk/80">{ev.shortName}</span>
@@ -339,12 +339,12 @@ export function GlobeScreen() {
       const lockRank = raw && raw.rankMin > RANKS[career.rank].index ? RANKS[RANK_ORDER[raw.rankMin]] : null;
       const nextMeet = meets.find((m) => canEnterMeet(career, m).ok) ?? meets[0] ?? null;
       return (
-        <div className="panel p-4 sm:p-5">
+        <div className="panel p-4 sm:p-5 short:p-3">
           <div className="font-pixel text-xs font-bold uppercase tracking-wide text-gold">Venue</div>
           <div className="mt-1.5 flex items-center gap-2.5">
             <Flag code={v.countryCode} className="h-5 w-8 shrink-0" />
             <div className="min-w-0">
-              <h2 className="h-display text-3xl leading-[0.9]">{v.name}</h2>
+              <h2 className="h-display text-3xl leading-[0.9] short:text-2xl">{v.name}</h2>
               <p className="text-xs text-chalk/65">
                 {v.city}, {v.country} · {v.capacity}
               </p>
@@ -378,7 +378,7 @@ export function GlobeScreen() {
     const entry = canEnterMeet(career, meet);
     const freeTravel = meet.travelCost <= 0;
     return (
-      <div className="panel p-4 sm:p-5">
+      <div className="panel p-4 sm:p-5 short:p-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -388,7 +388,7 @@ export function GlobeScreen() {
               {meet.stage === 'FINAL' && <span className="chip bg-gold/25 text-gold">Final</span>}
               <DifficultyBadge difficulty={meetDifficulty(meet)} size="md" long />
             </div>
-            <h2 className="h-display mt-1.5 text-3xl sm:text-4xl leading-[0.9]">{meet.name}</h2>
+            <h2 className="h-display mt-1.5 text-3xl sm:text-4xl leading-[0.9] short:text-2xl">{meet.name}</h2>
             <p className="mt-1 text-sm text-chalk/60">{meet.subtitle}</p>
           </div>
         </div>
@@ -396,12 +396,12 @@ export function GlobeScreen() {
         <div className="mt-3 flex items-center gap-2.5 border-y-2 border-ink-700 py-2.5">
           <Flag code={venue.countryCode} className="h-5 w-8 shrink-0" />
           <div className="min-w-0">
-            <div className="truncate text-sm font-bold">{venue.name}</div>
-            <div className="truncate text-[11px] text-chalk/65">
+            <div className="truncate text-sm font-bold short:whitespace-normal short:leading-tight">{venue.name}</div>
+            <div className="truncate text-[11px] text-chalk/65 short:whitespace-normal short:leading-tight">
               {venue.city}, {venue.country} · {venue.capacity} · Elev. {formatElevation(venue.elevation)}
             </div>
           </div>
-          <span className="chip bg-white/10 text-chalk/75 ml-auto shrink-0">{ev.shortName}</span>
+          <span className="chip bg-white/10 text-chalk/75 ml-auto shrink-0 short:hidden">{ev.shortName}</span>
         </div>
 
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
@@ -422,20 +422,20 @@ export function GlobeScreen() {
           </>
         )}
 
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          <div className="rounded-lg border-2 border-ink-700 bg-ink-900 p-2.5">
+        <div className="mt-3 grid grid-cols-3 gap-2 short:mt-2 short:gap-1.5">
+          <div className="rounded-lg border-2 border-ink-700 bg-ink-900 p-2.5 short:p-2">
             <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/65">Travel</div>
-            <div className={`font-display text-2xl leading-none ${freeTravel ? 'text-lime' : 'text-chalk'}`}>
+            <div className={`font-display text-2xl leading-none short:text-lg ${freeTravel ? 'text-lime' : 'text-chalk'}`}>
               {freeTravel ? 'Free' : formatMoney(meet.travelCost)}
             </div>
           </div>
-          <div className="rounded-lg border-2 border-ink-700 bg-ink-900 p-2.5">
+          <div className="rounded-lg border-2 border-ink-700 bg-ink-900 p-2.5 short:p-2">
             <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/65">Purse</div>
-            <div className="font-display text-2xl leading-none text-lime">{formatMoney(meet.purse)}</div>
+            <div className="font-display text-2xl leading-none text-lime short:text-lg">{formatMoney(meet.purse)}</div>
           </div>
-          <div className="rounded-lg border-2 border-ink-700 bg-ink-900 p-2.5">
+          <div className="rounded-lg border-2 border-ink-700 bg-ink-900 p-2.5 short:p-2">
             <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/65">XP</div>
-            <div className="font-display text-2xl leading-none text-cyan">×{meet.xpMultiplier.toFixed(2)}</div>
+            <div className="font-display text-2xl leading-none text-cyan short:text-lg">×{meet.xpMultiplier.toFixed(2)}</div>
           </div>
         </div>
 
@@ -449,11 +449,11 @@ export function GlobeScreen() {
           </div>
         )}
 
-        <div className="mt-4">
+        <div className="mt-4 short:sticky short:bottom-0 short:z-10 short:-mx-3 short:mb-[-0.75rem] short:mt-3 short:border-t-2 short:border-ink-700 short:bg-ink-850 short:px-3 short:py-2">
           {entry.ok ? (
             <button
               type="button"
-              className={`${meet.olympic || meet.championship ? 'btn-lime' : 'btn-primary'} w-full !py-3.5 !text-base`}
+              className={`${meet.olympic || meet.championship ? 'btn-lime' : 'btn-primary'} w-full !py-3.5 !text-base short:!py-2.5 short:!text-sm`}
               onClick={() => launchMeet(meet)}
             >
               <Icon name="play" className="h-5 w-5" /> Start Race
@@ -466,10 +466,10 @@ export function GlobeScreen() {
             </div>
           )}
           {entry.ok && meet.olympic && meet.stage === 'HEAT' && (
-            <p className="mt-2 text-[11px] text-chalk/60">Finish in the top 6 to unlock the Olympic medal final in the same week.</p>
+            <p className="mt-2 text-[11px] text-chalk/60 short:hidden">Finish in the top 6 to unlock the Olympic medal final in the same week.</p>
           )}
           {entry.ok && meet.stage !== 'FINAL' && (
-            <p className="mt-2 text-[11px] text-chalk/60">Travel is paid after the race. You can race again this week while you have energy.</p>
+            <p className="mt-2 text-[11px] text-chalk/60 short:hidden">Travel is paid after the race. You can race again this week while you have energy.</p>
           )}
         </div>
       </div>
@@ -511,7 +511,7 @@ export function GlobeScreen() {
       <GameHeader active="globe" overlay />
 
       {/* Globe view controls: zoom, home, reset */}
-      <div className="pointer-events-auto absolute right-3 top-[5.25rem] z-30 flex flex-col gap-1.5 lg:right-[25.5rem] lg:top-[5.5rem]">
+      <div className="pointer-events-auto absolute right-3 top-[5.25rem] z-30 flex flex-col gap-1.5 short:left-1/2 short:right-auto short:top-[3.4rem] short:-translate-x-1/2 short:flex-row short:gap-1 lg:right-[25.5rem] lg:top-[5.5rem]">
         {[
           { key: 'in', label: 'Zoom in (+)', icon: 'plus' as const, run: () => zoomGlobe(control.current, 0.85) },
           { key: 'out', label: 'Zoom out (−)', icon: 'minus' as const, run: () => zoomGlobe(control.current, 1.18) },
@@ -527,21 +527,21 @@ export function GlobeScreen() {
               btn.run();
               audioEngine.playUI('click');
             }}
-            className="grid h-10 w-10 place-items-center rounded-xl border-2 border-ink-600 bg-ink-900/90 text-chalk shadow-[0_3px_0_rgba(3,2,18,0.6)] backdrop-blur-sm transition-colors hover:bg-ink-700 active:translate-y-[2px] active:shadow-none"
+            className="grid h-10 w-10 place-items-center rounded-xl border-2 border-ink-600 bg-ink-900/90 text-chalk shadow-[0_3px_0_rgba(3,2,18,0.6)] backdrop-blur-sm transition-colors hover:bg-ink-700 active:translate-y-[2px] active:shadow-none short:h-7 short:w-7"
           >
             {btn.icon === 'plus' ? (
-              <span className="font-display text-3xl leading-none">+</span>
+              <span className="font-display text-3xl leading-none short:text-xl">+</span>
             ) : btn.icon === 'minus' ? (
-              <span className="font-display text-3xl leading-none">−</span>
+              <span className="font-display text-3xl leading-none short:text-xl">−</span>
             ) : (
-              <Icon name={btn.icon} className="h-5 w-5" />
+              <Icon name={btn.icon} className="h-5 w-5 short:h-3.5 short:w-3.5" />
             )}
           </button>
         ))}
       </div>
 
       {/* Desktop: left meet list */}
-      <aside className="pointer-events-auto absolute left-5 top-[5.5rem] z-20 hidden max-h-[calc(100vh-7rem)] w-[330px] flex-col gap-2 overflow-y-auto no-scrollbar pr-1 lg:flex">
+      <aside className="pointer-events-auto absolute left-5 top-[5.5rem] z-20 hidden max-h-[calc(100vh-7rem)] w-[330px] flex-col gap-2 overflow-y-auto no-scrollbar pr-1 short:left-2 short:top-[3.4rem] short:flex short:max-h-[calc(100dvh-4.4rem)] short:w-[12.5rem] short:gap-1.5 short:pr-0 lg:flex">
         <div className="panel-sm px-3 py-2.5">
           <div className="flex items-center justify-between gap-2">
             <span className="font-pixel text-xs font-bold uppercase tracking-wide text-chalk/70">This week's meets</span>
@@ -595,8 +595,13 @@ export function GlobeScreen() {
         {detailCard(selectedMeet, false)}
       </aside>
 
+      {/* Phone landscape: compact scrollable detail card on the right */}
+      <aside className="pointer-events-auto absolute bottom-2 right-2 z-20 hidden max-h-[calc(100dvh-4.4rem)] w-[16rem] overflow-y-auto no-scrollbar short:block">
+        {detailCard(selectedMeet, true)}
+      </aside>
+
       {/* Mobile / tablet dock */}
-      <div className="pointer-events-auto absolute inset-x-0 bottom-0 z-20 flex flex-col gap-2 border-t-2 border-ink-700 bg-ink-950 p-3 lg:hidden">
+      <div className="pointer-events-auto absolute inset-x-0 bottom-0 z-20 flex flex-col gap-2 border-t-2 border-ink-700 bg-ink-950 p-3 short:hidden lg:hidden">
         <div className="flex items-center gap-2 text-xs font-bold">
           <span style={{ color: seasonMeta.color }}>{seasonMeta.label} · Y{career.year} W{career.week}</span>
           <span className="text-gold">{formatMoney(career.money)}</span>

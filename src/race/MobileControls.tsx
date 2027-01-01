@@ -354,7 +354,7 @@ function VirtualStick({ onSteer, onEffort, resetToken = 0 }: VirtualStickProps) 
       ref={padRef}
       role="group"
       aria-label="Movement stick. Drag left or right to steer. Push up to surge. Pull down to tuck."
-      className={`pointer-events-auto relative touch-none select-none rounded-full border-[3px] bg-ink-950/70 h-[clamp(8rem,36vw,8.75rem)] w-[clamp(8rem,36vw,8.75rem)] [-webkit-touch-callout:none] ${
+      className={`pointer-events-auto relative touch-none select-none rounded-full border-[3px] bg-ink-950/70 h-[clamp(8rem,36vw,8.75rem)] w-[clamp(8rem,36vw,8.75rem)] short:h-[6.5rem] short:w-[6.5rem] [-webkit-touch-callout:none] ${
         effort === 'surge'
           ? 'border-gold'
           : effort === 'tuck'
@@ -434,14 +434,14 @@ interface MobileControlsProps {
 export function MobileControls({ mode, disabled = false, resetToken = 0, onSteer, onEffort, onKick, onJump }: MobileControlsProps) {
   if (disabled) return null;
   const big =
-    'h-[clamp(4.75rem,23vw,5.75rem)] w-[clamp(4.75rem,23vw,5.75rem)] gap-0.5 text-ink-950';
-  const small = 'h-[clamp(3.25rem,16vw,4.25rem)] w-[clamp(3.25rem,16vw,4.25rem)] text-ink-950';
+    'h-[clamp(4.75rem,23vw,5.75rem)] w-[clamp(4.75rem,23vw,5.75rem)] short:h-16 short:w-16 gap-0.5 text-ink-950';
+  const small = 'h-[clamp(3.25rem,16vw,4.25rem)] w-[clamp(3.25rem,16vw,4.25rem)] short:h-12 short:w-12 text-ink-950';
   return (
     <div
       className="pointer-events-none fixed inset-x-0 bottom-0 z-30 touch-none select-none safe-bottom [-webkit-touch-callout:none]"
       onContextMenu={(e) => e.preventDefault()}
     >
-      <div className="flex items-end justify-between gap-2 px-2.5 pb-3 sm:px-4">
+      <div className="flex items-end justify-between gap-2 px-2.5 pb-3 sm:px-4 short:px-2 short:pb-2">
         <VirtualStick onSteer={onSteer} onEffort={onEffort} resetToken={resetToken} />
 
         {/* Action buttons */}
@@ -459,9 +459,9 @@ export function MobileControls({ mode, disabled = false, resetToken = 0, onSteer
             </TapButton>
           ) : (
             <TapButton onTap={onKick} label="Kick" className={`${big} bg-gold`}>
-              <Icon name="bolt" className="h-5 w-5" />
-              <span className="text-lg">Kick</span>
-              <span className="font-pixel text-[11px] font-bold opacity-70">Tap</span>
+              <Icon name="bolt" className="h-5 w-5 short:h-4 short:w-4" />
+              <span className="text-lg short:text-sm">Kick</span>
+              <span className="font-pixel text-[11px] font-bold opacity-70 short:text-[9px]">Tap</span>
             </TapButton>
           )}
         </div>

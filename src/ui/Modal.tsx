@@ -80,7 +80,7 @@ export function ModalShell({ eyebrow, title, onClose, children, wide = false, he
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto overscroll-contain bg-ink-950/85 p-0 animate-fade-in sm:p-4"
+      className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto overscroll-contain bg-ink-950/85 p-0 animate-fade-in sm:p-4 short:p-1.5"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -95,26 +95,26 @@ export function ModalShell({ eyebrow, title, onClose, children, wide = false, he
         aria-modal="true"
         aria-label={title}
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 rounded-t-2xl border-b-2 border-ink-700 bg-ink-900 px-4 py-3.5 sm:px-6 sm:py-4">
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 rounded-t-2xl border-b-2 border-ink-700 bg-ink-900 px-4 py-3.5 sm:px-6 sm:py-4 short:px-3 short:py-2.5">
           <div className="min-w-0">
             {eyebrow && (
-              <div className="mb-0.5 font-pixel text-xs font-bold uppercase tracking-wide text-gold" style={headerAccent ? { color: headerAccent } : undefined}>
+              <div className="mb-0.5 font-pixel text-xs font-bold uppercase tracking-wide text-gold short:text-[10px]" style={headerAccent ? { color: headerAccent } : undefined}>
                 {eyebrow}
               </div>
             )}
-            <h2 className="h-display truncate text-2xl sm:text-3xl">{title}</h2>
+            <h2 className="h-display truncate text-2xl sm:text-3xl short:text-2xl">{title}</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border-2 border-ink-600 bg-ink-800 hover:bg-ink-700"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border-2 border-ink-600 bg-ink-800 hover:bg-ink-700 short:h-9 short:w-9"
             aria-label="Close dialog"
             data-testid="modal-close"
           >
             <Icon name="x" className="h-4 w-4" />
           </button>
         </div>
-        <div className="p-4 sm:p-6">{children}</div>
+        <div className="p-4 sm:p-6 short:p-3">{children}</div>
       </div>
     </div>,
     document.body,

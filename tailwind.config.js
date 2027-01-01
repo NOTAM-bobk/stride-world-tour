@@ -3,6 +3,10 @@ export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
+      // Phone landscape: short viewport (phones held sideways) under desktop width.
+      screens: {
+        short: { raw: '(max-height: 540px) and (max-width: 1023px)' },
+      },
       colors: {
         // Neon arcade cabinet: midnight indigo cabinets, CRT neon paint, coin gold.
         ink: {

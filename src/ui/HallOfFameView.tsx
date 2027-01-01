@@ -172,9 +172,9 @@ export function HallOfFameView() {
   return (
     <div className="min-h-screen bg-ink-950">
       <GameHeader active="hall" />
-      <div className="mx-auto max-w-5xl px-3 py-5 sm:px-5 sm:py-7">
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-          <h1 className="h-display text-4xl sm:text-5xl">Hall of Fame</h1>
+      <div className="mx-auto max-w-5xl px-3 py-5 sm:px-5 sm:py-7 short:px-3 short:py-3">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-3 short:mb-3 short:gap-2">
+          <h1 className="h-display text-4xl sm:text-5xl short:text-3xl">Hall of Fame</h1>
           {career && (
             <button type="button" className="btn-ghost !px-3.5 !py-2 !text-xs" onClick={() => navigate('stats')}>
               <Icon name="trend" className="h-4 w-4" /> Career Stats
@@ -184,13 +184,13 @@ export function HallOfFameView() {
 
         {/* Live career case */}
         {career && hof && (
-          <section className="panel mb-7 p-4 sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="flex items-center gap-3.5">
-                <Flag code={career.profile.countryCode} className="h-10 w-16" />
+          <section className="panel mb-7 p-4 sm:p-6 short:mb-4 short:p-4">
+            <div className="flex flex-wrap items-start justify-between gap-4 short:gap-2">
+              <div className="flex items-center gap-3.5 short:gap-2.5">
+                <Flag code={career.profile.countryCode} className="h-10 w-16 short:h-7 short:w-11" />
                 <div>
                   <div className="font-pixel text-xs font-bold uppercase tracking-wide text-cyan">{career.retired ? 'Career complete' : 'Active career'}</div>
-                  <div className="h-display text-3xl sm:text-4xl">{career.profile.name}</div>
+                  <div className="h-display text-3xl sm:text-4xl short:text-2xl">{career.profile.name}</div>
                   <div className="mt-0.5 text-xs text-chalk/55">
                     {career.profile.school} · {RANKS[career.rank].name} · Age {career.age} · Year {career.year}, Week {career.week}
                   </div>
@@ -198,7 +198,7 @@ export function HallOfFameView() {
               </div>
               <div className="text-right">
                 <div className="text-[11px] font-bold uppercase tracking-wide text-chalk/55">Hall of Fame score</div>
-                <div className={`font-display text-6xl leading-none ${hof.inducted ? 'text-gold' : 'text-chalk'}`}>
+                <div className={`font-display text-6xl leading-none short:text-5xl ${hof.inducted ? 'text-gold' : 'text-chalk'}`}>
                   {hof.score}
                   <span className="text-2xl text-chalk/35">/{HOF_THRESHOLD}</span>
                 </div>
@@ -208,11 +208,11 @@ export function HallOfFameView() {
               </div>
             </div>
 
-            <div className="meter mt-4 h-3.5">
+            <div className="meter mt-4 h-3.5 short:mt-3">
               <span className={hof.inducted ? 'bg-gold' : 'bg-cyan'} style={{ width: `${pct}%` }} />
             </div>
 
-            <div className="mt-4 grid gap-2 sm:grid-cols-3">
+            <div className="mt-4 grid gap-2 sm:grid-cols-3 short:mt-3">
               <MedalPill label="Olympic medals" medal={hof.olympicMedals} color="#FFC53D" />
               <MedalPill label="World medals" medal={hof.worldMedals} color="#45D6C4" />
               <MedalPill label="All championship medals" medal={hof.medals} color="#C6F135" />
@@ -287,9 +287,9 @@ export function HallOfFameView() {
 
         {/* Season timeline */}
         {career && (
-          <section className="mb-7">
+          <section className="mb-7 short:mb-5">
             <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-              <h2 className="h-display text-3xl sm:text-4xl">Season by Season</h2>
+              <h2 className="h-display text-3xl sm:text-4xl short:text-2xl">Season by Season</h2>
               <span className="text-xs font-bold uppercase tracking-wide text-chalk/65">
                 {seasons.length} season{seasons.length === 1 ? '' : 's'} on the books
               </span>
@@ -408,14 +408,14 @@ export function HallOfFameView() {
         {/* Trophy room */}
         <section>
           <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-            <h2 className="h-display text-3xl sm:text-4xl">Trophy Room</h2>
+            <h2 className="h-display text-3xl sm:text-4xl short:text-2xl">Trophy Room</h2>
             <span className="text-xs font-bold uppercase tracking-wide text-chalk/65">
               {trophyRoom.length} plaque{trophyRoom.length === 1 ? '' : 's'} · {HOF_THRESHOLD} points to qualify
             </span>
           </div>
 
           {trophyRoom.length === 0 ? (
-            <div className="flex min-h-[220px] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-ink-600 bg-ink-900/40 p-6 text-center">
+            <div className="flex min-h-[220px] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-ink-600 bg-ink-900/40 p-6 text-center short:min-h-[150px] short:p-4">
               <span className="grid h-14 w-14 place-items-center rounded-full border border-white/15 bg-ink-900 text-chalk/30">
                 <Icon name="trophy" className="h-7 w-7" />
               </span>

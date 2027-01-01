@@ -288,10 +288,10 @@ export function LifeScreen() {
   return (
     <div className="min-h-screen bg-ink-950">
       <GameHeader active="life" />
-      <main className="mx-auto max-w-5xl px-3 py-5 sm:px-5 sm:py-7">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+      <main className="mx-auto max-w-5xl px-3 py-5 sm:px-5 sm:py-7 short:px-3 short:py-3">
+        <div className="flex flex-wrap items-end justify-between gap-3 short:gap-2">
           <div>
-            <h1 className="h-display text-4xl sm:text-5xl">Life Off the Track</h1>
+            <h1 className="h-display text-4xl sm:text-5xl short:text-3xl">Life Off the Track</h1>
             <p className="mt-1 text-sm text-chalk/60">
               {career.profile.name} · Age {career.age} · {rank.name}
             </p>
@@ -312,11 +312,11 @@ export function LifeScreen() {
         </div>
 
         {/* Life meters */}
-        <section className="panel mt-4 p-4 sm:p-5">
+        <section className="panel mt-4 p-4 sm:p-5 short:mt-3 short:p-3">
           <LifeMeters />
         </section>
 
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-4 flex flex-wrap gap-2 short:mt-3 short:gap-1.5">
           {(
             [
               { id: 'activities', label: 'Activities', icon: 'sparkle' },
@@ -328,13 +328,13 @@ export function LifeScreen() {
               type="button"
               onClick={() => setTab(t.id)}
               aria-pressed={tab === t.id}
-              className={`inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 font-pixel text-base font-bold uppercase tracking-wide transition-[background-color,box-shadow,transform] duration-100 sm:text-lg ${
+              className={`inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 font-pixel text-base font-bold uppercase tracking-wide transition-[background-color,box-shadow,transform] duration-100 sm:text-lg short:gap-1 short:px-2.5 short:py-1.5 short:text-[11px] ${
                 tab === t.id
                   ? 'border-ink-950 bg-gold text-ink-950 shadow-[0_4px_0_#9a6400]'
                   : 'border-ink-600 bg-ink-800 text-chalk shadow-[0_4px_0_rgba(3,2,18,0.55)] hover:bg-ink-700'
               }`}
             >
-              <Icon name={t.icon} className="h-4 w-4" /> {t.label}
+              <Icon name={t.icon} className="h-4 w-4 short:h-3.5 short:w-3.5" /> {t.label}
             </button>
           ))}
           <span className="ml-auto self-center text-xs text-chalk/60">

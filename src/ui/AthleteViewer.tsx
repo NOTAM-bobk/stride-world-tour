@@ -178,7 +178,7 @@ export function AthleteViewer({ profile, gear }: AthleteViewerProps) {
 
   return (
     <div
-      className="relative h-[330px] cursor-grab touch-none select-none overflow-hidden border-[3px] border-ink-600 bg-[radial-gradient(ellipse_at_50%_35%,#3A35A0_0%,#1D1A4A_55%,#07061A_100%)] shadow-[0_5px_0_rgba(3,2,18,0.6)] active:cursor-grabbing sm:h-[430px]"
+      className="relative h-[330px] cursor-grab touch-none select-none overflow-hidden border-[3px] border-ink-600 bg-[radial-gradient(ellipse_at_50%_35%,#3A35A0_0%,#1D1A4A_55%,#07061A_100%)] shadow-[0_5px_0_rgba(3,2,18,0.6)] active:cursor-grabbing sm:h-[430px] short:h-[210px]"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}
@@ -209,7 +209,7 @@ export function AthleteViewer({ profile, gear }: AthleteViewerProps) {
 
       <div className="pointer-events-none absolute left-3.5 top-3 flex items-start gap-2.5">
         <div>
-          <div className="font-display text-3xl leading-none sm:text-4xl">{profile.name}</div>
+          <div className="font-display text-3xl leading-none sm:text-4xl short:text-2xl">{profile.name}</div>
           <div className="text-xs text-chalk/65">{profile.school}</div>
         </div>
       </div>

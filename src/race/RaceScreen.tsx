@@ -466,11 +466,11 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
       {/* Top-right controls on their own layer above HUD and touch controls,
           so the Pause button is always clickable. */}
       {!summary && !paused && (
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-40 flex items-start justify-end gap-1.5 p-3 sm:gap-2 sm:p-5">
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-40 flex items-start justify-end gap-1.5 p-3 sm:gap-2 sm:p-5 short:p-2">
           <button
             type="button"
             onClick={togglePause}
-            className="pointer-events-auto grid h-10 w-10 place-items-center border border-white/20 bg-ink-850/95 clip-btn hover:bg-white/10 sm:h-11 sm:w-11"
+            className="pointer-events-auto grid h-10 w-10 place-items-center border border-white/20 bg-ink-850/95 clip-btn hover:bg-white/10 sm:h-11 sm:w-11 short:h-9 short:w-9"
             aria-label="Pause race"
             title={hasKeyboard ? 'Pause (Esc)' : 'Pause'}
             data-testid="race-pause-button"
@@ -492,22 +492,22 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
             role="dialog"
             aria-modal="true"
             aria-label="Race paused"
-            className="panel glass w-full max-w-sm p-6 text-center animate-pop-in"
+            className="panel glass w-full max-w-sm p-6 text-center animate-pop-in short:max-w-md short:p-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="label text-cyan mb-1">Race Paused</div>
-            <h2 className="h-display text-4xl">{setup.event.name}</h2>
-            <p className="mt-1 mb-4 text-sm text-chalk/65">
+            <h2 className="h-display text-4xl short:text-2xl">{setup.event.name}</h2>
+            <p className="mt-1 mb-4 text-sm text-chalk/65 short:mb-2.5 short:text-xs">
               {setup.venue.name} · {setup.meet.name}
             </p>
-            <div className="flex flex-col gap-2.5">
-              <button type="button" className="btn-lime w-full" onClick={togglePause}>
+            <div className="flex flex-col gap-2.5 short:gap-1.5">
+              <button type="button" className="btn-lime w-full short:!py-2 short:!text-xs" onClick={togglePause}>
                 <Icon name="play" className="h-4 w-4" /> Resume Race
               </button>
-              <button type="button" className="btn-ghost w-full" onClick={cycleGhosts}>
+              <button type="button" className="btn-ghost w-full short:!py-2 short:!text-xs" onClick={cycleGhosts}>
                 <Icon name="ghost" className="h-4 w-4" /> Ghosts: {ghostLabel}
               </button>
-              <button type="button" className="btn-ghost w-full" onClick={quitToHub}>
+              <button type="button" className="btn-ghost w-full short:!py-2 short:!text-xs" onClick={quitToHub}>
                 <Icon name="exit" className="h-4 w-4" /> Quit to Hub
               </button>
             </div>
