@@ -1,4 +1,4 @@
-import type { EventDef, EventId } from '../types';
+import type { Division, EventDef, EventId } from '../types';
 
 /**
  * Event tuning notes:
@@ -9,8 +9,14 @@ import type { EventDef, EventId } from '../types';
  * - `baseDuration` is the simulated duration (game seconds) for a "par" power
  *   of 0; the clock runs fast and race times are converted to realistic seconds
  *   with `gameTimeScale` (see `racePhysics.ts`).
- * - `wrSeconds` / `nrSeconds` are realistic times in seconds (e.g. XC 5K WR
- *   13:00.00). The world-record ghost is converted to the simulated clock.
+ * - `wrSeconds` (men) and `wrSecondsWomen` (women) are the real open-division
+ *   world records: World Athletics marks checked January 2027 (for example
+ *   Kipyegon 3:48.68 and Chebet 13:58.06 from 2025, Wanyonyi 2:11.83 from
+ *   2026). Non-championship distances use the fastest recorded world-best
+ *   marks (600m, 2000m steeplechase). Cross country has no official World
+ *   Athletics records, so 5K/6K/8K/10K use the fastest recorded cross-country
+ *   marks. The world-record ghost is converted to the simulated clock.
+ * - `nrSeconds` is the in-game national-record standard.
  * - Cross-country events pick a `xcCourse` loop key so every distance runs on
  *   its own trail: riverside, ridge, forest or championship.
  */
@@ -23,6 +29,7 @@ export const EVENTS: Record<EventId, EventDef> = {
     courseMeters: 200,
     baseDuration: 14.6,
     wrSeconds: 19.19,
+    wrSecondsWomen: 21.34,
     nrSeconds: 19.75,
     surfaces: ['INDOOR', 'OUTDOOR'],
     surfaceLabel: 'Track — half lap',
@@ -42,6 +49,7 @@ export const EVENTS: Record<EventId, EventDef> = {
     courseMeters: 400,
     baseDuration: 27.5,
     wrSeconds: 43.03,
+    wrSecondsWomen: 47.6,
     nrSeconds: 44.3,
     surfaces: ['INDOOR', 'OUTDOOR'],
     surfaceLabel: 'Track — 1 lap',
@@ -60,7 +68,8 @@ export const EVENTS: Record<EventId, EventDef> = {
     distance: 600,
     courseMeters: 600,
     baseDuration: 34.5,
-    wrSeconds: 72.8,
+    wrSeconds: 72.81,
+    wrSecondsWomen: 81.63,
     nrSeconds: 74.8,
     surfaces: ['INDOOR', 'OUTDOOR'],
     surfaceLabel: 'Track — 1½ laps',
@@ -80,6 +89,7 @@ export const EVENTS: Record<EventId, EventDef> = {
     courseMeters: 800,
     baseDuration: 45,
     wrSeconds: 100.91,
+    wrSecondsWomen: 113.28,
     nrSeconds: 103.8,
     surfaces: ['INDOOR', 'OUTDOOR'],
     surfaceLabel: 'Track — 2 laps',
@@ -98,7 +108,8 @@ export const EVENTS: Record<EventId, EventDef> = {
     distance: 1000,
     courseMeters: 1000,
     baseDuration: 54,
-    wrSeconds: 131.96,
+    wrSeconds: 131.83,
+    wrSecondsWomen: 148.98,
     nrSeconds: 135.5,
     surfaces: ['INDOOR', 'OUTDOOR'],
     surfaceLabel: 'Track — 2½ laps',
@@ -118,6 +129,7 @@ export const EVENTS: Record<EventId, EventDef> = {
     courseMeters: 1500,
     baseDuration: 68,
     wrSeconds: 206.0,
+    wrSecondsWomen: 228.68,
     nrSeconds: 211.5,
     surfaces: ['INDOOR', 'OUTDOOR'],
     surfaceLabel: 'Track — 3¾ laps',
@@ -137,6 +149,7 @@ export const EVENTS: Record<EventId, EventDef> = {
     courseMeters: 1000,
     baseDuration: 62,
     wrSeconds: 310.68,
+    wrSecondsWomen: 347.42,
     nrSeconds: 320.0,
     surfaces: ['OUTDOOR'],
     surfaceLabel: 'Track — barriers + water pit',
@@ -157,6 +170,7 @@ export const EVENTS: Record<EventId, EventDef> = {
     courseMeters: 1200,
     baseDuration: 92,
     wrSeconds: 472.11,
+    wrSecondsWomen: 524.32,
     nrSeconds: 486.0,
     surfaces: ['OUTDOOR'],
     surfaceLabel: 'Track — barriers + water pit',
@@ -177,6 +191,7 @@ export const EVENTS: Record<EventId, EventDef> = {
     courseMeters: 2000,
     baseDuration: 100,
     wrSeconds: 755.36,
+    wrSecondsWomen: 838.06,
     nrSeconds: 778.0,
     surfaces: ['INDOOR', 'OUTDOOR'],
     surfaceLabel: 'Track — 5 laps',
@@ -196,6 +211,7 @@ export const EVENTS: Record<EventId, EventDef> = {
     courseMeters: 2400,
     baseDuration: 125,
     wrSeconds: 1571.0,
+    wrSecondsWomen: 1734.14,
     nrSeconds: 1620.0,
     surfaces: ['OUTDOOR'],
     surfaceLabel: 'Track — 6 laps',
@@ -216,7 +232,8 @@ export const EVENTS: Record<EventId, EventDef> = {
     xcLoopMeters: 600,
     xcCourse: 'river',
     baseDuration: 88,
-    wrSeconds: 780.0,
+    wrSeconds: 827.0,
+    wrSecondsWomen: 959.9,
     nrSeconds: 805.0,
     surfaces: ['XC'],
     surfaceLabel: 'Cross country — riverside loop',
@@ -238,7 +255,8 @@ export const EVENTS: Record<EventId, EventDef> = {
     xcLoopMeters: 540,
     xcCourse: 'ridge',
     baseDuration: 97,
-    wrSeconds: 1020.0,
+    wrSeconds: 992.0,
+    wrSecondsWomen: 1105.4,
     nrSeconds: 1050.0,
     surfaces: ['XC'],
     surfaceLabel: 'Cross country — ridge loop',
@@ -260,7 +278,8 @@ export const EVENTS: Record<EventId, EventDef> = {
     xcLoopMeters: 640,
     xcCourse: 'forest',
     baseDuration: 104,
-    wrSeconds: 1320.0,
+    wrSeconds: 1323.1,
+    wrSecondsWomen: 1502.0,
     nrSeconds: 1358.0,
     surfaces: ['XC'],
     surfaceLabel: 'Cross country — forest loop',
@@ -282,7 +301,8 @@ export const EVENTS: Record<EventId, EventDef> = {
     xcLoopMeters: 600,
     xcCourse: 'championship',
     baseDuration: 120,
-    wrSeconds: 1650.0,
+    wrSeconds: 1686.6,
+    wrSecondsWomen: 1865.0,
     nrSeconds: 1695.0,
     surfaces: ['XC'],
     surfaceLabel: 'Cross country — championship loop',
@@ -296,6 +316,11 @@ export const EVENTS: Record<EventId, EventDef> = {
     hook: 'Championship hills, deep mud, final-loop kick.',
   },
 };
+
+/** Real world-record time (seconds) for an event on the men's or women's tour. */
+export function worldRecordFor(event: EventDef, division: Division = 'MALE'): number {
+  return division === 'FEMALE' ? event.wrSecondsWomen : event.wrSeconds;
+}
 
 export const EVENT_ORDER: EventId[] = [
   '200m',

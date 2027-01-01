@@ -2,11 +2,9 @@ import { useEffect, useMemo } from 'react';
 import type { ActionGroup, ActionId, WeeklyActionDef } from '../types';
 import { RANKS, RANK_ORDER } from '../data/ranks';
 import { EVENTS } from '../data/events';
-import { WEEKLY_ACTIONS, COACH_MAP } from '../data/coaches';
-import { SPONSOR_MAP } from '../data/sponsors';
+import { WEEKLY_ACTIONS } from '../data/coaches';
 import { momentumMilestoneMoney, momentumPercent, nextMomentumMilestone, weeklyMissionsFor } from '../data/missions';
 import { dailyGoalsView, dailyStreakInfo } from '../data/daily';
-import { rivalChapter } from '../data/rivalry';
 import { useGameStore } from '../store/useGameStore';
 import { useUiStore } from '../store/useUiStore';
 import { audioEngine } from '../audio/AudioEngine';
@@ -27,7 +25,6 @@ import { HOF_THRESHOLD, hofSummary, promotionStatus } from '../simulation/progre
 import { injuryBlurb, maxEnergyFor, strainStatus } from '../simulation/injuryEngine';
 import { STAT_META } from '../simulation/racePhysics';
 import { buildRaceSetup } from '../simulation/raceSetup';
-import { ARCHETYPE_META } from '../simulation/aiBots';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { Flag } from './Flag';
 import { GameHeader } from './GameHeader';
@@ -141,14 +138,11 @@ export function CareerHub() {
   const hof = hofSummary(career);
   const strain = strainStatus(career.strain);
   const maxEnergy = maxEnergyFor(career);
-  const coach = COACH_MAP[career.coachId] ?? COACH_MAP.volunteer;
   const enterable = meets.filter((m) => canEnterMeet(career, m).ok).length;
   const champ = nextChampionshipInfo(career);
   const nextChange = nextSeasonChangeInfo(career);
   const olympicWeeks = olympicCountdownWeeks(career);
   const nextOlympics = nextOlympicYear(career.year);
-  const sponsor = career.sponsor ? SPONSOR_MAP[career.sponsor.id] : null;
-  const rival = career.rivals[0] ?? null;
   const pendingFinal = career.pendingOlympicFinal;
   const momentumWeeks = career.momentum?.weeks ?? 0;
   const momentumBest = career.momentum?.best ?? 0;
@@ -339,8 +333,8 @@ export function CareerHub() {
           )}
         </section>
 
-        <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:items-start">
-          {/* LEFT COLUMN: this week, training, recent races */}
+        <div className="mt-4">
+          {/* This week, goals, training, recent races */}
           <div className="flex min-w-0 flex-col gap-4">
             <section className="rounded-2xl border-2 border-ink-950 bg-chalk text-ink-950 shadow-[0_5px_0_rgba(12,7,3,0.55)]">
               <div className="p-4 sm:p-5">
@@ -753,93 +747,6 @@ export function CareerHub() {
             </section>
           </div>
 
-          {/* RIGHT COLUMN: team */}
-          <div className="flex min-w-0 flex-col gap-4">
-            <section className="panel p-4 sm:p-5">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="h-display text-3xl">Team</h2>
-                <button type="button" className="font-pixel text-sm font-bold uppercase tracking-wide text-gold hover:text-chalk" onClick={() => navigate('team')}>
-                  Open Team →
-                </button>
-              </div>
-              <div className="mt-3 flex flex-col gap-3">
-                <div>
-                  <div className="text-[11px] font-bold uppercase tracking-wide text-chalk/60">Coach</div>
-                  <div className="font-display text-xl leading-tight">{coach.name}</div>
-                  <div className="text-xs text-chalk/55">
-                    +{Math.round(coach.xpBonus * 100)}% XP · −{Math.round((1 - coach.strainFactor) * 100)}% strain
-                  </div>
-                </div>
-
-                <div className="border-t-2 border-ink-800 pt-3">
-                  <div className="text-[11px] font-bold uppercase tracking-wide text-chalk/60">Sponsor</div>
-                  {sponsor && career.sponsor ? (
-                    <>
-                      <div className="mt-0.5 flex items-center gap-2">
-                        <span className="h-3 w-3 rounded-sm" style={{ background: sponsor.color }} />
-                        <span className="font-display text-xl leading-tight">{sponsor.name}</span>
-                      </div>
-                      <p className="text-xs text-chalk/55">{sponsor.objective.label}</p>
-                      <div className="mt-1.5 flex items-center gap-2">
-                        <div className="meter h-2.5 flex-1">
-                          <span
-                            style={{
-                              width: `${Math.min(100, (career.sponsor.progress / sponsor.objective.count) * 100)}%`,
-                              background: sponsor.color,
-                            }}
-                          />
-                        </div>
-                        <span className="font-display text-base leading-none">
-                          {Math.min(career.sponsor.progress, sponsor.objective.count)}/{sponsor.objective.count}
-                        </span>
-                      </div>
-                      <div className="mt-1 text-xs text-chalk/65">
-                        Reward {formatMoney(sponsor.reward)} · +{formatXp(sponsor.rewardXp)}
-                      </div>
-                    </>
-                  ) : (
-                    <p className="mt-0.5 text-sm text-chalk/55">No sponsor yet. Sign a deal to earn bonuses and travel discounts.</p>
-                  )}
-                </div>
-
-                <div className="border-t-2 border-ink-800 pt-3">
-                  <div className="text-[11px] font-bold uppercase tracking-wide text-chalk/60">Rival</div>
-                  {rival ? (
-                    <div className="mt-0.5 flex items-center gap-2.5">
-                      <Flag code={rival.countryCode} className="h-5 w-8 shrink-0" />
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate font-display text-xl leading-tight">{rival.name}</div>
-                        <div className="text-xs text-chalk/65">{ARCHETYPE_META[rival.archetype].label}</div>
-                      </div>
-                      <div className="shrink-0 text-right">
-                        <div className="font-display text-2xl leading-none">
-                          <span className="text-lime">{rival.wins}</span>
-                          <span className="mx-0.5 text-chalk/35">–</span>
-                          <span className="text-berry">{rival.losses}</span>
-                        </div>
-                        <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/60">You – Them</div>
-                      </div>
-                    </div>
-                  ) : (
-                    <p className="mt-0.5 text-sm text-chalk/55">No rival yet. Keep racing and one will emerge.</p>
-                  )}
-                  {rival && (
-                    <>
-                      {rival.talk && <p className="mt-2 text-xs italic leading-snug text-chalk/75">“{rival.talk}”</p>}
-                      <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] font-bold text-chalk/60">
-                        <span>{rivalChapter(rival.heat ?? 0, !!rival.payoffClaimed).title}</span>
-                        <span className="num">Heat {rival.heat ?? 0}/100</span>
-                      </div>
-                    </>
-                  )}
-                </div>
-                <div className="mt-3 border-t-2 border-ink-800 pt-3 text-xs text-chalk/60">
-                  Team Room: {Math.max(0, 2 - (career.weekly.teamDone?.length ?? 0))} free task(s) left this week.
-                </div>
-              </div>
-            </section>
-
-          </div>
         </div>
 
         <footer className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t-2 border-ink-800 pb-4 pt-4 text-xs text-chalk/60">

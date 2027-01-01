@@ -1051,7 +1051,7 @@ export class RaceEngine {
       const first = this.finishedOrder[0];
       const second = this.finishedOrder[1];
       const gap = second.finishTime - first.finishTime;
-      if (gap < toGameTime(this.setup.event, 0.35)) {
+      if (gap < toGameTime(this.setup.event, 0.35, this.setup.playerDivision)) {
         this.photoTriggered = true;
         if (this.phase === 'RACING') {
           this.phase = 'PHOTO_FINISH';
@@ -1114,7 +1114,7 @@ export class RaceEngine {
       name: r.name,
       countryCode: r.countryCode,
       placement: r.placement,
-      time: toRealTime(event, r.finishTime),
+      time: toRealTime(event, r.finishTime, this.setup.playerDivision),
       isPlayer: r.isPlayer,
       isRival: r.isRival,
       colorPrimary: r.colorPrimary,
@@ -1130,8 +1130,8 @@ export class RaceEngine {
       results,
       placement: p.placement,
       fieldSize: this.runners.length,
-      time: toRealTime(event, p.finishTime),
-      splits: splits.slice(0, this.totalLaps).map((s) => toRealTime(event, s)),
+      time: toRealTime(event, p.finishTime, this.setup.playerDivision),
+      splits: splits.slice(0, this.totalLaps).map((s) => toRealTime(event, s, this.setup.playerDivision)),
       samples: p.samples.length > 1 ? [...p.samples] : [],
       draftSeconds: p.draftSeconds,
       bestLineSeconds: p.bestLineSeconds,
@@ -1240,7 +1240,7 @@ export class RaceEngine {
       phase: this.phase,
       countdownLabel,
       countdownSub,
-      elapsed: this.phase === 'COUNTDOWN' ? 0 : toRealTime(event, clock),
+      elapsed: this.phase === 'COUNTDOWN' ? 0 : toRealTime(event, clock, this.setup.playerDivision),
       position,
       fieldSize: this.runners.length,
       progress: p.finished ? 1 : clamp(p.s / total, 0, 1),
@@ -1250,8 +1250,8 @@ export class RaceEngine {
       effort,
       lap,
       totalLaps,
-      lastLap: p.lastLap === null ? null : toRealTime(event, p.lastLap),
-      currentLapTime: toRealTime(event, currentLapTime),
+      lastLap: p.lastLap === null ? null : toRealTime(event, p.lastLap, this.setup.playerDivision),
+      currentLapTime: toRealTime(event, currentLapTime, this.setup.playerDivision),
       drafting: p.drafting && !p.finished,
       bestLine: p.bestLine && !p.finished,
       redline,

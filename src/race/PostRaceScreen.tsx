@@ -401,7 +401,7 @@ export function PostRaceScreen({ setup, summary, olympicFinalAvailable, onBack, 
               <div className="flex items-center justify-between mb-3">
                 <h2 className="h-display text-2xl">Results</h2>
                 <span className="label">
-                  {setup.event.surfaceLabel} · {setup.weather.tempC}°C · {setup.weather.label}
+                  {setup.event.surfaceLabel}
                 </span>
               </div>
               <div className="stagger flex flex-col gap-1">

@@ -1,4 +1,4 @@
-import { EVENTS } from '../data/events';
+import { EVENTS, worldRecordFor } from '../data/events';
 import { RANKS, RANK_ORDER } from '../data/ranks';
 import { COACH_MAP } from '../data/coaches';
 import { SPONSOR_MAP } from '../data/sponsors';
@@ -494,11 +494,11 @@ export function applyRaceToCareer(
   const pr = previousPr === null || time < previousPr;
   const sbMarker = c.seasonBests[eventId];
   const sb = !sbMarker || sbMarker.year !== c.year || time < sbMarker.time;
-  const worldRecord = time < event.wrSeconds;
+  const worldRecord = time < worldRecordFor(event, c.profile.division);
   const nationalRecord = time < event.nrSeconds;
 
   // Ghost samples always use the simulated race clock, never realistic seconds.
-  const gameTime = toGameTime(event, time);
+  const gameTime = toGameTime(event, time, c.profile.division);
   const samples = outcome.samples.length
     ? outcome.samples
     : Array.from({ length: 9 }, (_, i) => ({ t: (gameTime * i) / 8, s: (event.courseMeters * i) / 8 }));

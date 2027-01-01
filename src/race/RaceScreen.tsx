@@ -5,7 +5,7 @@ import type { CameraMode, CelebrationId, RaceOutcome, RaceRewardSummary, RaceSet
 import { RaceEngine } from './raceEngine';
 import { RaceWorld } from './RaceWorld';
 import { RaceHUD } from './RaceHUD';
-import { MobileControls, useTouchControls, type TouchEffort } from './MobileControls';
+import { MobileControls, useHasKeyboard, useTouchControls, type TouchEffort } from './MobileControls';
 import { PostRaceScreen } from './PostRaceScreen';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useRaceStore } from '../store/useRaceStore';
@@ -87,6 +87,7 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
   const summaryRef = useRef<RaceRewardSummary | null>(null);
   const settledRef = useRef(false);
   const touchControls = useTouchControls();
+  const hasKeyboard = useHasKeyboard();
   const racePhase = useRaceStore((s) => s.hud?.phase ?? null);
   const [controlsResetToken, setControlsResetToken] = useState(0);
   const prevRacePhase = useRef<string | null>(null);
@@ -471,7 +472,7 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
             onClick={togglePause}
             className="pointer-events-auto grid h-10 w-10 place-items-center border border-white/20 bg-ink-850/95 clip-btn hover:bg-white/10 sm:h-11 sm:w-11"
             aria-label="Pause race"
-            title="Pause (Esc)"
+            title={hasKeyboard ? 'Pause (Esc)' : 'Pause'}
             data-testid="race-pause-button"
           >
             <Icon name="pause" className="h-4 w-4" />
@@ -481,7 +482,7 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
             onClick={toggleCamera}
             className="pointer-events-auto grid h-10 w-10 place-items-center border border-white/20 bg-ink-850/95 clip-btn hover:bg-white/10 sm:h-11 sm:w-11"
             aria-label="Toggle camera"
-            title={`Camera: ${camMode === 'THIRD_PERSON' ? 'Chase' : 'First person'} (C)`}
+            title={`Camera: ${camMode === 'THIRD_PERSON' ? 'Chase' : 'First person'}${hasKeyboard ? ' (C)' : ''}`}
           >
             <span className="relative grid place-items-center">
               <Icon name="camera" className="h-4 w-4" />
@@ -495,7 +496,7 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
             onClick={cycleGhosts}
             className="pointer-events-auto grid h-10 w-10 place-items-center border border-white/20 bg-ink-850/95 clip-btn hover:bg-white/10 sm:h-11 sm:w-11"
             aria-label="Cycle ghosts"
-            title={`Ghosts: ${ghostLabel} (G)`}
+            title={`Ghosts: ${ghostLabel}${hasKeyboard ? ' (G)' : ''}`}
           >
             <span className="relative grid place-items-center">
               <Icon name="ghost" className="h-4 w-4" />
@@ -541,9 +542,11 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
                 <Icon name="exit" className="h-4 w-4" /> Quit to Hub
               </button>
             </div>
-            <p className="mt-3 text-[11px] font-bold uppercase tracking-wider text-chalk/70">
-              Press Esc or P to resume
-            </p>
+            {hasKeyboard && (
+              <p className="mt-3 text-[11px] font-bold uppercase tracking-wider text-chalk/70">
+                Press Esc or P to resume
+              </p>
+            )}
             <p className="mt-1 text-[11px] text-chalk/55">Quitting ends this race with no XP, money or results.</p>
           </div>
         </div>

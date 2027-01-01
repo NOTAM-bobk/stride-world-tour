@@ -1,9 +1,10 @@
-import { EVENTS, EVENT_ORDER } from '../data/events';
+import { EVENTS, EVENT_ORDER, worldRecordFor } from '../data/events';
 import { RANKS, RANK_ORDER } from '../data/ranks';
 import { VENUES, VENUE_MAP } from '../data/venues';
 import { SPONSOR_MAP } from '../data/sponsors';
 import type {
   CareerState,
+  Division,
   EventDef,
   EventId,
   Meet,
@@ -739,6 +740,6 @@ export function defaultMeetFor(career: CareerState): DefaultMeetPick {
 }
 
 /** A friendly reference for the world-record ghost of an event. */
-export function formatWorldRecord(event: EventDef): string {
-  return formatTime(event.wrSeconds);
+export function formatWorldRecord(event: EventDef, division: Division = 'MALE'): string {
+  return formatTime(worldRecordFor(event, division));
 }

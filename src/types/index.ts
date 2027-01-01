@@ -504,7 +504,10 @@ export interface EventDef {
   distance: number;
   courseMeters: number;
   baseDuration: number;
+  /** Real open-division men's world record (seconds). */
   wrSeconds: number;
+  /** Real open-division women's world record (seconds). */
+  wrSecondsWomen: number;
   nrSeconds: number;
   surfaces: Array<'INDOOR' | 'OUTDOOR' | 'XC'>;
   surfaceLabel: string;
@@ -726,6 +729,8 @@ export interface RaceSetup {
   year: number;
   week: number;
   playerName: string;
+  /** Tour division: picks the men's or women's world-record standards. */
+  playerDivision: Division;
   playerCountryCode: string;
   playerCountry: string;
   playerFlag: string;

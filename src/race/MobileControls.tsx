@@ -71,6 +71,64 @@ export function useTouchControls(): boolean {
   return useSyncExternalStore(subscribeTouchControls, readTouchControls, () => false);
 }
 
+/* ----------------------------- Keyboard detection ----------------------------- */
+
+function detectKeyboard(): boolean {
+  if (typeof window === 'undefined') return true;
+  // A fine pointer (mouse, trackpad, stylus hover) means the device has a keyboard.
+  const fine = window.matchMedia?.('(any-pointer: fine)').matches ?? false;
+  if (fine) return true;
+  // No fine pointer: call it a keyboard device only when it has no touch input at all.
+  const touch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+  return !touch;
+}
+
+let keyboardSnapshot: boolean | null = null;
+const keyboardListeners = new Set<() => void>();
+let keyboardMedia: MediaQueryList | null = null;
+
+function readKeyboard(): boolean {
+  if (keyboardSnapshot === null) keyboardSnapshot = detectKeyboard();
+  return keyboardSnapshot;
+}
+
+function refreshKeyboard(): void {
+  const next = detectKeyboard();
+  if (next === keyboardSnapshot) return;
+  keyboardSnapshot = next;
+  keyboardListeners.forEach((notify) => notify());
+}
+
+function onKeyboardDeviceChange(): void {
+  refreshKeyboard();
+}
+
+function subscribeKeyboard(notify: () => void): () => void {
+  keyboardListeners.add(notify);
+  if (keyboardListeners.size === 1) {
+    keyboardMedia = typeof window.matchMedia === 'function' ? window.matchMedia('(any-pointer: fine)') : null;
+    keyboardMedia?.addEventListener?.('change', onKeyboardDeviceChange);
+    window.addEventListener('resize', onKeyboardDeviceChange);
+    refreshKeyboard();
+  }
+  return () => {
+    keyboardListeners.delete(notify);
+    if (keyboardListeners.size === 0) {
+      keyboardMedia?.removeEventListener?.('change', onKeyboardDeviceChange);
+      keyboardMedia = null;
+      window.removeEventListener('resize', onKeyboardDeviceChange);
+    }
+  };
+}
+
+/**
+ * True on devices with a keyboard (desktops and laptops). Keyboard shortcut
+ * hints are shown only when this is true; phones and tablets hide them.
+ */
+export function useHasKeyboard(): boolean {
+  return useSyncExternalStore(subscribeKeyboard, readKeyboard, () => true);
+}
+
 /* ----------------------------- Action button ----------------------------- */
 
 interface TapButtonProps {

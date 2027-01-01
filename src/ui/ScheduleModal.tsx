@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { ModalShell } from './Modal';
-import { Icon, type IconName } from './Icon';
+import { Icon } from './Icon';
 import { Flag } from './Flag';
 import { DifficultyBadge } from './DifficultyBadge';
 import { useGameStore } from '../store/useGameStore';
@@ -22,23 +22,6 @@ import { VENUES, resolveVenue } from '../data/venues';
 import type { Season } from '../types';
 import { formatMoney } from '../utils/format';
 
-function weatherIcon(kind: string): IconName {
-  if (kind === 'RAIN' || kind === 'STORM') return 'rain';
-  if (kind === 'HEADWIND' || kind === 'TAILWIND') return 'wind';
-  if (kind === 'CLEAR' || kind === 'WARM' || kind === 'HOT') return 'sun';
-  return 'cloud';
-}
-
-function weatherTone(kind: string): string {
-  if (kind === 'RAIN') return 'bg-cyan/15 text-cyan';
-  if (kind === 'STORM') return 'bg-berry/20 text-berry';
-  if (kind === 'HOT' || kind === 'HUMID') return 'bg-flame/20 text-flame-400';
-  if (kind === 'HEADWIND') return 'bg-gold/20 text-gold';
-  if (kind === 'TAILWIND') return 'bg-lime/15 text-lime';
-  if (kind === 'OVERCAST') return 'bg-white/15 text-chalk/80';
-  return 'bg-white/10 text-chalk/75';
-}
-
 const SEASON_ORDER: Season[] = ['XC', 'BREAK', 'INDOOR', 'OUTDOOR'];
 const SEASON_WEEKS: Record<Season, string> = {
   XC: 'Weeks 1–14',
@@ -52,7 +35,7 @@ function weeksLabel(n: number): string {
   return `In ${n} week${n === 1 ? '' : 's'}`;
 }
 
-/** Full-season planner: every upcoming week, its meets, fields, weather and countdowns. */
+/** Full-season planner: every upcoming week, its meets, fields and countdowns. */
 export function ScheduleModal() {
   const career = useGameStore((s) => s.career);
   const closeModal = useUiStore((s) => s.closeModal);
@@ -164,7 +147,7 @@ export function ScheduleModal() {
           <div>
             <h3 className="h-display text-2xl">Next 18 Weeks</h3>
             <p className="text-xs text-chalk/60">
-              Every scheduled week, its meets, field strength, difficulty and weather. {openMeets} meet{openMeets === 1 ? '' : 's'} this week.
+              Every scheduled week, its meets, field strength and difficulty. {openMeets} meet{openMeets === 1 ? '' : 's'} this week.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-chalk/60">
@@ -252,9 +235,6 @@ export function ScheduleModal() {
                               </span>
                             </div>
                           </div>
-                          <span className={`chip hidden shrink-0 !px-1.5 !py-0 !text-[9px] sm:inline-flex ${weatherTone(m.weather.kind)}`} title={m.weather.label}>
-                            <Icon name={weatherIcon(m.weather.kind)} className="h-3 w-3" /> {m.weather.tempC}°C
-                          </span>
                           <DifficultyBadge difficulty={diff} />
                         </div>
                       );
@@ -267,7 +247,7 @@ export function ScheduleModal() {
         </div>
 
         <p className="text-[11px] leading-snug text-chalk/50">
-          Weather changes with the season and can shift mid-race. Harder fields pay more prize money and XP.
+          Harder fields pay more prize money and XP.
         </p>
       </div>
     </ModalShell>

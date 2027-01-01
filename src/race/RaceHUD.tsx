@@ -3,11 +3,11 @@ import type { HudSnapshot, RaceSetup } from '../types';
 import { useRaceStore } from '../store/useRaceStore';
 import { getCourse, type Course } from '../race/course';
 import { formatTime } from '../utils/format';
-import { CLOUDINESS, KICK_MIN_GAUGE, toGameTime } from '../simulation/racePhysics';
+import { KICK_MIN_GAUGE, toGameTime } from '../simulation/racePhysics';
 import { RIVAL_BANTER } from '../data/names';
-import { Icon, type IconName } from '../ui/Icon';
+import { Icon } from '../ui/Icon';
 import { Flag } from '../ui/Flag';
-import { useTouchControls } from './MobileControls';
+import { useHasKeyboard, useTouchControls } from './MobileControls';
 
 /* ----------------------------- Minimap ----------------------------- */
 
@@ -115,13 +115,6 @@ function Minimap({ course, hud }: { course: Course; hud: HudSnapshot }) {
 
 /* ----------------------------- Helpers ----------------------------- */
 
-function weatherIcon(kind: string): IconName {
-  if (kind === 'RAIN' || kind === 'STORM') return 'rain';
-  if (kind === 'HEADWIND' || kind === 'TAILWIND') return 'wind';
-  if (kind === 'CLEAR' || kind === 'WARM' || kind === 'HOT') return 'sun';
-  return 'cloud';
-}
-
 function calloutClass(kind: string): string {
   switch (kind) {
     case 'gold':
@@ -179,6 +172,7 @@ export function RaceHUD({ setup, ghostLabel }: RaceHUDProps) {
   const callouts = useRaceStore((s) => s.callouts);
   const caption = useRaceStore((s) => s.caption);
   const touchControls = useTouchControls();
+  const hasKeyboard = useHasKeyboard();
   const course = useMemo(() => getCourse(setup.mode, setup.event), [setup]);
   const rivalBanter = useMemo(() => {
     if (!setup.rival) return null;
@@ -190,22 +184,8 @@ export function RaceHUD({ setup, ghostLabel }: RaceHUDProps) {
 
   if (!hud) return null;
 
-  // Live conditions: clouds build and rain can start during the race.
-  const weather = hud.weather ?? setup.weather;
-  const baseWeather = setup.weather;
-  const baseCloud = baseWeather.cloud ?? CLOUDINESS[baseWeather.kind] ?? 0;
-  const cloudDelta = (weather.cloud ?? 0) - baseCloud;
-  const rainDelta = weather.rain - baseWeather.rain;
-  const rainyBase = baseWeather.kind === 'RAIN' || baseWeather.kind === 'STORM';
-  const cloudingOver = !rainyBase && cloudDelta > 0.18 && rainDelta < 0.06;
-  const rainStarting = rainDelta >= 0.06 && weather.rain < 0.34;
-  const rainHeavier = rainDelta >= 0.34;
-  const liveIcon: IconName =
-    rainyBase || weather.label === 'Light rain' || weather.label === 'Rain getting heavier'
-      ? 'rain'
-      : weather.label === 'Clouds building' || weather.label === 'Overcast skies'
-        ? 'cloud'
-        : weatherIcon(weather.kind);
+  // Keyboard shortcut hints appear only on devices with a keyboard.
+  const keyboardHints = hasKeyboard && !touchControls;
   const kicking = hud.kicking;
   const redline = hud.redline;
   const kickReady = hud.kickGauge >= KICK_MIN_GAUGE;
@@ -243,29 +223,6 @@ export function RaceHUD({ setup, ghostLabel }: RaceHUDProps) {
           </div>
         </div>
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="chip bg-white/10 text-chalk/85 backdrop-blur-sm" data-testid="hud-weather">
-            <Icon name={liveIcon} className="h-3.5 w-3.5" />
-            {weather.tempC}°C
-            <span className="hidden sm:inline">· {weather.label}</span>
-          </span>
-          <span className="hidden sm:inline-flex chip bg-white/10 text-chalk/70 backdrop-blur-sm">
-            <Icon name="wind" className="h-3.5 w-3.5" /> {weather.windKph} km/h {weather.wind !== 'CALM' ? weather.wind.toLowerCase() : ''}
-          </span>
-          {cloudingOver && (
-            <span className="inline-flex chip bg-white/15 text-chalk/80 backdrop-blur-sm" data-testid="hud-clouding">
-              <Icon name="cloud" className="h-3.5 w-3.5" /> Clouding over
-            </span>
-          )}
-          {rainStarting && (
-            <span className="inline-flex chip bg-cyan/20 text-cyan backdrop-blur-sm" data-testid="hud-rain-starting">
-              <Icon name="rain" className="h-3.5 w-3.5" /> Rain starting
-            </span>
-          )}
-          {rainHeavier && (
-            <span className="inline-flex chip bg-cyan/25 text-cyan backdrop-blur-sm" data-testid="hud-rain-heavier">
-              <Icon name="rain" className="h-3.5 w-3.5" /> Rain getting heavier
-            </span>
-          )}
           {multiLap && (
             <span className="chip bg-cyan/20 text-cyan backdrop-blur-sm">
               LAP {hud.lap}/{hud.totalLaps}
@@ -340,17 +297,11 @@ export function RaceHUD({ setup, ghostLabel }: RaceHUDProps) {
               {hud.countdownLabel}
             </div>
             <div className="mt-4 text-sm sm:text-base text-chalk/85 font-semibold max-w-md mx-auto">
-              {touchControls ? hud.countdownSub.replace('Tap SURGE', 'Push the stick up') : hud.countdownSub}
+              {keyboardHints ? hud.countdownSub : hud.countdownSub.replace('Tap SURGE', 'Push the stick up')}
             </div>
             {setup.firstRace && (
               <div className="mt-4 inline-flex max-w-md flex-col items-center gap-1 rounded-xl border-2 border-white/15 bg-ink-950/75 px-4 py-2.5 text-[11px] font-bold uppercase tracking-wide text-chalk/80 sm:text-xs">
-                {touchControls ? (
-                  <>
-                    <span>Drag stick left / right to steer</span>
-                    <span>Push up = Surge · Pull down = Tuck</span>
-                    <span>Tap Kick to finish · Jump at barriers · Pause top right</span>
-                  </>
-                ) : (
+                {keyboardHints ? (
                   <>
                     <span>
                       <kbd className="kbd">A</kbd>
@@ -359,6 +310,12 @@ export function RaceHUD({ setup, ghostLabel }: RaceHUDProps) {
                     <span>
                       <kbd className="kbd">Shift</kbd> kick{setup.mode === 'STEEPLE' ? ' · Space jump' : ''} · <kbd className="kbd">Esc</kbd> pause
                     </span>
+                  </>
+                ) : (
+                  <>
+                    <span>Drag stick left / right to steer</span>
+                    <span>Push up = Surge · Pull down = Tuck</span>
+                    <span>Tap Kick to finish · Jump at barriers · Pause top right</span>
                   </>
                 )}
               </div>
@@ -375,12 +332,12 @@ export function RaceHUD({ setup, ghostLabel }: RaceHUDProps) {
       )}
 
       {/* First-race controls coach: stays up for the first few seconds of the run */}
-      {setup.firstRace && hud.phase === 'RACING' && toGameTime(setup.event, hud.elapsed) < 8 && (
+      {setup.firstRace && hud.phase === 'RACING' && toGameTime(setup.event, hud.elapsed, setup.playerDivision) < 8 && (
         <div className="absolute left-1/2 top-[5.9rem] sm:top-[7rem] -translate-x-1/2 w-[94vw] max-w-md">
           <div className="panel-sm glass px-3 py-2 text-center text-[11px] font-bold uppercase tracking-wide text-chalk/85 sm:text-xs">
-            {touchControls
-              ? 'Stick: left/right steer · up Surge · down Tuck · tap KICK to sprint home'
-              : 'A / D steer · hold W surge · S tuck · Shift kick · C camera · Esc pause'}
+            {keyboardHints
+              ? 'A / D steer · hold W surge · S tuck · Shift kick · C camera · Esc pause'
+              : 'Stick: left/right steer · up Surge · down Tuck · tap KICK to sprint home'}
           </div>
         </div>
       )}
@@ -389,7 +346,7 @@ export function RaceHUD({ setup, ghostLabel }: RaceHUDProps) {
       {hud.startReactionHint && (
         <div className="absolute left-1/2 top-[54%] -translate-x-1/2 animate-pop-in">
           <div className="px-5 py-2 bg-lime text-ink-900 font-display text-2xl sm:text-3xl font-black uppercase italic tracking-wide clip-corner shadow-[0_6px_0_0_#78951a]">
-            {touchControls ? 'PUSH UP!' : 'TAP SURGE!'}
+            {keyboardHints ? 'TAP SURGE!' : 'PUSH UP!'}
           </div>
         </div>
       )}
@@ -406,7 +363,7 @@ export function RaceHUD({ setup, ghostLabel }: RaceHUDProps) {
               {jumpWindow ? 'JUMP NOW!' : `BARRIER IN ${Math.ceil(barrierDist)} m`}
             </div>
             <div className={`text-[10px] sm:text-[11px] font-bold uppercase tracking-wider ${jumpWindow ? 'text-ink-900/70' : 'text-chalk/60'}`}>
-              {jumpWindow ? (touchControls ? 'Tap JUMP!' : 'Tap JUMP / SPACE') : 'Get ready to jump'}
+              {jumpWindow ? (keyboardHints ? 'Tap JUMP / SPACE' : 'Tap JUMP!') : 'Get ready to jump'}
             </div>
           </div>
         </div>
@@ -513,8 +470,9 @@ export function RaceHUD({ setup, ghostLabel }: RaceHUDProps) {
         </div>
       )}
 
-      {/* Keyboard hints (desktop) */}
-      <div className="hidden lg:flex absolute bottom-1.5 left-1/2 -translate-x-1/2 items-center gap-3 text-[10px] font-bold uppercase tracking-wider text-chalk/60 whitespace-nowrap">
+      {/* Keyboard hints: only on devices with a keyboard. */}
+      {keyboardHints && (
+        <div className="hidden lg:flex absolute bottom-1.5 left-1/2 -translate-x-1/2 items-center gap-3 text-[10px] font-bold uppercase tracking-wider text-chalk/60 whitespace-nowrap">
         <span>
           <kbd className="kbd">A</kbd>
           <kbd className="kbd">D</kbd> steer
@@ -545,7 +503,8 @@ export function RaceHUD({ setup, ghostLabel }: RaceHUDProps) {
         <span>
           <kbd className="kbd">Esc</kbd> pause
         </span>
-      </div>
+        </div>
+      )}
     </div>
   );
 }

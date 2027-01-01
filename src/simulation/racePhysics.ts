@@ -1,4 +1,5 @@
-import type { Difficulty, EventDef, EventId, RunnerStats, StatKey, Weather, WeatherKind } from '../types';
+import type { Difficulty, Division, EventDef, EventId, RunnerStats, StatKey, Weather, WeatherKind } from '../types';
+import { worldRecordFor } from '../data/events';
 import { clamp } from '../utils/hash';
 
 /**
@@ -121,18 +122,18 @@ export function eventBaseSpeed(event: EventDef): number {
  */
 export const PAR_WR_RATIO = 0.88;
 
-export function gameTimeScale(event: EventDef): number {
-  return event.wrSeconds / Math.max(0.001, event.baseDuration * PAR_WR_RATIO);
+export function gameTimeScale(event: EventDef, division: Division = 'MALE'): number {
+  return worldRecordFor(event, division) / Math.max(0.001, event.baseDuration * PAR_WR_RATIO);
 }
 
 /** Convert game-clock seconds to realistic race seconds. */
-export function toRealTime(event: EventDef, gameSeconds: number): number {
-  return gameSeconds * gameTimeScale(event);
+export function toRealTime(event: EventDef, gameSeconds: number, division: Division = 'MALE'): number {
+  return gameSeconds * gameTimeScale(event, division);
 }
 
 /** Convert realistic race seconds back to game-clock seconds. */
-export function toGameTime(event: EventDef, realSeconds: number): number {
-  return realSeconds / gameTimeScale(event);
+export function toGameTime(event: EventDef, realSeconds: number, division: Division = 'MALE'): number {
+  return realSeconds / gameTimeScale(event, division);
 }
 
 /** Cloud cover 0..1 for each weather kind (also a fallback for old saves). */

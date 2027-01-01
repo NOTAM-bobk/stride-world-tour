@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
+import { useFrame } from '@react-three/fiber';
 import { xcHeightAt, type Course } from '../race/course';
 import type { RaceSetup, Weather } from '../types';
 import { LIGHTING_PRESETS, SceneLights, Clouds } from './SkyDome';
@@ -8,7 +9,7 @@ import { WeatherFX } from './WeatherFX';
 import { ChevronTrail } from './ChevronTrail';
 import { FinishArch } from './FinishArch';
 import { mulberry32 } from '../utils/hash';
-import { makeBroadleafCanopy, makeBushClump, makeConiferFoliage } from './runnerGeometries';
+import { makeBroadleafCanopy, makeBushClump, makeConiferFoliage, makeSpectator } from './runnerGeometries';
 import { getBarkTextures, getLeafTextures, getMeadowTextures, getMountainTextures, getMudTextures, getNeedleTextures, getRockTextures, getTrailTextures, getVergeTextures } from './worldTextures';
 
 function ribbonBetween(
@@ -343,15 +344,116 @@ function ChuteFlags({ course }: { course: Course }) {
   );
 }
 
+/* ----------------------------- Spectators ----------------------------- */
+
+interface XcSpot {
+  x: number;
+  y: number;
+  z: number;
+  rotY: number;
+  sx: number;
+  sy: number;
+  phase: number;
+  speed: number;
+  cheer: number;
+}
+
+const xcCrowdDummy = new THREE.Object3D();
+const XC_SPECTATOR_COUNT = 132;
+
+/**
+ * Trackside crowd for cross-country courses: people line the finish straight
+ * and gather at viewing spots round the loop. They bounce harder as the race
+ * hype rises, like the stadium crowd.
+ */
+function XcSpectators({ course, getHype }: { course: Course; getHype?: () => number }) {
+  const mesh = useRef<THREE.InstancedMesh>(null);
+  const spotsRef = useRef<XcSpot[]>([]);
+  const spectatorGeo = useMemo(() => makeSpectator(), []);
+  useEffect(() => () => spectatorGeo.dispose(), [spectatorGeo]);
+
+  useEffect(() => {
+    const m = mesh.current;
+    if (!m) return;
+    const rng = mulberry32(55271);
+    const dummy = new THREE.Object3D();
+    const color = new THREE.Color();
+    const palette = ['#E8552F', '#FFC53D', '#45D6C4', '#C6F135', '#F7EDD3', '#F25F6B', '#E8B06A', '#FFD86B', '#4FBF83', '#FF7E52', '#B8AD9A', '#F97316'];
+    const loop = course.loopMeters;
+    // Viewing spots round the loop, with the finish straight packed tighter.
+    const zones = [0.0, 0.03, 0.06, 0.09, 0.14, 0.22, 0.32, 0.43, 0.54, 0.65, 0.76, 0.87, 0.94];
+    const spots: XcSpot[] = [];
+    for (let i = 0; i < XC_SPECTATOR_COUNT; i++) {
+      const zone = zones[Math.floor(rng() * zones.length)];
+      const nearFinish = zone < 0.12 || zone > 0.93;
+      const u = (((zone + (rng() - 0.5) * (nearFinish ? 0.055 : 0.03)) % 1) + 1) % 1;
+      const side = rng() < 0.5 ? -1 : 1;
+      const lat = side * (4.6 + rng() * (nearFinish ? 2.6 : 1.9));
+      const p = course.poseAt(u * loop, lat);
+      const sx = 0.9 + rng() * 0.22;
+      const sy = 0.8 + rng() * 0.44;
+      // Stand outside the path, facing the runners.
+      const rotY = Math.atan2(-p.nx * side, -p.nz * side) + (rng() - 0.5) * 0.5;
+      const baseY = p.y + 0.34 * sy;
+      dummy.position.set(p.x, baseY, p.z);
+      dummy.rotation.set(0, rotY, 0);
+      dummy.scale.set(sx, sy, sx);
+      dummy.updateMatrix();
+      m.setMatrixAt(i, dummy.matrix);
+      spots.push({ x: p.x, y: baseY, z: p.z, rotY, sx, sy, phase: rng() * Math.PI * 2, speed: 0.8 + rng() * 0.8, cheer: nearFinish ? 1 : 0.55 });
+      color.set(palette[Math.floor(rng() * palette.length)]);
+      if (rng() < 0.3) color.multiplyScalar(0.74);
+      m.setColorAt(i, color);
+    }
+    spotsRef.current = spots;
+    m.instanceMatrix.needsUpdate = true;
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    (m.material as THREE.Material).needsUpdate = true;
+    m.computeBoundingSphere();
+  }, [course, spectatorGeo]);
+
+  useFrame(({ clock }) => {
+    const m = mesh.current;
+    const spots = spotsRef.current;
+    if (!m || !spots.length) return;
+    const t = clock.elapsedTime;
+    const hype = Math.min(1, Math.max(0, getHype ? getHype() : 0.25));
+    const amp = 0.045 + hype * 0.28;
+    const freq = 2.6 + hype * 4.2;
+    for (let i = 0; i < spots.length; i++) {
+      const s = spots[i];
+      const wave = Math.sin(t * freq * s.speed + s.phase + s.x * 0.18);
+      const jump = Math.max(0, wave) * amp * s.cheer;
+      xcCrowdDummy.position.set(s.x, s.y + jump, s.z);
+      xcCrowdDummy.rotation.set(0, s.rotY, Math.sin(t * freq * s.speed * 0.7 + s.phase) * (0.025 + hype * 0.11) * s.cheer);
+      xcCrowdDummy.scale.set(s.sx, s.sy * (1 + jump * 0.35), s.sx);
+      xcCrowdDummy.updateMatrix();
+      m.setMatrixAt(i, xcCrowdDummy.matrix);
+    }
+    m.instanceMatrix.needsUpdate = true;
+  });
+
+  return (
+    <instancedMesh ref={mesh} args={[undefined, undefined, XC_SPECTATOR_COUNT]} frustumCulled={false} castShadow>
+      <primitive object={spectatorGeo} attach="geometry" />
+      <meshStandardMaterial roughness={0.9} />
+    </instancedMesh>
+  );
+}
+
 interface CrossCountrySceneProps {
   setup: RaceSetup;
   course: Course;
   chevronColor?: string;
   /** Live weather from the race engine (clouds build, rain can start late). */
   getWeather?: () => Weather;
+  /** Live crowd hype (0..1) from the race engine. */
+  getHype?: () => number;
+  /** True once a runner has crossed the line and broken the finish tape. */
+  getTapeBroken?: () => boolean;
 }
 
-export function CrossCountryScene({ setup, course, chevronColor = '#C6F135', getWeather }: CrossCountrySceneProps) {
+export function CrossCountryScene({ setup, course, chevronColor = '#C6F135', getWeather, getHype, getTapeBroken }: CrossCountrySceneProps) {
   const lighting = setup.modeLighting === 'NIGHT' ? 'DUSK' : setup.modeLighting;
   const preset = LIGHTING_PRESETS[lighting];
   const baseFog = heightFogColor(lighting, preset.fogColor, 'xc');
@@ -400,6 +502,7 @@ export function CrossCountryScene({ setup, course, chevronColor = '#C6F135', get
       <Terrain />
       <Mountains />
       <Forest course={course} />
+      <XcSpectators course={course} getHype={getHype} />
 
       {/* Path base, border and surface */}
       <mesh geometry={ribbons.edgeA} receiveShadow>
@@ -435,6 +538,7 @@ export function CrossCountryScene({ setup, course, chevronColor = '#C6F135', get
         accent={setup.venue.accent}
         label="FINISH"
         sub={`${setup.venue.name} · ${setup.event.shortName}`}
+        getTapeBroken={getTapeBroken}
       />
     </group>
   );

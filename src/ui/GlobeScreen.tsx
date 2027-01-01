@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Meet } from '../types';
 import { VENUES, resolveVenue, pinColorForMeet, PIN_COLORS } from '../data/venues';
 import { COUNTRIES, COUNTRY_MAP } from '../data/countries';
-import { EVENTS } from '../data/events';
+import { EVENTS, worldRecordFor } from '../data/events';
 import { RANKS, RANK_ORDER } from '../data/ranks';
 import { useGameStore } from '../store/useGameStore';
 import { useUiStore } from '../store/useUiStore';
@@ -31,27 +31,10 @@ import {
 import { Flag } from './Flag';
 import { GameHeader } from './GameHeader';
 import { startMeet } from './startMeet';
-import { Icon, type IconName } from './Icon';
+import { Icon } from './Icon';
 import { formatElevation, formatMoney, formatTime } from '../utils/format';
 import { clamp, mulberry32 } from '../utils/hash';
 import { audioEngine } from '../audio/AudioEngine';
-
-function weatherIcon(kind: string): IconName {
-  if (kind === 'RAIN' || kind === 'STORM') return 'rain';
-  if (kind === 'HEADWIND' || kind === 'TAILWIND') return 'wind';
-  if (kind === 'CLEAR' || kind === 'WARM' || kind === 'HOT') return 'sun';
-  return 'cloud';
-}
-
-function weatherTone(kind: string): string {
-  if (kind === 'RAIN') return 'bg-cyan/15 text-cyan';
-  if (kind === 'STORM') return 'bg-berry/20 text-berry';
-  if (kind === 'HOT' || kind === 'HUMID') return 'bg-flame/20 text-flame-400';
-  if (kind === 'HEADWIND') return 'bg-gold/20 text-gold';
-  if (kind === 'TAILWIND') return 'bg-lime/15 text-lime';
-  if (kind === 'OVERCAST') return 'bg-white/15 text-chalk/80';
-  return 'bg-white/10 text-chalk/75';
-}
 
 interface MeetCardProps {
   meet: Meet;
@@ -91,9 +74,6 @@ function MeetListCard({ meet, venueName, venueCity, venueCode, selected, entryOk
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         <span className="chip bg-white/10 text-chalk/80">{ev.shortName}</span>
         <span className="chip bg-white/10 text-chalk/65">{meet.stage === 'HEAT' ? 'Heat' : meet.stage === 'FINAL' ? 'Final' : ev.tag}</span>
-        <span className={`chip ${weatherTone(meet.weather.kind)}`} title={meet.weather.label}>
-          <Icon name={weatherIcon(meet.weather.kind)} className="h-3 w-3" /> {meet.weather.tempC}°C
-        </span>
         <DifficultyBadge difficulty={meetDifficulty(meet)} />
         {meet.rivalInField && <span className="chip bg-gold/20 text-gold">Rival</span>}
       </div>
@@ -396,7 +376,6 @@ export function GlobeScreen() {
     const ev = EVENTS[meet.eventId];
     const venue = resolveVenue(VENUES.find((v) => v.id === meet.venueId) ?? VENUES[0], homeCode);
     const entry = canEnterMeet(career, meet);
-    const w = meet.weather;
     const freeTravel = meet.travelCost <= 0;
     return (
       <div className="panel p-4 sm:p-5">
@@ -426,19 +405,7 @@ export function GlobeScreen() {
         </div>
 
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          <span className={`chip ${weatherTone(w.kind)}`}>
-            <Icon name={weatherIcon(w.kind)} className="h-3.5 w-3.5" /> {w.tempC}°C · {w.label}
-          </span>
-          <span className="chip bg-white/10 text-chalk/70">
-            <Icon name="wind" className="h-3.5 w-3.5" /> {w.windKph} km/h {w.wind !== 'CALM' ? w.wind.toLowerCase() : ''}
-          </span>
           <span className="chip bg-white/10 text-chalk/70">{ev.fieldSize}-runner field</span>
-          {w.rain > 0.3 && <span className="chip bg-cyan/15 text-cyan">Wet track</span>}
-          {w.rain > 0.3 && <span className="chip bg-white/10 text-chalk/70">Rain slows pace</span>}
-          {w.cloud !== undefined && w.cloud > 0.55 && w.rain < 0.3 && (
-            <span className="chip bg-white/15 text-chalk/80">Clouds may build</span>
-          )}
-          {w.heat > 0.4 && <span className="chip bg-flame/20 text-flame-400">Heat stress</span>}
           {meet.rivalInField && <span className="chip bg-gold/20 text-gold"><Icon name="target" className="h-3 w-3" /> Rival in field</span>}
         </div>
         <p className="mt-1.5 text-[11px] leading-snug text-chalk/60">
@@ -474,7 +441,7 @@ export function GlobeScreen() {
 
         {!compact && (
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px] text-chalk/65">
-            <span className="chip bg-white/5 text-chalk/60">WR {formatTime(ev.wrSeconds)}</span>
+            <span className="chip bg-white/5 text-chalk/60">WR {formatTime(worldRecordFor(ev, career.profile.division))}</span>
             <span className="chip bg-white/5 text-chalk/60">NR {formatTime(ev.nrSeconds)}</span>
             <span className="chip bg-white/5 text-chalk/60">{ev.surfaceLabel}</span>
             {meet.olympic && <span className="chip bg-gold/10 text-gold">Top 6 reaches the final</span>}

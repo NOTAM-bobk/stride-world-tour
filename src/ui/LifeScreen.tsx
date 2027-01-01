@@ -47,11 +47,95 @@ function effectChips(def: LifestyleDef): string[] {
   return out;
 }
 
+/**
+ * Lifestyle shop grid: one-time buys that give perks. Shown in the Life screen
+ * (Lifestyle Shop tab) and in the Lifestyle tab inside Athlete.
+ */
+export function LifestyleShop() {
+  const career = useGameStore((s) => s.career);
+  const buyLifestyle = useGameStore((s) => s.buyLifestyle);
+  const toast = useUiStore((s) => s.showToast);
+
+  if (!career) return null;
+  const life = normalizeLife(career.life);
+
+  const handleBuy = (def: LifestyleDef) => {
+    const res = buyLifestyle(def.id);
+    if (res.error) {
+      toast(res.error, 'warn');
+      audioEngine.playUI('warning');
+      return;
+    }
+    audioEngine.playUI('fanfare');
+    toast(res.message ?? `${def.name} purchased`, 'gold');
+  };
+
+  return (
+    <div className="stagger grid gap-2.5 sm:grid-cols-2">
+      {LIFESTYLE_ITEMS.map((def) => {
+        const reason = lifestyleBlockReason(def, career, life.owned);
+        const owned = life.owned.includes(def.id);
+        const cat = LIFESTYLE_CATEGORY_META[def.category];
+        const effects = effectChips(def);
+        return (
+          <div
+            key={def.id}
+            className={`flex flex-col rounded-xl border-2 p-3.5 shadow-[0_4px_0_rgba(12,7,3,0.45)] ${
+              owned ? 'border-lime/50 bg-lime/[0.06]' : reason ? 'border-ink-700 bg-ink-900/50 opacity-75' : 'border-ink-700 bg-ink-850'
+            }`}
+          >
+            <div className="flex items-start gap-3">
+              <span
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border-2"
+                style={{ background: `${def.color}1F`, borderColor: owned ? '#4FBF83' : `${def.color}66`, color: def.color }}
+              >
+                <Icon name={(owned ? 'check' : def.icon) as IconName} className="h-5 w-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-display text-2xl leading-none tracking-wide">{def.name}</span>
+                  <span className="rounded-md px-1.5 py-0.5 font-pixel text-[10px] font-bold uppercase tracking-wide text-ink-950" style={{ background: cat.color }}>
+                    {cat.label}
+                  </span>
+                </div>
+                <p className="mt-1 text-[13px] leading-snug text-chalk/60">{def.blurb}</p>
+              </div>
+            </div>
+            {effects.length > 0 && (
+              <div className="mt-2.5 flex flex-wrap gap-1.5 text-[11px] font-bold">
+                {effects.map((e) => (
+                  <span key={e} className="chip bg-white/10 text-chalk/80">{e}</span>
+                ))}
+              </div>
+            )}
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <span className="text-xs text-chalk/60">
+                {owned ? 'Perk active.' : reason ?? ''}
+              </span>
+              {owned ? (
+                <span className="rounded-md bg-lime px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-ink-950">Owned</span>
+              ) : (
+                <button
+                  type="button"
+                  className="btn-cyan !px-4 !py-2 !text-xs"
+                  disabled={!!reason}
+                  onClick={() => handleBuy(def)}
+                >
+                  {reason && reason !== 'Not enough cash' ? reason : reason === 'Not enough cash' ? `Need ${formatMoney(def.cost)}` : `Buy · ${formatMoney(def.cost)}`}
+                </button>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /** Full-screen life menu: BitLife-style activities, happiness, fame and a lifestyle shop. */
 export function LifeScreen() {
   const career = useGameStore((s) => s.career);
   const doLifeActivity = useGameStore((s) => s.doLifeActivity);
-  const buyLifestyle = useGameStore((s) => s.buyLifestyle);
   const toast = useUiStore((s) => s.showToast);
   const navigate = useUiStore((s) => s.navigate);
   const [tab, setTab] = useState<LifeTab>('activities');
@@ -74,17 +158,6 @@ export function LifeScreen() {
     audioEngine.playUI(def.vacation || def.id === 'spaDay' ? 'confirm' : 'xp');
     if (res.report) useUiStore.getState().showSessionReport(res.report);
     else toast(res.messages.join(' · ') || `${def.name} done`, 'good');
-  };
-
-  const handleBuy = (def: LifestyleDef) => {
-    const res = buyLifestyle(def.id);
-    if (res.error) {
-      toast(res.error, 'warn');
-      audioEngine.playUI('warning');
-      return;
-    }
-    audioEngine.playUI('fanfare');
-    toast(res.message ?? `${def.name} purchased`, 'gold');
   };
 
   return (
@@ -246,63 +319,8 @@ export function LifeScreen() {
         )}
 
         {tab === 'lifestyle' && (
-          <div className="stagger mt-4 grid gap-2.5 sm:grid-cols-2">
-            {LIFESTYLE_ITEMS.map((def) => {
-              const reason = lifestyleBlockReason(def, career, life.owned);
-              const owned = life.owned.includes(def.id);
-              const cat = LIFESTYLE_CATEGORY_META[def.category];
-              const effects = effectChips(def);
-              return (
-                <div
-                  key={def.id}
-                  className={`flex flex-col rounded-xl border-2 p-3.5 shadow-[0_4px_0_rgba(12,7,3,0.45)] ${
-                    owned ? 'border-lime/50 bg-lime/[0.06]' : reason ? 'border-ink-700 bg-ink-900/50 opacity-75' : 'border-ink-700 bg-ink-850'
-                  }`}
-                >
-                  <div className="flex items-start gap-3">
-                    <span
-                      className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border-2"
-                      style={{ background: `${def.color}1F`, borderColor: owned ? '#4FBF83' : `${def.color}66`, color: def.color }}
-                    >
-                      <Icon name={(owned ? 'check' : def.icon) as IconName} className="h-5 w-5" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-display text-2xl leading-none tracking-wide">{def.name}</span>
-                        <span className="rounded-md px-1.5 py-0.5 font-pixel text-[10px] font-bold uppercase tracking-wide text-ink-950" style={{ background: cat.color }}>
-                          {cat.label}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-[13px] leading-snug text-chalk/60">{def.blurb}</p>
-                    </div>
-                  </div>
-                  {effects.length > 0 && (
-                    <div className="mt-2.5 flex flex-wrap gap-1.5 text-[11px] font-bold">
-                      {effects.map((e) => (
-                        <span key={e} className="chip bg-white/10 text-chalk/80">{e}</span>
-                      ))}
-                    </div>
-                  )}
-                  <div className="mt-3 flex items-center justify-between gap-2">
-                    <span className="text-xs text-chalk/60">
-                      {owned ? 'Perk active.' : reason ?? ''}
-                    </span>
-                    {owned ? (
-                      <span className="rounded-md bg-lime px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-ink-950">Owned</span>
-                    ) : (
-                      <button
-                        type="button"
-                        className="btn-cyan !px-4 !py-2 !text-xs"
-                        disabled={!!reason}
-                        onClick={() => handleBuy(def)}
-                      >
-                        {reason && reason !== 'Not enough cash' ? reason : reason === 'Not enough cash' ? `Need ${formatMoney(def.cost)}` : `Buy · ${formatMoney(def.cost)}`}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+          <div className="mt-4">
+            <LifestyleShop />
           </div>
         )}
 

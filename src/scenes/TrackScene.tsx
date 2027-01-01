@@ -245,6 +245,197 @@ function FloodTower({ position, accent }: { position: [number, number, number]; 
   );
 }
 
+/* ----------------------------- Infield details ----------------------------- */
+
+/** Low-poly infield props: field-event areas, podium, team tents, camera and cones. */
+function InfieldDetails({ layout, accent, indoor }: { layout: TrackLayout; accent: string; indoor: boolean }) {
+  const R = layout.innerRadius;
+  const S = layout.straight;
+  const k = indoor ? 0.62 : 1;
+  const cream = '#F7EDD3';
+  const frame = '#2A2018';
+  const podiumSteps: { x: number; h: number; color: string }[] = [
+    { x: 0, h: 0.62, color: '#FFC53D' },
+    { x: -1.02, h: 0.44, color: '#C9CED6' },
+    { x: 1.02, h: 0.3, color: '#C9793F' },
+  ];
+  const coneSpots: [number, number][] = [
+    [-S * 0.4, R * 0.9],
+    [-S * 0.05, R * 0.95],
+    [S * 0.36, R * 0.93],
+    [S * 0.44, R * 0.48],
+    [-S * 0.44, -R * 0.55],
+    [S * 0.46, -R * 0.18],
+  ];
+  return (
+    <group>
+      {/* Long jump runway, takeoff board and sand pit */}
+      <group position={[S * 0.24, 0.02, R * 0.84]}>
+        <mesh position={[-2.4 * k, 0.02, 0]} receiveShadow>
+          <boxGeometry args={[6.4 * k, 0.04, 0.9 * k]} />
+          <meshStandardMaterial color="#B5503A" roughness={0.85} />
+        </mesh>
+        <mesh position={[0.86 * k, 0.024, 0]}>
+          <boxGeometry args={[0.12, 0.05, 0.86 * k]} />
+          <meshStandardMaterial color={cream} roughness={0.7} />
+        </mesh>
+        <mesh position={[2.3 * k, 0.008, 0]}>
+          <boxGeometry args={[2.96 * k, 0.02, 1.86 * k]} />
+          <meshStandardMaterial color={frame} roughness={0.7} />
+        </mesh>
+        <mesh position={[2.3 * k, 0.02, 0]} receiveShadow>
+          <boxGeometry args={[2.8 * k, 0.03, 1.7 * k]} />
+          <meshStandardMaterial color="#E3B873" roughness={1} />
+        </mesh>
+      </group>
+
+      {/* High jump mat, uprights and crossbar */}
+      <group position={[-S * 0.24, 0.02, -R * 0.86]}>
+        <mesh position={[0, 0.26 * k, 0]} castShadow receiveShadow>
+          <boxGeometry args={[3.4 * k, 0.52 * k, 2.1 * k]} />
+          <meshStandardMaterial color="#3B6FB6" roughness={0.85} />
+        </mesh>
+        <mesh position={[0, 0.53 * k, 0]}>
+          <boxGeometry args={[3.2 * k, 0.05, 1.9 * k]} />
+          <meshStandardMaterial color="#5A8FD6" roughness={0.8} />
+        </mesh>
+        {[-1.85, 1.85].map((x) => (
+          <group key={x} position={[x * k, 0, -0.4 * k]}>
+            <mesh position={[0, 1.15 * k, 0]} castShadow>
+              <cylinderGeometry args={[0.05, 0.06, 2.3 * k, 10]} />
+              <meshStandardMaterial color={cream} roughness={0.5} />
+            </mesh>
+            <mesh position={[0, 0.03, 0]}>
+              <boxGeometry args={[0.42 * k, 0.06, 0.42 * k]} />
+              <meshStandardMaterial color={frame} roughness={0.7} />
+            </mesh>
+          </group>
+        ))}
+        <mesh position={[0, 2.05 * k, -0.4 * k]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.03, 0.03, 3.7 * k, 8]} />
+          <meshStandardMaterial color={accent} roughness={0.5} />
+        </mesh>
+      </group>
+
+      {/* Medal podium on the infield edge by the finish straight */}
+      <group position={[-S * 0.36, 0.02, R * 0.86]}>
+        {podiumSteps.map((step) => (
+          <group key={step.x} position={[step.x * k, 0, 0]}>
+            <mesh position={[0, (step.h * k) / 2, 0]} castShadow receiveShadow>
+              <boxGeometry args={[0.98 * k, step.h * k, 0.9 * k]} />
+              <meshStandardMaterial color="#F2EBDE" roughness={0.8} />
+            </mesh>
+            <mesh position={[0, step.h * k + 0.02, 0]}>
+              <boxGeometry args={[0.98 * k, 0.05, 0.9 * k]} />
+              <meshStandardMaterial color={step.color} roughness={0.55} />
+            </mesh>
+          </group>
+        ))}
+      </group>
+
+      {/* Team tents with benches and a cooler */}
+      {([
+        { x: S * 0.1, z: R * 0.87, color: accent },
+        { x: -S * 0.06, z: R * 0.87, color: '#45D6C4' },
+        { x: S * 0.3, z: -R * 0.87, color: accent },
+      ]).map((tent, i) => (
+        <group key={i} position={[tent.x, 0.02, tent.z]}>
+          {[[-1.5, -1.05], [1.5, -1.05], [-1.5, 1.05], [1.5, 1.05]].map(([px, pz], j) => (
+            <mesh key={j} position={[px * k, 1.1 * k, pz * k]} castShadow>
+              <cylinderGeometry args={[0.035, 0.045, 2.2 * k, 8]} />
+              <meshStandardMaterial color={cream} roughness={0.55} />
+            </mesh>
+          ))}
+          <mesh position={[0, 2.16 * k, 0]}>
+            <boxGeometry args={[3.1 * k, 0.06, 2.2 * k]} />
+            <meshStandardMaterial color="#F2EBDE" roughness={0.8} />
+          </mesh>
+          <mesh position={[0, 2.58 * k, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
+            <coneGeometry args={[2.35 * k, 0.85 * k, 4]} />
+            <meshStandardMaterial color={tent.color} roughness={0.7} flatShading />
+          </mesh>
+          <mesh position={[0, 0.24 * k, 0.25 * k]} castShadow>
+            <boxGeometry args={[2.2 * k, 0.42 * k, 0.5 * k]} />
+            <meshStandardMaterial color="#5A4634" roughness={0.8} />
+          </mesh>
+          <mesh position={[-0.85 * k, 0.22 * k, -0.35 * k]} castShadow>
+            <boxGeometry args={[0.62 * k, 0.42 * k, 0.46 * k]} />
+            <meshStandardMaterial color="#2F8FA8" roughness={0.6} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Spare hurdles stacked near the back straight */}
+      <group position={[S * 0.38, 0.02, R * 0.84]}>
+        {[0, 0.55].map((dz, i) => (
+          <group key={i} position={[0, 0, dz * k]}>
+            {[-0.62, 0.62].map((hx) => (
+              <mesh key={hx} position={[hx * k, 0.42 * k, 0]} castShadow>
+                <cylinderGeometry args={[0.035, 0.045, 0.84 * k, 8]} />
+                <meshStandardMaterial color={frame} roughness={0.6} />
+              </mesh>
+            ))}
+            <mesh position={[0, 0.82 * k, 0]} castShadow>
+              <boxGeometry args={[1.42 * k, 0.13 * k, 0.045]} />
+              <meshStandardMaterial color={cream} roughness={0.55} />
+            </mesh>
+            <mesh position={[0, 0.82 * k, 0.03]}>
+              <boxGeometry args={[1.42 * k, 0.05 * k, 0.02]} />
+              <meshStandardMaterial color="#B93E1B" roughness={0.6} />
+            </mesh>
+          </group>
+        ))}
+      </group>
+
+      {/* Broadcast camera on a tripod beside the finish line */}
+      <group position={[-S * 0.5 + 2.6 * k, 0.02, R - 1.7 * k]} rotation={[0, -0.7, 0]}>
+        {[0, (Math.PI * 2) / 3, (Math.PI * 4) / 3].map((a, i) => (
+          <group key={i} rotation={[0, a, 0]}>
+            <mesh position={[0, 0.55 * k, 0.19 * k]} rotation={[-0.33, 0, 0]} castShadow>
+              <cylinderGeometry args={[0.028, 0.034, 1.2 * k, 6]} />
+              <meshStandardMaterial color={frame} roughness={0.6} />
+            </mesh>
+          </group>
+        ))}
+        <mesh position={[0, 1.2 * k, 0]}>
+          <cylinderGeometry args={[0.045, 0.045, 0.22 * k, 8]} />
+          <meshStandardMaterial color="#4A3A2A" roughness={0.6} />
+        </mesh>
+        <mesh position={[0, 1.42 * k, 0.05]} castShadow>
+          <boxGeometry args={[0.34 * k, 0.28 * k, 0.52 * k]} />
+          <meshStandardMaterial color="#1E1712" roughness={0.5} />
+        </mesh>
+        <mesh position={[0, 1.42 * k, 0.36 * k]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.1 * k, 0.12 * k, 0.3 * k, 14]} />
+          <meshStandardMaterial color="#3A3F4A" roughness={0.35} metalness={0.4} />
+        </mesh>
+        <mesh position={[0, 1.42 * k, 0.5 * k]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.085 * k, 0.085 * k, 0.03, 14]} />
+          <meshStandardMaterial color="#45D6C4" emissive="#45D6C4" emissiveIntensity={0.4} roughness={0.2} />
+        </mesh>
+      </group>
+
+      {/* Marker cones round the infield edge */}
+      {coneSpots.map(([x, z], i) => (
+        <group key={i} position={[x, 0.02, z]}>
+          <mesh position={[0, 0.02, 0]}>
+            <boxGeometry args={[0.36, 0.04, 0.36]} />
+            <meshStandardMaterial color="#E8552F" roughness={0.7} />
+          </mesh>
+          <mesh position={[0, 0.22, 0]} castShadow>
+            <coneGeometry args={[0.15, 0.4, 12]} />
+            <meshStandardMaterial color="#E8552F" roughness={0.65} />
+          </mesh>
+          <mesh position={[0, 0.2, 0]}>
+            <cylinderGeometry args={[0.095, 0.115, 0.07, 12]} />
+            <meshStandardMaterial color={cream} roughness={0.6} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
 /* ----------------------------- TrackScene ----------------------------- */
 
 interface TrackSceneProps {
@@ -255,9 +446,11 @@ interface TrackSceneProps {
   getWeather?: () => Weather;
   /** Live crowd hype (0..1) from the race engine. */
   getHype?: () => number;
+  /** True once a runner has crossed the line and broken the finish tape. */
+  getTapeBroken?: () => boolean;
 }
 
-export function TrackScene({ setup, course, chevronColor = '#C6F135', getWeather, getHype }: TrackSceneProps) {
+export function TrackScene({ setup, course, chevronColor = '#C6F135', getWeather, getHype, getTapeBroken }: TrackSceneProps) {
   const layout = course.layout as TrackLayout;
   const indoor = setup.mode === 'INDOOR';
   const lighting = setup.modeLighting;
@@ -324,10 +517,10 @@ export function TrackScene({ setup, course, chevronColor = '#C6F135', getWeather
       makeScoreboardTexture(
         setup.event.shortName,
         setup.venue.name,
-        `${setup.venue.city} · ${setup.weather.tempC}°C`,
+        `${setup.venue.city} · ${setup.event.tag}`,
         setup.venue.accent,
       ),
-    [setup.event.shortName, setup.venue.name, setup.venue.city, setup.weather.tempC, setup.venue.accent],
+    [setup.event.shortName, setup.venue.name, setup.venue.city, setup.event.tag, setup.venue.accent],
   );
 
   useEffect(() => () => scoreTex?.dispose(), [scoreTex]);
@@ -449,6 +642,9 @@ export function TrackScene({ setup, course, chevronColor = '#C6F135', getWeather
           </>
         )}
       </group>
+
+      {/* infield props: field events, podium, tents, camera, cones */}
+      <InfieldDetails layout={layout} accent={setup.venue.accent} indoor={indoor} />
 
       {/* start / finish checker line */}
       <group position={[-layout.straight / 2, 0.036, layout.centerRadius]}>
@@ -634,6 +830,7 @@ export function TrackScene({ setup, course, chevronColor = '#C6F135', getWeather
         accent={setup.venue.accent}
         label={setup.mode === 'STEEPLE' ? 'FINISH' : setup.event.shortName}
         sub={`${setup.venue.city} · ${setup.meet.name}`}
+        getTapeBroken={getTapeBroken}
       />
     </group>
   );

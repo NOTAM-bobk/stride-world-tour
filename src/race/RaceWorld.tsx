@@ -484,13 +484,29 @@ export function RaceWorld({ engine, setup, playerLook, celebration, settings, pa
     [engine],
   );
   const hideBody = settings.cameraMode === 'FIRST_PERSON';
+  const getHype = () => engine.hudCrowdHype;
+  const getTapeBroken = () => engine.runners.some((r) => r.finished);
 
   return (
     <>
       {setup.mode === 'XC' ? (
-        <CrossCountryScene setup={setup} course={course} chevronColor={chevronColor} getWeather={() => engine.currentWeather()} />
+        <CrossCountryScene
+          setup={setup}
+          course={course}
+          chevronColor={chevronColor}
+          getWeather={() => engine.currentWeather()}
+          getHype={getHype}
+          getTapeBroken={getTapeBroken}
+        />
       ) : (
-        <TrackScene setup={setup} course={course} chevronColor={chevronColor} getWeather={() => engine.currentWeather()} getHype={() => engine.hudCrowdHype} />
+        <TrackScene
+          setup={setup}
+          course={course}
+          chevronColor={chevronColor}
+          getWeather={() => engine.currentWeather()}
+          getHype={getHype}
+          getTapeBroken={getTapeBroken}
+        />
       )}
 
       <RunnerEntity

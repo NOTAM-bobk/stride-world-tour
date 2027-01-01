@@ -122,38 +122,39 @@ export function normalizeCareer(career: CareerState): CareerState {
   let ghostSB = career.ghostSB ?? {};
   let history = career.history ?? [];
   if (timingVersion < TIMING_VERSION) {
+    const raceDivision = career.profile?.division ?? 'MALE';
     const convertedPrs: typeof prs = { ...prs };
     for (const id of Object.keys(convertedPrs) as EventId[]) {
       const ev = EVENTS[id];
       const t = convertedPrs[id];
-      if (ev && typeof t === 'number') convertedPrs[id] = toRealTime(ev, t);
+      if (ev && typeof t === 'number') convertedPrs[id] = toRealTime(ev, t, raceDivision);
     }
     prs = convertedPrs;
     const convertedSB: typeof seasonBests = { ...seasonBests };
     for (const id of Object.keys(convertedSB) as EventId[]) {
       const ev = EVENTS[id];
       const sb = convertedSB[id];
-      if (ev && sb) convertedSB[id] = { ...sb, time: toRealTime(ev, sb.time) };
+      if (ev && sb) convertedSB[id] = { ...sb, time: toRealTime(ev, sb.time, raceDivision) };
     }
     seasonBests = convertedSB;
     const convertedGhostPR: typeof ghostPR = { ...ghostPR };
     for (const id of Object.keys(convertedGhostPR) as EventId[]) {
       const ev = EVENTS[id];
       const g = convertedGhostPR[id];
-      if (ev && g) convertedGhostPR[id] = migrateGhost(g, (t) => toRealTime(ev, t), 'PR');
+      if (ev && g) convertedGhostPR[id] = migrateGhost(g, (t) => toRealTime(ev, t, raceDivision), 'PR');
     }
     ghostPR = convertedGhostPR;
     const convertedGhostSB: typeof ghostSB = { ...ghostSB };
     for (const id of Object.keys(convertedGhostSB) as EventId[]) {
       const ev = EVENTS[id];
       const g = convertedGhostSB[id];
-      if (ev && g) convertedGhostSB[id] = migrateGhost(g, (t) => toRealTime(ev, t), 'SB');
+      if (ev && g) convertedGhostSB[id] = migrateGhost(g, (t) => toRealTime(ev, t, raceDivision), 'SB');
     }
     ghostSB = convertedGhostSB;
     history = history.map((r) => {
       const ev = EVENTS[r.eventId];
       if (!ev || typeof r.time !== 'number') return r;
-      const t = toRealTime(ev, r.time);
+      const t = toRealTime(ev, r.time, raceDivision);
       return { ...r, time: t, label: typeof r.label === 'string' ? migrateHistoryLabel(r.label, t) : r.label };
     });
   }

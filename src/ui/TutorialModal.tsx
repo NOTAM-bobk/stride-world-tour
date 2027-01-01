@@ -6,6 +6,7 @@ import { useUiStore } from '../store/useUiStore';
 import { defaultMeetFor } from '../simulation/calendarEngine';
 import { startMeet } from './startMeet';
 import { audioEngine } from '../audio/AudioEngine';
+import { useHasKeyboard } from '../race/MobileControls';
 
 type ControlTab = 'keyboard' | 'touch';
 
@@ -33,7 +34,11 @@ const TOUCH_ROWS: { icon: IconName; label: string; hint: string }[] = [
 /** Short guided tour for new players in their first week. */
 export function TutorialModal() {
   const [step, setStep] = useState(0);
-  const [tab, setTab] = useState<ControlTab>('keyboard');
+  const hasKeyboard = useHasKeyboard();
+  const [tab, setTab] = useState<ControlTab>(() => (hasKeyboard ? 'keyboard' : 'touch'));
+  // Keyboard shortcuts are shown only on devices with a keyboard.
+  const controlTab: ControlTab = hasKeyboard ? tab : 'touch';
+  const controlTabs: ControlTab[] = hasKeyboard ? ['keyboard', 'touch'] : ['touch'];
 
   const closeTutorial = () => {
     useGameStore.getState().finishTutorial();
@@ -80,7 +85,7 @@ export function TutorialModal() {
           </p>
           <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
             {[
-              { icon: 'flag', title: '1. Race', text: 'Press RACE at the top, or pick a meet on the globe. Your first race is ready now.' },
+              { icon: 'flag', title: '1. Race', text: 'Open the home hub and press Quick Race, or pick a meet on the globe. Your first race is ready now.' },
               { icon: 'bolt', title: '2. Train', text: 'Spend energy in the Train tab to earn XP, raise stats and add rating.' },
               { icon: 'users', title: '3. Team', text: 'Do a free Squad Session or Pep Talk in the team room each week.' },
               { icon: 'sparkle', title: '4. Daily goals', text: 'Claim two small goals on the home screen. Keep the streak going!' },
@@ -104,15 +109,15 @@ export function TutorialModal() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="h-display text-3xl">Race Controls</h3>
             <div className="flex gap-1.5" role="tablist" aria-label="Control type">
-              {(['keyboard', 'touch'] as const).map((t) => (
+              {controlTabs.map((t) => (
                 <button
                   key={t}
                   type="button"
                   role="tab"
-                  aria-selected={tab === t}
+                  aria-selected={controlTab === t}
                   onClick={() => setTab(t)}
                   className={`rounded-lg border-2 px-3 py-1.5 font-pixel text-xs font-bold uppercase tracking-wide ${
-                    tab === t ? 'border-lime bg-lime text-ink-950' : 'border-ink-600 bg-ink-800 text-chalk/75 hover:bg-ink-700'
+                    controlTab === t ? 'border-lime bg-lime text-ink-950' : 'border-ink-600 bg-ink-800 text-chalk/75 hover:bg-ink-700'
                   }`}
                 >
                   <Icon name={t === 'keyboard' ? 'book' : 'target'} className="mr-1 inline h-3.5 w-3.5" />
@@ -122,7 +127,7 @@ export function TutorialModal() {
             </div>
           </div>
 
-          {tab === 'keyboard' ? (
+          {controlTab === 'keyboard' ? (
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               {KEY_ROWS.map((r) => (
                 <div key={r.label} className="flex items-center gap-3 border border-white/10 bg-white/[0.035] px-3 py-2.5 clip-corner">

@@ -49,7 +49,7 @@ export function buildRaceSetup(career: CareerState, meet: Meet, settings: Settin
   });
 
   const ghosts = createGhostSpecs(career, event);
-  if (!ghosts.some((g) => g.kind === 'WR')) ghosts.push(buildWorldRecordGhost(event));
+  if (!ghosts.some((g) => g.kind === 'WR')) ghosts.push(buildWorldRecordGhost(event, career.profile.division));
 
   return {
     meet,
@@ -60,6 +60,7 @@ export function buildRaceSetup(career: CareerState, meet: Meet, settings: Settin
     year: career.year,
     week: career.week,
     playerName: career.profile.name,
+    playerDivision: career.profile.division,
     playerCountryCode: career.profile.countryCode,
     playerCountry: countryName(career.profile.countryCode),
     playerFlag: '',

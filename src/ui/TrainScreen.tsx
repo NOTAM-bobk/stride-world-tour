@@ -3,6 +3,7 @@ import { GameHeader } from './GameHeader';
 import { Icon } from './Icon';
 import { Flag } from './Flag';
 import { AthleteViewer } from './AthleteViewer';
+import { LifestyleShop } from './LifeScreen';
 import { useGameStore } from '../store/useGameStore';
 import { useUiStore } from '../store/useUiStore';
 import { audioEngine } from '../audio/AudioEngine';
@@ -17,7 +18,7 @@ import { CELEBRATIONS, HAIR_STYLES, SKIN_TONES } from '../scenes/RunnerModel';
 import { formatMoney, formatTime, formatXp, ordinal } from '../utils/format';
 import type { StatKey } from '../types';
 
-type TrainTab = 'athlete' | 'stats' | 'gear';
+type TrainTab = 'athlete' | 'stats' | 'gear' | 'lifestyle';
 
 const NEWS_COLOR: Record<string, string> = {
   gold: '#FFC53D',
@@ -84,6 +85,7 @@ export function TrainScreen() {
                 { id: 'athlete', label: 'Athlete', icon: 'users' },
                 { id: 'stats', label: 'Attributes', icon: 'bolt' },
                 { id: 'gear', label: 'Gear Locker', icon: 'shoe' },
+                { id: 'lifestyle', label: 'Lifestyle', icon: 'briefcase' },
               ] as const
             ).map((t) => (
               <button
@@ -545,6 +547,29 @@ export function TrainScreen() {
                 </div>
               );
             })}
+          </div>
+        )}
+
+        {tab === 'lifestyle' && (
+          <div className="mt-4 animate-rise-in">
+            <section className="panel p-4 sm:p-5">
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <h2 className="h-display text-3xl sm:text-4xl">Lifestyle Shop</h2>
+                  <p className="text-sm text-chalk/60">One-time buys that give perks for the rest of your career.</p>
+                </div>
+                <button
+                  type="button"
+                  className="font-pixel text-sm font-bold uppercase tracking-wide text-gold hover:text-chalk"
+                  onClick={() => navigate('life')}
+                >
+                  Open Life →
+                </button>
+              </div>
+              <div className="mt-3">
+                <LifestyleShop />
+              </div>
+            </section>
           </div>
         )}
       </main>
