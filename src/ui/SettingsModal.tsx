@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { ModalShell, Toggle } from './Modal';
 import { Icon } from './Icon';
 import { useSettingsStore } from '../store/useSettingsStore';
@@ -12,6 +12,9 @@ import { buildSaveFile, downloadTextFile, parseSaveFile, serializeSave } from '.
 export function SettingsModal({ onClose }: { onClose: () => void }) {
   const settings = useSettingsStore();
   const fileRef = useRef<HTMLInputElement>(null);
+  // Phones: one settings group at a time instead of one long scroll.
+  const [pane, setPane] = useState<'audio' | 'camera' | 'race' | 'saves'>('audio');
+  const hideUnless = (p: typeof pane) => (pane === p ? '' : 'short:hidden');
   const toast = useUiStore((s) => s.showToast);
 
   const testSound = () => {
@@ -68,10 +71,10 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
   };
 
   const volumeRow = (label: string, key: 'masterVolume' | 'sfxVolume' | 'voiceVolume', hint: string) => (
-    <div className="border border-white/10 bg-white/[0.03] px-3 py-2.5 clip-corner">
+    <div className="border border-white/10 bg-white/[0.03] px-3 py-2.5 clip-corner short:px-2 short:py-1.5">
       <div className="flex items-center justify-between">
-        <span className="text-sm font-semibold">{label}</span>
-        <span className="font-display text-lg font-extrabold num text-lime">{Math.round(settings[key] * 100)}%</span>
+        <span className="text-sm font-semibold short:text-xs">{label}</span>
+        <span className="font-display text-lg font-extrabold num text-lime short:text-sm">{Math.round(settings[key] * 100)}%</span>
       </div>
       <input
         type="range"
@@ -80,25 +83,48 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
         step={0.05}
         value={settings[key]}
         onChange={(e) => settings.setSetting(key, Number(e.target.value))}
-        className="mt-2 w-full"
+        className="mt-2 w-full short:mt-1"
         aria-label={label}
       />
-      <div className="mt-0.5 text-xs text-chalk/60">{hint}</div>
+      <div className="mt-0.5 text-xs text-chalk/60 short:hidden">{hint}</div>
     </div>
   );
 
   return (
-    <ModalShell title="Settings" eyebrow="Audio · Accessibility · Saves" onClose={onClose} wide headerAccent="#45D6C4">
-      <div className="grid gap-6 md:grid-cols-2">
+    <ModalShell title="Settings" eyebrow="Audio · Accessibility · Saves" onClose={onClose} wide dense={false} headerAccent="#45D6C4">
+      <div className="mb-2 hidden gap-1 short:flex" role="tablist" aria-label="Settings groups">
+        {(
+          [
+            { id: 'audio', label: 'Audio' },
+            { id: 'camera', label: 'Camera' },
+            { id: 'race', label: 'Race' },
+            { id: 'saves', label: 'Saves' },
+          ] as const
+        ).map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={pane === t.id}
+            onClick={() => setPane(t.id)}
+            className={`flex-1 border-2 px-2 py-1 font-pixel text-[10px] font-bold uppercase tracking-wide ${
+              pane === t.id ? 'border-ink-950 bg-lime text-ink-950' : 'border-ink-600 bg-ink-800 text-chalk/80'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <div className="grid gap-6 md:grid-cols-2 short:block">
         {/* Audio */}
-        <section>
-          <div className="mb-2.5 flex items-center justify-between">
-            <h3 className="h-display text-xl text-lime">Audio</h3>
+        <section className={hideUnless('audio')}>
+          <div className="mb-2.5 flex items-center justify-between short:mb-1.5">
+            <h3 className="h-display text-xl text-lime short:text-sm">Audio</h3>
             <button type="button" className="btn-ghost !px-3 !py-1.5 !text-[11px]" onClick={testSound}>
               <Icon name="volume" className="h-3.5 w-3.5" /> Test sound
             </button>
           </div>
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2 short:grid short:grid-cols-2 short:gap-1.5">
             {volumeRow('Master volume', 'masterVolume', 'Overall game loudness.')}
             {volumeRow('Sound effects', 'sfxVolume', 'Crowd, footsteps, starter pistol, UI.')}
             {volumeRow('Announcer voice', 'voiceVolume', 'Commentary & crowd announcer.')}
@@ -119,12 +145,13 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
 
         {/* Camera & accessibility */}
         <section>
-          <h3 className="h-display mb-2.5 text-xl text-lime">Camera &amp; Accessibility</h3>
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-3 border border-white/10 bg-white/[0.03] px-3 py-2.5 clip-corner">
+          <div className={hideUnless('camera')}>
+          <h3 className="h-display mb-2.5 text-xl text-lime short:mb-1.5 short:text-sm">Camera &amp; Accessibility</h3>
+          <div className="flex flex-col gap-2 short:grid short:grid-cols-2 short:gap-1.5">
+            <div className="flex items-center justify-between gap-3 border border-white/10 bg-white/[0.03] px-3 py-2.5 clip-corner short:gap-2 short:px-2 short:py-1.5">
               <span>
-                <span className="block text-sm font-semibold">Default camera</span>
-                <span className="block text-xs text-chalk/65">Toggle any time in a race with C.</span>
+                <span className="block text-sm font-semibold short:text-xs">Default camera</span>
+                <span className="block text-xs text-chalk/65 short:hidden">Toggle any time in a race with C.</span>
               </span>
               <div className="flex gap-1.5">
                 {(['THIRD_PERSON', 'FIRST_PERSON'] as const).map((m) => (
@@ -132,7 +159,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                     key={m}
                     type="button"
                     onClick={() => settings.setSetting('cameraMode', m)}
-                    className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider clip-btn border ${
+                    className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider clip-btn border short:px-1.5 short:py-1 short:text-[9px] ${
                       settings.cameraMode === m ? 'bg-cyan text-ink-900 border-cyan' : 'bg-white/5 border-white/15 text-chalk/70 hover:bg-white/10'
                     }`}
                   >
@@ -160,9 +187,11 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
               onChange={(v) => settings.setSetting('colorblindLines', v)}
             />
           </div>
+          </div>
 
-          <h3 className="h-display mb-2.5 mt-5 text-xl text-lime">Difficulty</h3>
-          <div className="grid grid-cols-3 gap-2">
+          <div className={hideUnless('race')}>
+          <h3 className="h-display mb-2.5 mt-5 text-xl text-lime short:mb-1.5 short:mt-0 short:text-sm">Difficulty</h3>
+          <div className="grid grid-cols-3 gap-2 short:gap-1.5">
             {(Object.keys(DIFFICULTY_META) as Difficulty[]).map((d) => {
               const meta = DIFFICULTY_META[d];
               const active = settings.difficulty === d;
@@ -171,21 +200,21 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                   key={d}
                   type="button"
                   onClick={() => settings.setSetting('difficulty', d)}
-                  className={`border p-2.5 text-left clip-corner transition-colors ${
+                  className={`border p-2.5 text-left clip-corner transition-colors short:p-1.5 ${
                     active ? 'border-lime bg-lime/15' : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.07]'
                   }`}
                 >
                   <div className={`font-display text-lg font-extrabold uppercase leading-none ${active ? 'text-lime' : ''}`}>
                     {meta.label}
                   </div>
-                  <div className="mt-1 text-[11px] leading-snug text-chalk/55">{meta.blurb}</div>
+                  <div className="mt-1 text-[11px] leading-snug text-chalk/55 short:text-[9px]">{meta.blurb}</div>
                 </button>
               );
             })}
           </div>
 
-          <h3 className="h-display mb-2.5 mt-5 text-xl text-lime">Ghost runners</h3>
-          <div className="grid grid-cols-3 gap-2">
+          <h3 className="h-display mb-2.5 mt-5 text-xl text-lime short:mb-1.5 short:mt-2 short:text-sm">Ghost runners</h3>
+          <div className="grid grid-cols-3 gap-2 short:gap-1.5">
             {(
               [
                 { key: 'pr', label: 'PR ghost', hint: 'Your best ever' },
@@ -197,7 +226,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                 key={g.key}
                 type="button"
                 onClick={() => settings.setGhost(g.key, !settings.ghosts[g.key])}
-                className={`border px-2.5 py-2 text-left clip-corner transition-colors ${
+                className={`border px-2.5 py-2 text-left clip-corner transition-colors short:px-1.5 short:py-1 ${
                   settings.ghosts[g.key] ? 'border-cyan bg-cyan/15' : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.07]'
                 }`}
                 aria-pressed={settings.ghosts[g.key]}
@@ -209,17 +238,18 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
               </button>
             ))}
           </div>
+          </div>
         </section>
       </div>
 
       {/* Save management */}
-      <section className="mt-6 border-t border-white/10 pt-5">
-        <h3 className="h-display mb-2.5 text-xl text-lime">Save Data</h3>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button type="button" className="btn-cyan !py-2.5 !text-xs" onClick={exportSave}>
+      <section className={`mt-6 border-t border-white/10 pt-5 short:mt-0 short:border-t-0 short:pt-0 ${hideUnless('saves')}`}>
+        <h3 className="h-display mb-2.5 text-xl text-lime short:mb-1.5 short:text-sm">Save Data</h3>
+        <div className="flex flex-wrap items-center gap-2.5 short:grid short:grid-cols-2 short:gap-1.5">
+          <button type="button" className="btn-cyan !py-2.5 !text-xs short:!py-1.5 short:!text-[10px]" onClick={exportSave}>
             <Icon name="download" className="h-4 w-4" /> Export save
           </button>
-          <button type="button" className="btn-ghost !py-2.5 !text-xs" onClick={() => fileRef.current?.click()}>
+          <button type="button" className="btn-ghost !py-2.5 !text-xs short:!py-1.5 short:!text-[10px]" onClick={() => fileRef.current?.click()}>
             <Icon name="upload" className="h-4 w-4" /> Import save
           </button>
           <input
@@ -235,7 +265,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           />
           <button
             type="button"
-            className="btn-ghost !py-2.5 !text-xs"
+            className="btn-ghost !py-2.5 !text-xs short:!py-1.5 short:!text-[10px]"
             onClick={() => {
               settings.resetSettings();
               toast('Settings reset to defaults.', 'info');
@@ -245,7 +275,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           </button>
           <button
             type="button"
-            className="btn-cyan !py-2.5 !text-xs"
+            className="btn-cyan !py-2.5 !text-xs short:!py-1.5 short:!text-[10px]"
             data-testid="replay-tutorial"
             onClick={() => {
               onClose();
@@ -255,7 +285,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
             <Icon name="book" className="h-4 w-4" /> Replay tutorial
           </button>
         </div>
-        <p className="mt-2.5 text-xs leading-relaxed text-chalk/60">
+        <p className="mt-2.5 text-xs leading-relaxed text-chalk/60 short:mt-1.5 short:text-[10px]">
           Saves automatically in this browser. Export a backup to move to another device.
         </p>
       </section>

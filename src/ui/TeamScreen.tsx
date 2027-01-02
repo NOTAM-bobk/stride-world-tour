@@ -88,18 +88,19 @@ export function TeamScreen() {
   };
 
   return (
-    <div className="min-h-screen bg-ink-950">
+    <div className="app-screen min-h-screen bg-ink-950">
       <GameHeader active="team" />
-      <main className="mx-auto max-w-5xl px-3 py-5 sm:px-5 sm:py-7 short:px-3 short:py-3">
+      <main className="app-main mx-auto max-w-5xl px-3 py-5 sm:px-5 sm:py-7 short:flex short:flex-col">
         {/* Tabs first: coaches, sponsors and rivals. Cash sits on the right. */}
-        <div className="flex flex-wrap items-center justify-between gap-3 short:gap-2">
-          <div className="flex flex-wrap gap-2 short:gap-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 short:shrink-0 short:gap-2">
+          <div className="flex flex-wrap gap-2 short:gap-1">
             {(
               [
                 { id: 'coaches', label: 'Coaches', icon: 'users' },
                 { id: 'sponsors', label: 'Sponsors', icon: 'briefcase' },
                 { id: 'rivals', label: 'Rivals', icon: 'target' },
                 { id: 'teammates', label: 'Teammates', icon: 'users' },
+                { id: 'room', label: 'Team Room', icon: 'sparkle' },
               ] as const
             ).map((t) => (
               <button
@@ -107,7 +108,7 @@ export function TeamScreen() {
                 type="button"
                 onClick={() => setTab(t.id)}
                 aria-pressed={tab === t.id}
-                className={`inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 font-pixel text-base font-bold uppercase tracking-wide transition-[background-color,box-shadow,transform] duration-100 sm:text-lg short:gap-1 short:px-2.5 short:py-1.5 short:text-[11px] ${
+                className={`inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 font-pixel text-base font-bold uppercase tracking-wide transition-[background-color,box-shadow,transform] duration-100 sm:text-lg short:gap-1 short:px-2 short:py-1 short:text-[10px] short:shadow-[0_2px_0_rgba(3,2,18,0.55)] ${t.id === 'room' ? 'hidden short:inline-flex' : ''} ${
                   tab === t.id
                     ? 'border-ink-950 bg-gold text-ink-950 shadow-[0_4px_0_#9a6400]'
                     : 'border-ink-600 bg-ink-800 text-chalk shadow-[0_4px_0_rgba(3,2,18,0.55)] hover:bg-ink-700'
@@ -117,14 +118,14 @@ export function TeamScreen() {
               </button>
             ))}
           </div>
-          <div className="rounded-xl border-2 border-ink-700 bg-ink-850 px-3.5 py-2 shadow-[0_4px_0_rgba(3,2,18,0.5)] short:px-2.5 short:py-1">
+          <div className="rounded-xl border-2 border-ink-700 bg-ink-850 px-3.5 py-2 shadow-[0_4px_0_rgba(3,2,18,0.5)] short:hidden">
             <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/65 short:text-[9px]">Cash</div>
             <div className="font-display text-2xl leading-none text-gold short:text-lg">{formatMoney(career.money)}</div>
           </div>
         </div>
 
-        {tab === 'coaches' && (
-          <div className="stagger mt-4 flex flex-col gap-3">
+        {(tab === 'coaches' || tab === 'room') && (
+          <div className={`stagger mt-4 flex flex-col gap-3 short:mt-2 short:min-h-0 short:flex-1 ${tab === 'room' ? 'short:hidden' : 'rail rail-fill'}`}>
             {COACHES.map((coach) => {
               const current = coach.id === career.coachId;
               const locked = rank.index < coach.rankMin;
@@ -132,22 +133,22 @@ export function TeamScreen() {
               return (
                 <div
                   key={coach.id}
-                  className={`rounded-xl border-2 p-4 shadow-[0_4px_0_rgba(3,2,18,0.5)] ${
+                  className={`rounded-xl border-2 p-4 shadow-[0_4px_0_rgba(3,2,18,0.5)] short:p-2.5 short:shadow-[0_2px_0_rgba(3,2,18,0.5)] ${
                     current ? 'border-lime/60 bg-lime/[0.07]' : locked ? 'border-ink-700 bg-ink-900/50 opacity-70' : 'border-ink-700 bg-ink-850'
                   }`}
                 >
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between short:h-full short:flex-col short:gap-2">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="h-3 w-3 shrink-0 rounded-sm" style={{ background: coach.color }} />
-                        <span className="font-display text-2xl leading-none tracking-wide">{coach.name}</span>
+                        <span className="font-display text-2xl leading-none tracking-wide short:text-base">{coach.name}</span>
                         <span className="rounded-md bg-ink-800 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-chalk/70">{coach.role}</span>
                         {current && (
                           <span className="rounded-md bg-lime px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-ink-950">Current coach</span>
                         )}
                       </div>
-                      <p className="mt-1.5 text-sm text-chalk/65">{coach.blurb}</p>
-                      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-bold">
+                      <p className="mt-1.5 text-sm text-chalk/65 short:text-[11px] short:leading-snug">{coach.blurb}</p>
+                      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-bold short:mt-1 short:gap-x-2 short:text-[10px]">
                         <span className="text-cyan">+{Math.round(coach.xpBonus * 100)}% XP</span>
                         <span className="text-lime">−{Math.round((1 - coach.strainFactor) * 100)}% strain</span>
                         {coach.kickBonus > 0 && <span className="text-gold">+{Math.round(coach.kickBonus * 100)}% kick</span>}
@@ -155,11 +156,11 @@ export function TeamScreen() {
                         {coach.pacingAid && <span className="text-cyan">Pacing aid</span>}
                       </div>
                     </div>
-                    <div className="shrink-0 sm:text-right">
+                    <div className="shrink-0 sm:text-right short:mt-auto short:text-left">
                       {!current && (
                         <button
                           type="button"
-                          className="btn-primary !px-4 !py-2.5 !text-xs"
+                          className="btn-primary !px-4 !py-2.5 !text-xs short:w-full short:!px-2 short:!py-1.5 short:!text-[10px]"
                           disabled={locked || poor}
                           onClick={() => handleHire(coach.id)}
                         >
@@ -176,16 +177,16 @@ export function TeamScreen() {
         )}
 
         {tab === 'sponsors' && (
-          <div className="stagger mt-4 flex flex-col gap-3">
+          <div className="stagger rail rail-fill mt-4 flex flex-col gap-3 short:mt-2 short:min-h-0 short:flex-1">
             {activeSponsor && career.sponsor && (
-              <div className="rounded-xl border-2 border-cyan/50 bg-cyan/[0.07] p-4 shadow-[0_4px_0_rgba(3,2,18,0.5)]">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="rounded-xl border-2 border-cyan/50 bg-cyan/[0.07] p-4 shadow-[0_4px_0_rgba(3,2,18,0.5)] short:p-2.5 short:shadow-[0_2px_0_rgba(3,2,18,0.5)]">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between short:h-full short:flex-col short:gap-2">
                   <div>
                     <div className="text-[11px] font-bold uppercase tracking-wide text-cyan">Active contract</div>
-                    <div className="mt-0.5 font-display text-3xl leading-none tracking-wide">
+                    <div className="mt-0.5 font-display text-3xl leading-none tracking-wide short:text-lg">
                       {activeSponsor.name} <span className="text-lg text-chalk/60">· {activeSponsor.tier}</span>
                     </div>
-                    <p className="mt-1.5 text-sm text-chalk/70">{activeSponsor.objective.label}</p>
+                    <p className="mt-1.5 text-sm text-chalk/70 short:text-[11px]">{activeSponsor.objective.label}</p>
                   </div>
                   <button type="button" className="btn-ghost !px-3.5 !py-2 !text-xs" onClick={handleDrop}>
                     Drop contract
@@ -214,19 +215,19 @@ export function TeamScreen() {
               return (
                 <div
                   key={s.id}
-                  className={`rounded-xl border-2 p-4 shadow-[0_4px_0_rgba(3,2,18,0.5)] ${
+                  className={`rounded-xl border-2 p-4 shadow-[0_4px_0_rgba(3,2,18,0.5)] short:p-2.5 short:shadow-[0_2px_0_rgba(3,2,18,0.5)] ${
                     isActive ? 'border-cyan/50 bg-cyan/[0.07]' : locked ? 'border-ink-700 bg-ink-900/50 opacity-70' : 'border-ink-700 bg-ink-850'
                   }`}
                 >
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between short:h-full short:flex-col short:gap-2">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="h-3 w-3 shrink-0 rounded-sm" style={{ background: s.color }} />
-                        <span className="font-display text-2xl leading-none tracking-wide">{s.name}</span>
+                        <span className="font-display text-2xl leading-none tracking-wide short:text-base">{s.name}</span>
                         <span className="rounded-md bg-ink-800 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-chalk/70">{s.tier}</span>
                       </div>
-                      <p className="mt-1.5 text-sm text-chalk/65">{s.blurb}</p>
-                      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-bold">
+                      <p className="mt-1.5 text-sm text-chalk/65 short:text-[11px] short:leading-snug">{s.blurb}</p>
+                      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-bold short:mt-1 short:gap-x-2 short:text-[10px]">
                         <span className="text-lime">Signing {formatMoney(s.signingBonus)}</span>
                         <span className="text-gold">Reward {formatMoney(s.reward)}</span>
                         <span className="text-cyan">+{formatXp(s.rewardXp)}</span>
@@ -235,13 +236,13 @@ export function TeamScreen() {
                       </div>
                       <div className="mt-1.5 text-xs text-chalk/65">Goal: {s.objective.label}</div>
                     </div>
-                    <div className="shrink-0 sm:text-right">
+                    <div className="shrink-0 sm:text-right short:mt-auto short:text-left">
                       {isActive ? (
                         <span className="rounded-md bg-cyan px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-ink-950">Signed</span>
                       ) : (
                         <button
                           type="button"
-                          className="btn-primary !px-4 !py-2.5 !text-xs"
+                          className="btn-primary !px-4 !py-2.5 !text-xs short:w-full short:!px-2 short:!py-1.5 short:!text-[10px]"
                           disabled={locked || blocked}
                           onClick={() => handleAccept(s.id)}
                         >
@@ -257,8 +258,8 @@ export function TeamScreen() {
         )}
 
         {tab === 'rivals' && (
-          <div className="stagger mt-4 flex flex-col gap-3">
-            <p className="text-xs leading-relaxed text-chalk/60">
+          <div className="stagger rail rail-fill rail-wide mt-4 flex flex-col gap-3 short:mt-2 short:min-h-0 short:flex-1">
+            <p className="text-xs leading-relaxed text-chalk/60 short:hidden">
               One free rematch per week (no travel cost). Win it to settle the feud and claim the cash + XP payoff.
             </p>
             {career.rivals.length === 0 && <p className="text-sm text-chalk/55">No rivals yet. Keep racing and one will emerge.</p>}
@@ -270,12 +271,12 @@ export function TeamScreen() {
               const rematchMeet = buildRematchMeet(career, r.id, r.lastMeet ?? undefined);
               const rematchCheck = rematchMeet ? canEnterMeet(career, rematchMeet) : null;
               return (
-                <div key={r.id} className="rounded-xl border-2 border-ink-700 bg-ink-850 p-4 shadow-[0_4px_0_rgba(3,2,18,0.5)]" data-testid={`rival-card-${r.id}`}>
+                <div key={r.id} className="rounded-xl border-2 border-ink-700 bg-ink-850 p-4 shadow-[0_4px_0_rgba(3,2,18,0.5)] short:p-2.5 short:shadow-[0_2px_0_rgba(3,2,18,0.5)]" data-testid={`rival-card-${r.id}`}>
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <Flag code={r.countryCode} className="h-6 w-9" />
                       <div>
-                        <div className="font-display text-3xl leading-none tracking-wide">{r.name}</div>
+                        <div className="font-display text-3xl leading-none tracking-wide short:text-base">{r.name}</div>
                         <div className="mt-0.5 text-xs text-chalk/55">
                           {meta.label} · Rival since {RANKS[r.sinceRank].name}
                         </div>
@@ -283,7 +284,7 @@ export function TeamScreen() {
                     </div>
                     <div className="text-right">
                       <div className="text-[11px] font-bold uppercase tracking-wide text-chalk/65">Head to head</div>
-                      <div className="font-display text-3xl leading-none">
+                      <div className="font-display text-3xl leading-none short:text-xl">
                         <span className="text-lime">{r.wins}</span>
                         <span className="mx-1 text-chalk/35">–</span>
                         <span className="text-berry">{r.losses}</span>
@@ -292,7 +293,7 @@ export function TeamScreen() {
                     </div>
                   </div>
 
-                  <div className="mt-3 rounded-lg border border-white/10 bg-ink-900/70 p-3">
+                  <div className="mt-3 rounded-lg border border-white/10 bg-ink-900/70 p-3 short:mt-2 short:p-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="label text-berry">
                         Chapter {chapter.step + 1}: {chapter.title}
@@ -303,7 +304,7 @@ export function TeamScreen() {
                       <div className="h-full rounded-none bg-gradient-to-r from-flame-400 to-gold" style={{ width: `${heat}%` }} />
                     </div>
                     <p className="mt-1.5 text-xs text-chalk/65">{chapter.blurb}</p>
-                    {r.talk && <p className="mt-2 text-sm italic leading-snug text-chalk/85">“{r.talk}”</p>}
+                    {r.talk && <p className="mt-2 text-sm italic short:text-[11px] leading-snug text-chalk/85">“{r.talk}”</p>}
                     {!r.payoffClaimed ? (
                       <p className="mt-1.5 text-xs font-bold text-gold">
                         Payoff if you settle it: {formatMoney(rivalPayoffMoney(rank.index))} + {rivalPayoffXp(rank.index)} XP
@@ -317,7 +318,7 @@ export function TeamScreen() {
                     {rematchMeet && rematchCheck?.ok && (
                       <button
                         type="button"
-                        className="btn-lime !px-4 !py-2 !text-xs"
+                        className="btn-lime !px-4 !py-2 !text-xs short:!px-2 short:!py-1.5 short:!text-[10px]"
                         title="Free rematch: no travel cost, does not use your weekly race"
                         onClick={() => handleRematch(r.id, r.lastMeet ?? undefined)}
                       >
@@ -329,7 +330,7 @@ export function TeamScreen() {
                       <span className="text-[11px] font-bold text-chalk/55">Rematches run: {r.rematches}</span>
                     )}
                   </div>
-                  <p className="mt-2 text-xs text-chalk/55">{meta.blurb}</p>
+                  <p className="mt-2 text-xs text-chalk/55 short:hidden">{meta.blurb}</p>
                 </div>
               );
             })}
@@ -337,8 +338,8 @@ export function TeamScreen() {
         )}
 
         {tab === 'teammates' && (
-          <div className="stagger mt-4 flex flex-col gap-3" data-testid="teammates-tab">
-            <p className="text-xs leading-relaxed text-chalk/60">
+          <div className="stagger rail rail-fill mt-4 flex flex-col gap-3 short:mt-2 short:min-h-0 short:flex-1" data-testid="teammates-tab">
+            <p className="text-xs leading-relaxed text-chalk/60 short:hidden">
               Runners you teamed up with. Tap a runner in any race result and choose Team up to add them here.
             </p>
             {teammates.length === 0 && <p className="text-sm text-chalk/55">No teammates yet.</p>}
@@ -347,14 +348,14 @@ export function TeamScreen() {
               return (
                 <div
                   key={m.id}
-                  className="rounded-xl border-2 border-ink-700 bg-ink-850 p-4 shadow-[0_4px_0_rgba(3,2,18,0.5)]"
+                  className="rounded-xl border-2 border-ink-700 bg-ink-850 p-4 shadow-[0_4px_0_rgba(3,2,18,0.5)] short:p-2.5 short:shadow-[0_2px_0_rgba(3,2,18,0.5)]"
                   data-testid={`teammate-card-${m.id}`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <Flag code={m.countryCode} className="h-6 w-9" />
                       <div>
-                        <div className="font-display text-3xl leading-none tracking-wide">{m.name}</div>
+                        <div className="font-display text-3xl leading-none tracking-wide short:text-base">{m.name}</div>
                         <div className="mt-0.5 text-xs text-chalk/55">
                           {meta?.label ?? 'Runner'} · Teammate since {RANKS[m.sinceRank]?.name ?? m.sinceRank}
                         </div>
@@ -364,7 +365,7 @@ export function TeamScreen() {
                       <Icon name="users" className="h-3.5 w-3.5" /> TEAMMATE
                     </span>
                   </div>
-                  {meta && <p className="mt-2 text-xs text-chalk/55">{meta.blurb}</p>}
+                  {meta && <p className="mt-2 text-xs text-chalk/55 short:hidden">{meta.blurb}</p>}
                 </div>
               );
             })}
@@ -372,24 +373,24 @@ export function TeamScreen() {
         )}
 
         {/* Team Room: free weekly tasks open from week 1 */}
-        <section className="panel mt-4 p-4 sm:p-5 short:mt-3 short:p-3" data-testid="team-room">
+        <section className={`panel mt-4 p-4 sm:p-5 short:mt-2 short:p-2.5 ${tab === 'room' ? '' : 'short:hidden'}`} data-testid="team-room">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="label text-cyan">Free every week</div>
-              <h2 className="h-display text-2xl sm:text-3xl">Team Room</h2>
+              <h2 className="h-display text-2xl sm:text-3xl short:text-lg">Team Room</h2>
             </div>
             <span className="chip bg-white/10 text-chalk/70 num">
               {teamDone.length}/{TEAM_TASKS.length} done this week
             </span>
           </div>
-          <div className="stagger mt-3 grid gap-2.5 sm:grid-cols-2">
+          <div className="stagger mt-3 grid gap-2.5 sm:grid-cols-2 short:mt-1.5 short:gap-1.5">
             {TEAM_TASKS.map((t) => {
               const done = teamDone.includes(t.id);
               const lowEnergy = t.energy < 0 && career.energy < -t.energy;
               return (
                 <div
                   key={t.id}
-                  className={`flex flex-col rounded-xl border-2 p-3.5 shadow-[0_4px_0_rgba(3,2,18,0.5)] ${
+                  className={`flex flex-col rounded-xl border-2 p-3.5 shadow-[0_4px_0_rgba(3,2,18,0.5)] short:p-2 ${
                     done ? 'border-lime/50 bg-lime/[0.06]' : 'border-ink-700 bg-ink-850'
                   }`}
                 >
@@ -401,8 +402,8 @@ export function TeamScreen() {
                       <Icon name={(done ? 'check' : (t.icon as IconName))} className="h-5 w-5" />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <div className="font-display text-2xl leading-none tracking-wide">{t.name}</div>
-                      <p className="mt-1 text-xs leading-snug text-chalk/60">{t.blurb}</p>
+                      <div className="font-display text-2xl leading-none tracking-wide short:text-base">{t.name}</div>
+                      <p className="mt-1 text-xs leading-snug text-chalk/60 short:text-[10px]">{t.blurb}</p>
                     </div>
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold">
@@ -421,7 +422,7 @@ export function TeamScreen() {
                     </span>
                     <button
                       type="button"
-                      className="btn-primary !px-4 !py-2 !text-xs"
+                      className="btn-primary !px-4 !py-2 !text-xs short:!px-2.5 short:!py-1 short:!text-[10px]"
                       disabled={done || lowEnergy}
                       onClick={() => handleTeamTask(t.id)}
                       data-testid={`team-task-${t.id}`}
