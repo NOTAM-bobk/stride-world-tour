@@ -317,9 +317,13 @@ export class RaceEngine {
     });
     this.runners.push(this.player);
 
-    // Bots
+    // Bots: on the track every other runner holds lane one (a small stagger
+    // keeps the pack readable); cross country keeps its spread across the trail.
+    const laneOneLat = this.isXc ? null : this.course.latMin + (this.course.layout?.laneWidth ?? 1.2) / 2;
     setup.bots.forEach((bot, i) => {
-      const latClamp = clamp(bot.preferredLat, this.course.latMin + 0.25, this.course.latMax - 0.25);
+      const latClamp = this.isXc
+        ? clamp(bot.preferredLat, this.course.latMin + 0.25, this.course.latMax - 0.25)
+        : clamp((laneOneLat ?? 1.1) + ((i % 5) - 2) * 0.14, this.course.latMin + 0.2, this.course.latMax - 0.25);
       this.runners.push(
         mkRunner({
           id: bot.id,
@@ -426,7 +430,7 @@ export class RaceEngine {
 
   private ghostLatAt(s: number): number {
     if (this.isXc) return this.course.bestLineLat(s) ?? 0;
-    return 1.45;
+    return this.course.latMin + (this.course.layout?.laneWidth ?? 1.2) / 2;
   }
 
   private updateGhostPositions(clock: number): void {
@@ -504,7 +508,7 @@ export class RaceEngine {
       }
     }
 
-    const finishers: { runner: SimRunner; finishTime: number }[] = [];
+    const finishers: { runner: SimRunner; finishTime: number; nextS: number }[] = [];
     const total = this.totalMeters;
 
     // Player
@@ -513,7 +517,7 @@ export class RaceEngine {
       if (res.nextS >= total) {
         const denom = Math.max(1e-4, res.nextS - this.player.s);
         const frac = clamp((total - this.player.s) / denom, 0, 1);
-        finishers.push({ runner: this.player, finishTime: prevElapsed + frac * simDt });
+        finishers.push({ runner: this.player, finishTime: prevElapsed + frac * simDt, nextS: res.nextS });
       } else {
         this.player.s = res.nextS;
         this.checkLapEvents(this.player, res.nextS);
@@ -527,7 +531,7 @@ export class RaceEngine {
       if (res.nextS >= total) {
         const denom = Math.max(1e-4, res.nextS - r.s);
         const frac = clamp((total - r.s) / denom, 0, 1);
-        finishers.push({ runner: r, finishTime: prevElapsed + frac * simDt });
+        finishers.push({ runner: r, finishTime: prevElapsed + frac * simDt, nextS: res.nextS });
       } else {
         r.s = res.nextS;
       }
@@ -536,11 +540,13 @@ export class RaceEngine {
     // Register finishes in true time order
     finishers.sort((a, b) => a.finishTime - b.finishTime);
     for (const f of finishers) {
-      this.registerFinish(f.runner, f.finishTime);
+      this.registerFinish(f.runner, f.finishTime, f.nextS);
     }
-    // Finished runners keep reacting while the rest of the field comes home.
+    // Finished runners ease down past the line, then react while the rest of the field comes home.
     for (const r of all) {
-      if (r.finished) r.celebrationT += simDt;
+      if (!r.finished) continue;
+      this.stepRunout(r, simDt);
+      if (r.v <= 0) r.celebrationT += simDt;
     }
 
     // Ghosts follow the race clock (frozen at the player's finish)
@@ -927,17 +933,18 @@ export class RaceEngine {
     b.v += (target - b.v) * Math.min(1, k * dt);
     b.maxSpeedSeen = Math.max(b.maxSpeedSeen, b.v);
 
-    // Lateral steering: hold preferred lane, drift to pass, follow XC ideal line.
+    // Lateral steering: on the track everyone holds lane one; cross country
+    // runners drift to pass and follow the ideal racing line.
     let tgtLat = b.preferredLat;
-    for (const o of all) {
-      if (o === b) continue;
-      const ds = o.s - b.s;
-      if (ds > 0.4 && ds < 3.0 && Math.abs(o.lat - b.lat) < 0.75) {
-        tgtLat = b.lat + (b.lat < this.course.latMax - 1.0 ? 0.9 : -0.9);
-        break;
-      }
-    }
     if (this.isXc) {
+      for (const o of all) {
+        if (o === b) continue;
+        const ds = o.s - b.s;
+        if (ds > 0.4 && ds < 3.0 && Math.abs(o.lat - b.lat) < 0.75) {
+          tgtLat = b.lat + (b.lat < this.course.latMax - 1.0 ? 0.9 : -0.9);
+          break;
+        }
+      }
       const ideal = this.course.bestLineLat(b.s) ?? 0;
       tgtLat = ideal * 0.7 + b.preferredLat * 0.45;
     }
@@ -997,11 +1004,27 @@ export class RaceEngine {
     }
   }
 
-  private registerFinish(r: SimRunner, finishTime: number): void {
+  /**
+   * Finished runners do not stop dead on the line: they stride through the
+   * finish and ease down over a couple of seconds. They only start reacting
+   * (celebrating, dropping to their knees) once they have stopped.
+   */
+  private stepRunout(r: SimRunner, dt: number): void {
+    if (r.v <= 0) return;
+    r.v *= Math.exp(-1.2 * dt);
+    if (r.v < 0.8 || r.s >= this.totalMeters + 24) r.v = 0;
+    if (r.v <= 0) return;
+    r.s += r.v * dt;
+    r.stridePhase += strideRateFor(r.v) * dt * Math.PI * 2;
+  }
+
+  private registerFinish(r: SimRunner, finishTime: number, nextS?: number): void {
     if (r.finished) return;
     r.finished = true;
-    r.s = this.totalMeters;
+    // Keep any distance covered past the line this tick; the run-out takes it from here.
+    r.s = Math.max(this.totalMeters, nextS ?? this.totalMeters);
     r.finishTime = Math.max(0, finishTime);
+    r.kicking = false;
     r.placement = this.finishedOrder.length + 1;
     this.finishedOrder.push(r);
     // Final partial lap split
@@ -1034,8 +1057,6 @@ export class RaceEngine {
       r.finishMood = mood;
       r.celebration =
         mood === 'CELEBRATE' ? BOT_CELEBRATIONS[hashInt('finish-celebration', r.noiseSeed, r.placement) % BOT_CELEBRATIONS.length] : null;
-      // Runners who cross after the player start reacting a little later, in real order.
-      if (this.playerDone) r.celebrationT = -Math.min(1.5, Math.max(0, r.finishTime - this.player.finishTime));
     }
 
     // Photo finish: the leading two cross within 0.35 realistic seconds of each other.
@@ -1067,23 +1088,26 @@ export class RaceEngine {
     this.elapsed += dt;
     const prevElapsed = this.elapsed - dt;
     for (const r of all) r.drafting = false;
-    const finishers: { runner: SimRunner; finishTime: number }[] = [];
+    const finishers: { runner: SimRunner; finishTime: number; nextS: number }[] = [];
     for (const r of all) {
       if (r.isPlayer || r.finished) continue;
       const res = this.updateBot(r, dt, all);
       if (res.nextS >= total) {
         const denom = Math.max(1e-4, res.nextS - r.s);
         const frac = clamp((total - r.s) / denom, 0, 1);
-        finishers.push({ runner: r, finishTime: prevElapsed + frac * dt });
+        finishers.push({ runner: r, finishTime: prevElapsed + frac * dt, nextS: res.nextS });
       } else {
         r.s = res.nextS;
       }
     }
     finishers.sort((a, b) => a.finishTime - b.finishTime);
-    for (const f of finishers) this.registerFinish(f.runner, f.finishTime);
-    // Finished runners keep celebrating; the rest are still running in.
+    for (const f of finishers) this.registerFinish(f.runner, f.finishTime, f.nextS);
+    // Every finisher, the player included, eases down past the line before reacting;
+    // the rest of the field is still running in.
     for (const r of all) {
-      if (r.finished) r.celebrationT += dt;
+      if (!r.finished) continue;
+      this.stepRunout(r, dt);
+      if (r.v <= 0) r.celebrationT += dt;
     }
   }
 

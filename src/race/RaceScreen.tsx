@@ -450,7 +450,7 @@ function RaceSession({ setup }: { setup: RaceSetup }) {
         </GLBoundary>
       </div>
 
-      {!summary && <RaceHUD setup={setup} ghostLabel={ghostLabel} />}
+      {!summary && <RaceHUD setup={setup} />}
 
       {touchControls && !summary && !paused && !glLost && (
         <MobileControls

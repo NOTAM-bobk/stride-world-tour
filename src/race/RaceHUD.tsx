@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type CSSProperties } from 'react';
 import type { HudSnapshot, RaceSetup } from '../types';
 import { useRaceStore } from '../store/useRaceStore';
 import { getCourse, type Course } from '../race/course';
@@ -11,8 +11,8 @@ import { useHasKeyboard, useTouchControls } from './MobileControls';
 /* ----------------------------- Minimap ----------------------------- */
 
 function toSvg(u: number, v: number): [number, number] {
-  const padX = 14;
-  const padY = 12;
+  const padX = 12;
+  const padY = 10;
   const w = 200 - padX * 2;
   const h = 132 - padY * 2;
   return [padX + u * w, padY + v * h];
@@ -27,77 +27,67 @@ function pathD(points: [number, number][], closed: boolean): string {
   return parts.join(' ') + (closed ? ' Z' : '');
 }
 
+/** Marker style that glides between HUD updates so the map moves smoothly. */
+function markerStyle(x: number, y: number): CSSProperties {
+  return { transform: `translate(${x}px, ${y}px)`, transition: 'transform 110ms linear' };
+}
+
 function Minimap({ course, hud }: { course: Course; hud: HudSnapshot }) {
   const isXc = course.kind === 'XC';
   return (
-    <svg
-      viewBox="0 0 200 132"
-      className="block w-[13.5rem] xl:w-[15rem]"
-      shapeRendering="crispEdges"
-      role="img"
-      aria-label="Course minimap"
-    >
-      <rect x="0" y="0" width="200" height="132" fill="#07061A" />
-      {/* pixel radar grid */}
-      {[20, 40, 60, 80, 100, 120, 140, 160, 180].map((x) => (
-        <line key={`v${x}`} x1={x} y1="0" x2={x} y2="132" stroke="#655BC9" strokeOpacity="0.22" strokeWidth="1" />
-      ))}
-      {[20, 40, 60, 80, 100, 120].map((y) => (
-        <line key={`h${y}`} x1="0" y1={y} x2="200" y2={y} stroke="#655BC9" strokeOpacity="0.22" strokeWidth="1" />
-      ))}
-      {/* gold corner brackets */}
-      <path d="M2 10V2h8M190 2h8v8M2 122v8h8M198 122v8h-8" fill="none" stroke="#FFD23F" strokeWidth="2" strokeOpacity="0.7" />
+    <svg viewBox="0 0 200 132" className="block h-auto w-full overflow-visible" role="img" aria-label="Course map">
       {course.minimapPaths.map((p, i) => {
         const d = pathD(p.points, p.closed);
         if (p.kind === 'band') {
           return (
-            <g key={i}>
-              <path d={d} fill="none" stroke={isXc ? '#1F5A45' : '#302B73'} strokeWidth={isXc ? 8 : 14} strokeLinejoin="round" />
-              <path d={d} fill="none" stroke={isXc ? '#4FBF83' : '#655BC9'} strokeWidth="1.5" strokeLinejoin="round" opacity="0.9" />
+            <g key={i} fill="none" strokeLinejoin="round" strokeLinecap="round">
+              <path d={d} stroke="#07061A" strokeOpacity="0.5" strokeWidth={isXc ? 12 : 17} />
+              <path d={d} stroke={isXc ? '#4FBF83' : '#8F86F2'} strokeWidth={isXc ? 8 : 12} />
+              <path d={d} stroke={isXc ? '#C6FF3D' : '#F6F1FF'} strokeWidth="1.3" strokeDasharray={isXc ? '3 4' : undefined} opacity="0.8" />
             </g>
           );
         }
         return (
-          <path
-            key={i}
-            d={d}
-            fill="none"
-            stroke={isXc ? '#C6FF3D' : '#F6F1FF'}
-            strokeWidth="1.5"
-            strokeDasharray={isXc ? '3 4' : undefined}
-            strokeLinejoin="round"
-            opacity={isXc ? 0.75 : 0.8}
-          />
+          <g key={i} fill="none" strokeLinejoin="round" strokeLinecap="round">
+            <path d={d} stroke="#07061A" strokeOpacity="0.5" strokeWidth="6" />
+            <path
+              d={d}
+              stroke={isXc ? '#C6FF3D' : '#F6F1FF'}
+              strokeWidth="2"
+              strokeDasharray={isXc ? '4 4' : undefined}
+              opacity={isXc ? 0.95 : 0.8}
+            />
+          </g>
         );
       })}
       {/* ghost markers */}
       {hud.ghostDots.map((g) => {
         const [x, y] = toSvg(g.u, g.v);
         return (
-          <g key={g.id}>
-            <rect x={x - 4.5} y={y - 4.5} width="9" height="9" fill="none" stroke={g.color} strokeWidth="1" opacity="0.65" />
-            <rect x={x - 2} y={y - 2} width="4" height="4" fill={g.color} />
+          <g key={g.id} style={markerStyle(x, y)}>
+            <rect x={-4.5} y={-4.5} width="9" height="9" fill="none" stroke={g.color} strokeWidth="1.2" opacity="0.7" />
+            <rect x={-2} y={-2} width="4" height="4" fill={g.color} />
           </g>
         );
       })}
-      {/* runners: chips on the radar */}
+      {/* other runners */}
       {hud.dots
         .filter((d) => !d.isPlayer)
         .map((d) => {
           const [x, y] = toSvg(d.u, d.v);
           const r = d.isRival ? 4 : 3;
           return (
-            <rect
-              key={d.id}
-              x={x - r}
-              y={y - r}
-              width={r * 2}
-              height={r * 2}
-              fill={d.color}
-              stroke={d.isRival ? '#FFD23F' : '#07061A'}
-              strokeWidth={d.isRival ? 2 : 1.5}
-              opacity={d.finished ? 0.55 : 1}
-            />
+            <g key={d.id} style={{ ...markerStyle(x, y), opacity: d.finished ? 0.55 : 1 }}>
+              <rect
+                x={-r}
+                y={-r}
+                width={r * 2}
+                height={r * 2}
+                fill={d.color}
+                stroke={d.isRival ? '#FFD23F' : '#07061A'}
+                strokeWidth={d.isRival ? 2 : 1.5}
+              />
+            </g>
           );
         })}
       {/* player */}
@@ -106,9 +96,9 @@ function Minimap({ course, hud }: { course: Course; hud: HudSnapshot }) {
         .map((d) => {
           const [x, y] = toSvg(d.u, d.v);
           return (
-            <g key={d.id}>
-              <rect x={x - 8} y={y - 8} width="16" height="16" fill="none" stroke="#FFFFFF" strokeWidth="1.5" opacity="0.7" />
-              <rect x={x - 4} y={y - 4} width="8" height="8" fill="#FFFFFF" stroke="#07061A" strokeWidth="2" />
+            <g key={d.id} style={markerStyle(x, y)}>
+              <rect x={-8} y={-8} width="16" height="16" fill="none" stroke="#FFFFFF" strokeWidth="1.6" opacity="0.75" />
+              <rect x={-4} y={-4} width="8" height="8" fill="#FFFFFF" stroke="#07061A" strokeWidth="2" />
             </g>
           );
         })}
@@ -133,21 +123,6 @@ function calloutClass(kind: string): string {
   }
 }
 
-function effortChip(effort: HudSnapshot['effort']): string {
-  switch (effort) {
-    case 'TUCK':
-      return 'bg-cyan text-ink-950';
-    case 'CRUISE':
-      return 'bg-lime text-ink-950';
-    case 'SURGE':
-      return 'bg-gold text-ink-950';
-    case 'KICK':
-      return 'bg-flame-400 text-ink-950 animate-pulse';
-    default:
-      return 'bg-berry text-ink-950 animate-pulse';
-  }
-}
-
 function posColor(pos: number): string {
   if (pos === 1) return 'text-gold';
   if (pos === 2) return 'text-chalk';
@@ -167,10 +142,9 @@ const PACE_BANDS: { id: HudSnapshot['paceZone']; label: string; role: string; hi
 
 interface RaceHUDProps {
   setup: RaceSetup;
-  ghostLabel: string;
 }
 
-export function RaceHUD({ setup, ghostLabel }: RaceHUDProps) {
+export function RaceHUD({ setup }: RaceHUDProps) {
   const hud = useRaceStore((s) => s.hud);
   const callouts = useRaceStore((s) => s.callouts);
   const caption = useRaceStore((s) => s.caption);
@@ -194,7 +168,8 @@ export function RaceHUD({ setup, ghostLabel }: RaceHUDProps) {
   const kickReady = hud.kickGauge >= KICK_MIN_GAUGE;
   const racing = hud.phase === 'RACING' || hud.phase === 'PHOTO_FINISH';
   const energyClass = kicking ? 'bg-gold' : redline ? 'bg-flame-400 animate-pulse' : hud.energy > 50 ? 'bg-lime' : 'bg-gold';
-  const kickClass = kicking ? 'bg-white animate-pulse' : kickReady ? 'bg-gold' : 'bg-gold/40';
+  const kickLabel = kicking ? 'KICKING!' : kickReady ? 'KICK READY' : `KICK ${Math.round(hud.kickGauge)}%`;
+  const kickTone = kicking ? 'text-flame-400 animate-pulse' : kickReady ? 'text-gold' : 'text-chalk/55';
   const barrierDist = hud.nextBarrier;
   const jumpWindow = barrierDist !== null && barrierDist <= 6.4 && barrierDist >= 2.0;
   const multiLap = hud.totalLaps > 1;
@@ -251,6 +226,35 @@ export function RaceHUD({ setup, ghostLabel }: RaceHUDProps) {
           )}
         </div>
       </div>
+
+      {/* Top-centre status: energy bar with compact kick and pace text */}
+      {hud.phase !== 'COUNTDOWN' && (
+        <div
+          className="absolute left-1/2 top-[5rem] w-[10.5rem] -translate-x-1/2 sm:top-5 sm:w-[15rem] short:top-2 short:w-[12rem]"
+          data-testid="race-compact-gauges"
+        >
+          <div className="hud-panel px-2 py-1.5 sm:px-3 sm:py-2 short:px-2.5 short:py-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="label flex items-center gap-1 text-[8px] text-chalk/70 sm:text-[9px]">
+                <Icon name="heart" className="h-2.5 w-2.5 text-flame sm:h-3 sm:w-3" /> Energy
+              </span>
+              <span className={`font-display text-sm font-extrabold leading-none num sm:text-base ${redline ? 'text-flame-400' : 'text-chalk'}`}>
+                {Math.round(hud.energy)}%
+              </span>
+            </div>
+            <div className="meter mt-1 h-2 sm:h-2.5 short:mt-0.5 short:h-2">
+              <span style={{ width: `${Math.max(0, Math.min(100, hud.energy))}%` }} className={energyClass} />
+            </div>
+            <div className="mt-1 flex items-center justify-between gap-1.5 whitespace-nowrap font-pixel text-[9px] font-bold uppercase leading-none tracking-wide sm:text-[10px] short:mt-0.5 short:text-[9px]">
+              <span className={kickTone}>{kickLabel}</span>
+              <span>
+                <span className="text-chalk/45">Pace </span>
+                <span className={pace.text}>{pace.label}</span>
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Top-right controls live in RaceScreen on their own top layer, so no
           HUD overlay can ever sit on top of the Pause button. */}
@@ -323,7 +327,7 @@ export function RaceHUD({ setup, ghostLabel }: RaceHUDProps) {
 
       {/* First-race controls coach: stays up for the first few seconds of the run */}
       {setup.firstRace && hud.phase === 'RACING' && toGameTime(setup.event, hud.elapsed, setup.playerDivision) < 8 && (
-        <div className="absolute left-1/2 top-[5.9rem] sm:top-[7rem] short:top-[3.7rem] -translate-x-1/2 w-[94vw] max-w-md short:w-auto short:max-w-md lg:max-w-2xl">
+        <div className="absolute left-1/2 top-[9.25rem] sm:top-[7rem] short:top-[3.9rem] -translate-x-1/2 w-[94vw] max-w-md short:w-auto short:max-w-md lg:max-w-2xl">
           <div className="hud-panel px-3 py-2 text-center text-[11px] font-bold uppercase tracking-wide text-chalk/90 sm:text-xs short:px-2.5 short:py-1 short:text-[10px]">
             {keyboardHints
               ? 'A / D steer · hold W surge · S tuck · Shift kick · C camera · Esc pause'
@@ -360,167 +364,18 @@ export function RaceHUD({ setup, ghostLabel }: RaceHUDProps) {
         </div>
       )}
 
-      {/* Gauges */}
-      <div className="absolute bottom-[10.75rem] left-3 short:hidden lg:bottom-5 lg:left-5">
-        <div className="hud-panel w-[15rem] overflow-hidden sm:w-[17rem]">
-          <div className="flex items-center justify-between bg-ink-950 px-3 py-1">
-            <span className="font-pixel text-[9px] font-bold uppercase tracking-[0.18em] text-gold">Runner Status</span>
-            <span className="flex items-center gap-1" aria-hidden="true">
-              <span className={`h-1.5 w-1.5 ${redline ? 'bg-flame-400 animate-pulse' : 'bg-lime'}`} />
-              <span className={`h-1.5 w-1.5 ${redline ? 'bg-flame-400 animate-pulse' : 'bg-ink-600'}`} />
-              <span className={`h-1.5 w-1.5 ${redline ? 'bg-flame-400 animate-pulse' : 'bg-ink-600'}`} />
-            </span>
-          </div>
-          <div className="px-3.5 py-3">
-            <div className="mb-1 flex items-center justify-between">
-              <span className="label flex items-center gap-1.5">
-                <Icon name="heart" className="h-3.5 w-3.5 text-flame" /> Energy
-              </span>
-              <span className={`font-display text-lg font-extrabold leading-none num ${redline ? 'text-flame-400' : 'text-chalk'}`}>
-                {Math.round(hud.energy)}%
-              </span>
-            </div>
-            <div className="meter h-3.5">
-              <span style={{ width: `${Math.max(0, Math.min(100, hud.energy))}%` }} className={energyClass} />
-            </div>
-
-            <div className="mb-1 mt-2.5 flex items-center justify-between">
-              <span className="label flex items-center gap-1.5">
-                <Icon name="bolt" className="h-3.5 w-3.5 text-gold" /> Kick
-              </span>
-              <span className={`font-display text-base font-extrabold leading-none ${kickReady ? 'text-gold' : 'text-chalk/60'}`}>
-                {kicking ? 'KICKING!' : kickReady ? 'READY' : 'CHARGING'}
-              </span>
-            </div>
-            <div className="meter h-2.5">
-              <span style={{ width: `${Math.max(0, Math.min(100, hud.kickGauge))}%` }} className={kickClass} />
-              <span className="absolute inset-y-0 w-[2px] bg-white/70" style={{ left: `${KICK_MIN_GAUGE}%` }} />
-            </div>
-
-            {/* Pace band: Easy (Recover) / Cruise (Efficient) / Push (Drain) / Redline (Lactic Burn) */}
-            <div className="mt-2.5">
-              <div className="mb-1 flex items-center justify-between gap-2">
-                <span className="label text-[9px]">Pace Band</span>
-                <span className={`truncate text-[10px] font-black uppercase tracking-wider ${pace.text}`}>
-                  {pace.label} · {pace.role}
-                </span>
-              </div>
-              <div className="flex h-3 items-end gap-1" role="img" aria-label={`Pace band: ${pace.label} (${pace.role}). ${pace.hint}`}>
-                {PACE_BANDS.map((z) => (
-                  <span
-                    key={z.id}
-                    className={`flex-1 border-2 border-ink-950 transition-all duration-150 ${
-                      z.id === hud.paceZone
-                        ? `${z.bar} h-3 shadow-[inset_0_2px_0_0_rgba(255,255,255,0.4)]`
-                        : 'h-2 bg-ink-800'
-                    }`}
-                  />
-                ))}
-              </div>
-              <div className="mt-0.5 grid grid-cols-4 gap-1 text-center text-[8px] font-bold uppercase tracking-wide">
-                {PACE_BANDS.map((z) => (
-                  <span key={z.id} className={z.id === hud.paceZone ? z.text : 'text-chalk/35'}>
-                    {z.label}
-                  </span>
-                ))}
-              </div>
-              <div className="mt-0.5 text-[9px] leading-tight text-chalk/65">{pace.hint}</div>
-            </div>
-
-            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-              <span className={`hud-chip ${effortChip(hud.effort)}`}>{hud.effort}</span>
-              {hud.drafting && <span className="hud-chip bg-cyan text-ink-950">DRAFTING</span>}
-              {hud.bestLine && <span className="hud-chip bg-lime text-ink-950">BEST LINE</span>}
-              <span className="ml-auto hud-chip bg-ink-800 text-chalk/85 num">
-                <Icon name="trend" className="h-3 w-3" /> {Math.round(hud.speedKph)} km/h
-              </span>
-            </div>
-          </div>
+      {/* Course map: transparent, just the course and runner markers */}
+      {hud.phase !== 'COUNTDOWN' && (
+        <div className="pointer-events-none absolute bottom-3 left-1/2 w-[clamp(5rem,25vw,6.5rem)] -translate-x-1/2 short:bottom-2 short:w-[5.5rem] lg:bottom-5 lg:left-auto lg:right-5 lg:w-[12rem] lg:translate-x-0 xl:w-[14rem]">
+          <Minimap course={course} hud={hud} />
         </div>
-      </div>
-
-      {/* Phone landscape: compact meters sit between the touch stick and the action button */}
-      <div
-        className={`hud-panel pointer-events-none absolute bottom-2 left-1/2 z-10 hidden w-[min(24rem,calc(100vw-16rem))] -translate-x-1/2 px-2.5 py-1.5 short:block ${
-          hud.phase === 'COUNTDOWN' ? 'short:!hidden' : ''
-        }`}
-        data-testid="race-compact-gauges"
-      >
-        <div className="flex items-end gap-3">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center justify-between gap-2">
-              <span className="label flex items-center gap-1 text-[9px]">
-                <Icon name="heart" className="h-3 w-3 text-flame" /> Energy
-              </span>
-              <span className={`font-display text-base font-extrabold leading-none num ${redline ? 'text-flame-400' : 'text-chalk'}`}>
-                {Math.round(hud.energy)}%
-              </span>
-            </div>
-            <div className="meter mt-0.5 h-2.5">
-              <span style={{ width: `${Math.max(0, Math.min(100, hud.energy))}%` }} className={energyClass} />
-            </div>
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center justify-between gap-2">
-              <span className="label flex items-center gap-1 text-[9px]">
-                <Icon name="bolt" className="h-3 w-3 text-gold" /> Kick
-              </span>
-              <span className={`font-display text-base font-extrabold leading-none ${kickReady ? 'text-gold' : 'text-chalk/60'}`}>
-                {kicking ? 'KICK!' : kickReady ? 'READY' : `${Math.round(hud.kickGauge)}%`}
-              </span>
-            </div>
-            <div className="meter relative mt-0.5 h-2.5">
-              <span style={{ width: `${Math.max(0, Math.min(100, hud.kickGauge))}%` }} className={kickClass} />
-              <span className="absolute inset-y-0 w-[2px] bg-white/70" style={{ left: `${KICK_MIN_GAUGE}%` }} />
-            </div>
-          </div>
-        </div>
-        <div className="mt-1 flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-wide">
-          <span className="flex flex-1 items-end gap-0.5" aria-hidden="true">
-            {PACE_BANDS.map((z) => (
-              <span
-                key={z.id}
-                className={`h-1.5 flex-1 border border-ink-950 ${z.id === hud.paceZone ? z.bar : 'bg-ink-800'}`}
-              />
-            ))}
-          </span>
-          <span className={pace.text}>{pace.label}</span>
-          {hud.effort !== pace.label.toUpperCase() && <span className="text-chalk/65">{hud.effort}</span>}
-          <span className="num ml-auto text-chalk/80">{Math.round(hud.speedKph)} km/h</span>
-        </div>
-      </div>
-
-      {/* Minimap */}
-      <div className="absolute bottom-5 right-5 hidden lg:block">
-        <div className="hud-panel p-2.5">
-          <div className="flex items-center justify-between px-1 pb-1.5">
-            <span className="font-pixel text-[9px] font-bold uppercase tracking-[0.16em] text-gold">Course Map</span>
-            <span className="font-pixel text-[9px] font-bold uppercase tracking-wide text-chalk/55">
-              {setup.mode === 'XC' ? 'Cross Country' : setup.mode === 'INDOOR' ? 'Indoor Track' : 'Track'}
-            </span>
-          </div>
-          <div className="border-2 border-ink-700">
-            <Minimap course={course} hud={hud} />
-          </div>
-          <div className="flex items-center justify-between px-1 pt-1.5 text-[10px] font-bold uppercase tracking-wider text-chalk/55">
-            <span className="flex items-center gap-1.5">
-              <span className="inline-block h-2 w-2 border border-ink-950 bg-white" /> You
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="inline-block h-2 w-2 border border-ink-950 bg-gold" /> Rival
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Icon name="ghost" className="h-3 w-3" /> {ghostLabel}
-            </span>
-          </div>
-        </div>
-      </div>
+      )}
 
       {/* Announcer caption (hidden while the countdown fills the screen) */}
       {caption && hud.phase !== 'COUNTDOWN' && (
         <div
           key={caption.id}
-          className="absolute left-1/2 bottom-[23.25rem] short:bottom-[5.2rem] lg:bottom-[4.9rem] -translate-x-1/2 w-[92vw] short:w-[min(26rem,calc(100vw-17rem))] max-w-[26rem] short:max-w-none xl:max-w-xl animate-rise-in"
+          className="absolute left-1/2 bottom-[10.75rem] short:bottom-[5.2rem] lg:bottom-[4.9rem] -translate-x-1/2 w-[92vw] short:w-[min(26rem,calc(100vw-17rem))] max-w-[26rem] short:max-w-none xl:max-w-xl animate-rise-in"
         >
           <div className="hud-panel flex items-start gap-2.5 border-l-gold px-4 py-2 short:px-3 short:py-1.5">
             <span className="hud-chip mt-0.5 shrink-0 bg-gold text-ink-950">LIVE</span>

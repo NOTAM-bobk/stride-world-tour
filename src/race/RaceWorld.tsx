@@ -126,13 +126,13 @@ function RunnerEntity({ runner, engine, look, hideBody = false, celebration, fir
     const curv = course.curvatureAt(runner.s);
     const v = Math.min(runner.v, 11);
     const lean = -clamp((Math.abs(curv) * v * v) / 9.8, 0, 0.22) * Math.sign(curv || 1);
-    g.rotation.z = runner.finished ? 0 : lean;
+    g.rotation.z = lean;
 
     const a = anim.current;
     a.idleT = state.clock.elapsedTime + laneJitter * 40;
     a.stridePhase = runner.stridePhase;
-    // After the line the stride eases out so the runner settles before celebrating.
-    a.speed01 = runner.finished ? 0 : clamp(runner.v / Math.max(3, runner.v0 * 1.06), 0, 1.12);
+    // After the line the runner keeps striding while easing down, then settles before celebrating.
+    a.speed01 = clamp(runner.v / Math.max(3, runner.v0 * 1.06), 0, 1.12);
     a.jumpT = jumpT;
     a.jumpDur = jumpDur;
     // Tiredness drives the heavy-legs and sway blending in the run cycle.
@@ -142,12 +142,13 @@ function RunnerEntity({ runner, engine, look, hideBody = false, celebration, fir
       : clamp((progress - 0.3) / 0.7, 0, 1) * 0.85;
 
     if (runner.isPlayer) {
-      const celebrateNow = runner.finished && engine.phase === 'FINISHED' && !!celebration?.active;
+      const celebrateNow =
+        runner.finished && engine.phase === 'FINISHED' && runner.celebrationT > 0 && !!celebration?.active;
       a.celebrate = celebrateNow ? celebration!.id : null;
       a.celebrateT = celebrateNow ? runner.celebrationT : -1;
       a.finishMood = null;
       a.finishT = -1;
-    } else if (runner.finished && runner.finishMood) {
+    } else if (runner.finished && runner.celebrationT > 0 && runner.finishMood) {
       // Bots celebrate, double over or collapse right after they cross the line.
       a.finishMood = runner.finishMood;
       a.finishT = runner.celebrationT;
@@ -370,7 +371,8 @@ function RaceDirector({ engine, setup, settings, pausedRef, camModeRef, onFinish
         tfov = 44;
         k = 9;
       } else if (phase === 'FINISHED') {
-        const center = course.poseAt(course.totalMeters, p.lat);
+        // Orbit the runner as they ease down past the line, then celebrate.
+        const center = course.poseAt(p.s, p.lat);
         const ang = 0.7 + p.celebrationT * 0.42;
         const radius = 5.6;
         tx = center.x + Math.sin(ang) * radius;
@@ -380,7 +382,7 @@ function RaceDirector({ engine, setup, settings, pausedRef, camModeRef, onFinish
         ly = center.y + 1.2;
         lz = center.z;
         tfov = 48;
-        k = 5;
+        k = 9;
       } else if (camMode === 'FIRST_PERSON' && !p.finished) {
         const head = course.poseAt(p.s + 0.22, p.lat);
         const bob = cfg.headBob
@@ -458,7 +460,7 @@ function RaceDirector({ engine, setup, settings, pausedRef, camModeRef, onFinish
     // ---- Finish handoff (let the celebration play first) ----
     if (!paused && engine.phase === 'FINISHED' && !sentFinish.current) {
       finishWait.current += rawDt;
-      if (finishWait.current >= 3.2) {
+      if (finishWait.current >= 4.4) {
         sentFinish.current = true;
         onFinishRef.current(engine.finalize());
       }
