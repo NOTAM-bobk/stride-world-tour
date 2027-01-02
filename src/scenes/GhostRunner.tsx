@@ -2,6 +2,14 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import type { RaceEngine, SimGhost } from '../race/raceEngine';
+import {
+  createGhostSprite,
+  getRunnerPlaneGeometry,
+  getPixelShadowGeometry,
+  getPixelShadowTexture,
+  type RunnerSpriteAnim,
+  type RunnerView,
+} from './pixelRunner';
 
 function makeGhostLabelTexture(text: string, color: string): { tex: THREE.CanvasTexture; aspect: number } | null {
   if (typeof document === 'undefined') return null;
@@ -12,84 +20,87 @@ function makeGhostLabelTexture(text: string, color: string): { tex: THREE.Canvas
   ctx.font = font;
   const tw = Math.ceil(ctx.measureText(text).width);
   const h = 72;
-  const w = Math.min(512, tw + 76);
+  const w = Math.min(512, tw + 78);
   canvas.width = w;
   canvas.height = h;
   const c = canvas.getContext('2d');
   if (!c) return null;
   c.font = font;
   c.textBaseline = 'middle';
-  c.fillStyle = 'rgba(8,17,32,0.86)';
-  const r = 16;
-  c.beginPath();
-  c.moveTo(r, 0);
-  c.lineTo(w - r, 0);
-  c.quadraticCurveTo(w, 0, w, r);
-  c.lineTo(w, h - r);
-  c.quadraticCurveTo(w, h, w - r, h);
-  c.lineTo(r, h);
-  c.quadraticCurveTo(0, h, 0, h - r);
-  c.lineTo(0, r);
-  c.quadraticCurveTo(0, 0, r, 0);
-  c.closePath();
-  c.fill();
-  c.lineWidth = 5;
+  // Square pixel tag: ink panel, coloured frame and a square marker.
+  c.fillStyle = '#0A0E1E';
+  c.fillRect(0, 0, w, h);
+  c.fillStyle = '#07051A';
+  c.fillRect(0, h - 6, w, 6);
+  c.lineWidth = 6;
   c.strokeStyle = color;
-  c.stroke();
+  c.strokeRect(4, 4, w - 8, h - 8);
   c.fillStyle = color;
-  c.beginPath();
-  c.arc(24, h / 2, 8, 0, Math.PI * 2);
-  c.fill();
+  c.fillRect(18, h / 2 - 9, 18, 18);
   c.fillStyle = '#F7EDD3';
-  c.fillText(text, 44, h / 2 + 2);
+  c.fillText(text, 46, h / 2 + 2);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.LinearFilter;
+  tex.generateMipmaps = false;
   tex.anisotropy = 4;
   return { tex, aspect: w / h };
 }
 
-/** Translucent hologram athlete that replays a ghost (PR / SB / WR). */
+/** Translucent pixel hologram athlete that replays a ghost (PR / SB / WR). */
 export function GhostRunner({ ghost, engine }: { ghost: SimGhost; engine: RaceEngine }) {
   const group = useRef<THREE.Group>(null);
-  const body = useRef<THREE.Group>(null);
-  const armL = useRef<THREE.Group>(null);
-  const armR = useRef<THREE.Group>(null);
-  const legL = useRef<THREE.Group>(null);
-  const legR = useRef<THREE.Group>(null);
+  const billboard = useRef<THREE.Group>(null);
+
+  const sprite = useMemo(() => createGhostSprite(ghost.color), [ghost.color]);
+  useEffect(() => () => sprite.dispose(), [sprite]);
 
   const mat = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
-        color: ghost.color,
+        map: sprite.texture,
         transparent: true,
-        opacity: 0.36,
         depthWrite: false,
+        alphaTest: 0.02,
         toneMapped: false,
+        side: THREE.DoubleSide,
       }),
-    [ghost.color],
+    [sprite],
   );
-  const coreMat = useMemo(
-    () =>
-      new THREE.MeshBasicMaterial({
-        color: ghost.color,
-        transparent: true,
-        opacity: 0.85,
-        depthWrite: false,
-        toneMapped: false,
-      }),
-    [ghost.color],
-  );
+  useEffect(() => () => mat.dispose(), [mat]);
+
+  const glowMat = useMemo(() => {
+    const tex = getPixelShadowTexture();
+    return new THREE.MeshBasicMaterial({
+      color: ghost.color,
+      alphaMap: tex,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+      toneMapped: false,
+    });
+  }, [ghost.color]);
+  useEffect(() => () => glowMat.dispose(), [glowMat]);
+
   const label = useMemo(() => makeGhostLabelTexture(ghost.label, ghost.color), [ghost.label, ghost.color]);
+  useEffect(() => () => label?.tex.dispose(), [label]);
 
-  useEffect(() => {
-    return () => {
-      mat.dispose();
-      coreMat.dispose();
-      label?.tex.dispose();
-    };
-  }, [mat, coreMat, label]);
+  const anim = useMemo<RunnerSpriteAnim>(
+    () => ({
+      stridePhase: 0,
+      speed01: 1,
+      celebrate: null,
+      celebrateT: -1,
+      idleT: 0,
+      jumpT: -1,
+      jumpDur: 0.36,
+      fatigue: 0.05,
+    }),
+    [],
+  );
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock, camera }) => {
     const g = group.current;
     if (!g) return;
     const phase = engine.phase;
@@ -101,64 +112,30 @@ export function GhostRunner({ ghost, engine }: { ghost: SimGhost; engine: RaceEn
     const course = engine.course;
     const pose = course.poseAt(ghost.s, ghost.lat);
     g.position.set(pose.x, pose.y, pose.z);
-    g.rotation.y = Math.atan2(pose.tx, pose.tz);
+    const heading = Math.atan2(pose.tx, pose.tz);
+    g.rotation.y = heading;
 
+    // Run cycle in step with the clock; the card faces the camera and shows the
+    // back when it runs away from the viewer.
     const p = clock.elapsedTime * 13.5 + ghost.time * 0.7;
-    const swing = Math.sin(p);
-    if (armL.current) armL.current.rotation.x = swing * 0.9;
-    if (armR.current) armR.current.rotation.x = -swing * 0.9;
-    if (legL.current) legL.current.rotation.x = -swing * 0.8;
-    if (legR.current) legR.current.rotation.x = swing * 0.8;
-    if (body.current) body.current.position.y = Math.sin(p) ** 2 * 0.055;
+    anim.stridePhase = p;
+    anim.idleT = clock.elapsedTime;
+    const dx = camera.position.x - pose.x;
+    const dz = camera.position.z - pose.z;
+    const front = Math.sin(heading) * dx + Math.cos(heading) * dz > 0;
+    if (billboard.current) billboard.current.rotation.y = Math.atan2(dx, dz) - heading;
+    sprite.draw(anim, (front ? 'front' : 'back') as RunnerView);
   });
 
   return (
     <group ref={group} visible={false}>
-      {/* ground glow */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.035, 0]}>
-        <circleGeometry args={[0.6, 40]} />
-        <meshBasicMaterial color={ghost.color} transparent opacity={0.2} depthWrite={false} toneMapped={false} />
-      </mesh>
-      <group ref={body}>
-        {/* torso + head + hips */}
-        <mesh position={[0, 1.32, 0]} material={mat}>
-          <capsuleGeometry args={[0.185, 0.4, 8, 20]} />
-        </mesh>
-        <mesh position={[0, 1.74, 0]} material={mat}>
-          <sphereGeometry args={[0.135, 24, 18]} />
-        </mesh>
-        <mesh position={[0, 0.96, 0]} scale={[1, 0.72, 0.78]} material={mat}>
-          <sphereGeometry args={[0.15, 20, 14]} />
-        </mesh>
-        {/* glowing bib */}
-        <mesh position={[0, 1.4, 0.165]} material={coreMat}>
-          <boxGeometry args={[0.2, 0.15, 0.05]} />
-        </mesh>
-        {/* arms */}
-        <group ref={armL} position={[-0.255, 1.52, 0]}>
-          <mesh position={[0, -0.26, 0]} material={mat}>
-            <capsuleGeometry args={[0.06, 0.42, 6, 14]} />
-          </mesh>
-        </group>
-        <group ref={armR} position={[0.255, 1.52, 0]}>
-          <mesh position={[0, -0.26, 0]} material={mat}>
-            <capsuleGeometry args={[0.06, 0.42, 6, 14]} />
-          </mesh>
-        </group>
-        {/* legs */}
-        <group ref={legL} position={[-0.1, 0.95, 0]}>
-          <mesh position={[0, -0.42, 0]} material={mat}>
-            <capsuleGeometry args={[0.075, 0.68, 6, 14]} />
-          </mesh>
-        </group>
-        <group ref={legR} position={[0.1, 0.95, 0]}>
-          <mesh position={[0, -0.42, 0]} material={mat}>
-            <capsuleGeometry args={[0.075, 0.68, 6, 14]} />
-          </mesh>
-        </group>
+      {/* pixel ground glow */}
+      <mesh geometry={getPixelShadowGeometry()} material={glowMat} position={[0, 0.035, 0]} scale={1.15} renderOrder={1} />
+      <group ref={billboard}>
+        <mesh geometry={getRunnerPlaneGeometry()} material={mat} frustumCulled={false} renderOrder={3} />
       </group>
       {label && (
-        <sprite position={[0, 2.5, 0]} scale={[label.aspect * 0.26, 0.26, 1]}>
+        <sprite position={[0, 2.35, 0]} scale={[label.aspect * 0.26, 0.26, 1]}>
           <spriteMaterial map={label.tex} transparent depthWrite={false} toneMapped={false} />
         </sprite>
       )}

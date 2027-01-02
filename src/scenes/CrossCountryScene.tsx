@@ -9,7 +9,8 @@ import { WeatherFX } from './WeatherFX';
 import { ChevronTrail } from './ChevronTrail';
 import { FinishArch } from './FinishArch';
 import { mulberry32 } from '../utils/hash';
-import { makeBroadleafCanopy, makeBushClump, makeConiferFoliage, makeSpectator } from './runnerGeometries';
+import { makeBroadleafCanopy, makeBushClump, makeConiferFoliage } from './runnerGeometries';
+import { CROWD_VARIANTS, getCrowdGeometry, getCrowdTexture } from './pixelCrowd';
 import { getBarkTextures, getLeafTextures, getMeadowTextures, getMountainTextures, getMudTextures, getNeedleTextures, getRockTextures, getTrailTextures, getVergeTextures } from './worldTextures';
 
 function ribbonBetween(
@@ -351,7 +352,6 @@ interface XcSpot {
   x: number;
   y: number;
   z: number;
-  rotY: number;
   sx: number;
   sy: number;
   phase: number;
@@ -360,31 +360,31 @@ interface XcSpot {
 }
 
 const xcCrowdDummy = new THREE.Object3D();
+xcCrowdDummy.rotation.order = 'YXZ';
 const XC_SPECTATOR_COUNT = 180;
 
 /**
- * Trackside crowd for cross-country courses: people line the finish straight
- * and gather at viewing spots round the loop. They bounce harder as the race
- * hype rises, like the stadium crowd.
+ * Trackside crowd for cross-country courses: pixel-art spectators line the
+ * finish straight and gather at viewing spots round the loop. They face the
+ * camera and bounce harder as the race hype rises, like the stadium crowd.
  */
 function XcSpectators({ course, getHype }: { course: Course; getHype?: () => number }) {
-  const mesh = useRef<THREE.InstancedMesh>(null);
-  const spotsRef = useRef<XcSpot[]>([]);
-  const spectatorGeo = useMemo(() => makeSpectator(), []);
-  useEffect(() => () => spectatorGeo.dispose(), [spectatorGeo]);
-
-  useEffect(() => {
-    const m = mesh.current;
-    if (!m) return;
+  const meshes = useRef<(THREE.InstancedMesh | null)[]>([]);
+  const geo = useMemo(() => getCrowdGeometry(), []);
+  const counts = useMemo(
+    () =>
+      Array.from({ length: CROWD_VARIANTS }, (_, v) =>
+        Math.floor((XC_SPECTATOR_COUNT + CROWD_VARIANTS - 1 - v) / CROWD_VARIANTS),
+      ),
+    [],
+  );
+  const buckets = useMemo(() => {
     const rng = mulberry32(55271);
-    const dummy = new THREE.Object3D();
-    const color = new THREE.Color();
-    const palette = ['#E8552F', '#FFC53D', '#45D6C4', '#C6F135', '#F7EDD3', '#F25F6B', '#E8B06A', '#FFD86B', '#4FBF83', '#FF7E52', '#B8AD9A', '#F97316'];
+    const out: XcSpot[][] = Array.from({ length: CROWD_VARIANTS }, () => []);
     const loop = course.loopMeters;
     // Viewing spots along the trail, with the finish straight packed tighter.
     // Point-to-point courses also draw a smaller crowd at the start.
     const zones = [0.0, 0.03, 0.06, 0.1, 0.16, 0.24, 0.33, 0.42, 0.51, 0.6, 0.69, 0.78, 0.86, 0.92, 0.96];
-    const spots: XcSpot[] = [];
     for (let i = 0; i < XC_SPECTATOR_COUNT; i++) {
       const zone = zones[Math.floor(rng() * zones.length)];
       const nearFinish = zone > 0.9 || (!course.open && zone < 0.1);
@@ -394,54 +394,63 @@ function XcSpectators({ course, getHype }: { course: Course; getHype?: () => num
       const side = rng() < 0.5 ? -1 : 1;
       const lat = side * (4.6 + rng() * (near ? 2.6 : 1.9));
       const p = course.poseAt(u * loop, lat);
-      const sx = 0.9 + rng() * 0.22;
-      const sy = 0.8 + rng() * 0.44;
-      // Stand outside the path, facing the runners.
-      const rotY = Math.atan2(-p.nx * side, -p.nz * side) + (rng() - 0.5) * 0.5;
-      const baseY = p.y + 0.34 * sy;
-      dummy.position.set(p.x, baseY, p.z);
-      dummy.rotation.set(0, rotY, 0);
-      dummy.scale.set(sx, sy, sx);
-      dummy.updateMatrix();
-      m.setMatrixAt(i, dummy.matrix);
-      spots.push({ x: p.x, y: baseY, z: p.z, rotY, sx, sy, phase: rng() * Math.PI * 2, speed: 0.8 + rng() * 0.8, cheer: near ? 1 : 0.55 });
-      color.set(palette[Math.floor(rng() * palette.length)]);
-      if (rng() < 0.3) color.multiplyScalar(0.74);
-      m.setColorAt(i, color);
+      out[i % CROWD_VARIANTS].push({
+        x: p.x,
+        y: p.y,
+        z: p.z,
+        sx: 0.9 + rng() * 0.22,
+        sy: 0.8 + rng() * 0.44,
+        phase: rng() * Math.PI * 2,
+        speed: 0.8 + rng() * 0.8,
+        cheer: near ? 1 : 0.55,
+      });
     }
-    spotsRef.current = spots;
-    m.instanceMatrix.needsUpdate = true;
-    if (m.instanceColor) m.instanceColor.needsUpdate = true;
-    (m.material as THREE.Material).needsUpdate = true;
-    m.computeBoundingSphere();
-  }, [course, spectatorGeo]);
+    return out;
+  }, [course]);
 
-  useFrame(({ clock }) => {
-    const m = mesh.current;
-    const spots = spotsRef.current;
-    if (!m || !spots.length) return;
+  useFrame(({ clock, camera }) => {
     const t = clock.elapsedTime;
     const hype = Math.min(1, Math.max(0, getHype ? getHype() : 0.25));
     const amp = 0.045 + hype * 0.28;
     const freq = 2.6 + hype * 4.2;
-    for (let i = 0; i < spots.length; i++) {
-      const s = spots[i];
-      const wave = Math.sin(t * freq * s.speed + s.phase + s.x * 0.18);
-      const jump = Math.max(0, wave) * amp * s.cheer;
-      xcCrowdDummy.position.set(s.x, s.y + jump, s.z);
-      xcCrowdDummy.rotation.set(0, s.rotY, Math.sin(t * freq * s.speed * 0.7 + s.phase) * (0.025 + hype * 0.11) * s.cheer);
-      xcCrowdDummy.scale.set(s.sx, s.sy * (1 + jump * 0.35), s.sx);
-      xcCrowdDummy.updateMatrix();
-      m.setMatrixAt(i, xcCrowdDummy.matrix);
+    for (let v = 0; v < CROWD_VARIANTS; v++) {
+      const m = meshes.current[v];
+      const list = buckets[v];
+      if (!m || !list) continue;
+      for (let i = 0; i < list.length; i++) {
+        const s = list[i];
+        const wave = Math.sin(t * freq * s.speed + s.phase + s.x * 0.18);
+        const jump = Math.max(0, wave) * amp * s.cheer;
+        xcCrowdDummy.position.set(s.x, s.y + jump, s.z);
+        xcCrowdDummy.rotation.set(
+          0,
+          Math.atan2(camera.position.x - s.x, camera.position.z - s.z),
+          Math.sin(t * freq * s.speed * 0.7 + s.phase) * (0.025 + hype * 0.11) * s.cheer,
+        );
+        xcCrowdDummy.scale.set(s.sx, s.sy * (1 + jump * 0.3), 1);
+        xcCrowdDummy.updateMatrix();
+        m.setMatrixAt(i, xcCrowdDummy.matrix);
+      }
+      m.instanceMatrix.needsUpdate = true;
     }
-    m.instanceMatrix.needsUpdate = true;
   });
 
   return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, XC_SPECTATOR_COUNT]} frustumCulled={false} castShadow>
-      <primitive object={spectatorGeo} attach="geometry" />
-      <meshStandardMaterial roughness={0.9} />
-    </instancedMesh>
+    <group>
+      {counts.map((n, v) => (
+        <instancedMesh
+          key={`${v}-${n}`}
+          ref={(inst) => {
+            meshes.current[v] = inst;
+          }}
+          args={[undefined, undefined, n]}
+          frustumCulled={false}
+        >
+          <primitive object={geo} attach="geometry" />
+          <meshBasicMaterial map={getCrowdTexture(v)} alphaTest={0.5} toneMapped={false} side={THREE.DoubleSide} />
+        </instancedMesh>
+      ))}
+    </group>
   );
 }
 

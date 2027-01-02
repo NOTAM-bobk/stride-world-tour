@@ -120,9 +120,9 @@ interface AthleteViewerProps {
 }
 
 /**
- * Full 3D athlete card for the Train screen: a lit turntable view of the
- * runner in their current kit, drag to spin and a button to play their
- * signature celebration.
+ * Athlete card for the Train screen: a turntable view of the pixel runner in
+ * their current kit, drag to spin and a button to play their signature
+ * celebration.
  */
 export function AthleteViewer({ profile, gear }: AthleteViewerProps) {
   const look = useMemo(() => lookForProfile(profile, gear), [profile, gear]);
@@ -201,8 +201,8 @@ export function AthleteViewer({ profile, gear }: AthleteViewerProps) {
         <GLFallback
           compact
           zClass="z-20"
-          title="3D athlete interrupted"
-          message="The browser lost the graphics connection (WebGL context lost). Restore the 3D athlete to keep spinning."
+          title="Athlete preview interrupted"
+          message="The browser lost the graphics connection (WebGL context lost). Restore the preview to keep spinning."
           onRestore={guard.restore}
         />
       )}

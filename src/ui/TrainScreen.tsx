@@ -24,7 +24,7 @@ const NEWS_COLOR: Record<string, string> = {
   info: '#3BE8FF',
 };
 
-/** Full-screen training menu: 3D athlete card, XP attributes and cash gear. */
+/** Full-screen training menu: pixel athlete card, XP attributes and cash gear. */
 export function TrainScreen() {
   const career = useGameStore((s) => s.career);
   const upgradeStat = useGameStore((s) => s.upgradeStat);

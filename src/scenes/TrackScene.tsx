@@ -12,15 +12,16 @@ import { FinishArch } from './FinishArch';
 import { makeScoreboardTexture } from './sceneTextures';
 import { getArenaTurfTextures, getConcreteTextures, getGroundTextures, getTrackTextures, getTurfTextures } from './worldTextures';
 import { mulberry32 } from '../utils/hash';
-import { makeSpectator } from './runnerGeometries';
+import { CROWD_VARIANTS, getCrowdGeometry, getCrowdTexture } from './pixelCrowd';
 
 /* ----------------------------- Crowd ----------------------------- */
 
 interface CrowdSeat {
   x: number;
+  /** Bleacher step top: the pixel spectator's feet stand here. */
   y: number;
   z: number;
-  rotY: number;
+  sx: number;
   sy: number;
   occ: boolean;
   phase: number;
@@ -28,6 +29,7 @@ interface CrowdSeat {
 }
 
 const crowdDummy = new THREE.Object3D();
+crowdDummy.rotation.order = 'YXZ';
 
 interface CrowdProps {
   layout: TrackLayout;
@@ -42,77 +44,90 @@ interface CrowdProps {
   getHype?: () => number;
 }
 
+/** Stadium crowd: camera-facing pixel-art spectator cards, one instanced mesh per variant. */
 function CrowdInstances({ layout, baseLat, tiers, tierDepth, rise, firstY, count, indoor, getHype }: CrowdProps) {
-  const mesh = useRef<THREE.InstancedMesh>(null);
-  const seatsRef = useRef<CrowdSeat[]>([]);
-  // High-poly spectator silhouette (torso, shoulders and head merged), shared by all seats.
-  const spectatorGeo = useMemo(() => makeSpectator(), []);
-  useEffect(() => () => spectatorGeo.dispose(), [spectatorGeo]);
-
-  useEffect(() => {
-    const m = mesh.current;
-    if (!m) return;
+  const meshes = useRef<(THREE.InstancedMesh | null)[]>([]);
+  const geo = useMemo(() => getCrowdGeometry(), []);
+  // Seats are dealt to variants round-robin, so each variant's count is fixed.
+  const counts = useMemo(
+    () => Array.from({ length: CROWD_VARIANTS }, (_, v) => Math.floor((count + CROWD_VARIANTS - 1 - v) / CROWD_VARIANTS)),
+    [count],
+  );
+  const buckets = useMemo(() => {
     const rng = mulberry32(indoor ? 77123 : 44217);
-    const dummy = new THREE.Object3D();
-    const color = new THREE.Color();
-    const palette = ['#E8552F', '#FFC53D', '#45D6C4', '#C6F135', '#F7EDD3', '#F25F6B', '#E8B06A', '#FFD86B', '#4FBF83', '#FF7E52', '#B8AD9A', '#F97316'];
-    const seats: CrowdSeat[] = [];
+    const out: CrowdSeat[][] = Array.from({ length: CROWD_VARIANTS }, () => []);
     for (let i = 0; i < count; i++) {
       const tier = Math.min(tiers - 1, Math.floor(rng() * tiers));
       const u = rng();
       const lat = baseLat + tier * tierDepth + 0.5 + rng() * (tierDepth - 1.0);
       const p = ovalPoint(u, lat - layout.width / 2, layout);
       const occupied = rng() < 0.87;
-      const baseY = firstY + tier * rise + 0.33;
-      const rotY = rng() * Math.PI * 2;
-      dummy.position.set(p.x, baseY, p.z);
-      dummy.rotation.set(0, rotY, 0);
-      const s = occupied ? 1 : 0.001;
-      const sy = occupied ? 0.85 + rng() * 0.35 : s;
-      dummy.scale.set(s, sy, s);
-      dummy.updateMatrix();
-      m.setMatrixAt(i, dummy.matrix);
-      seats.push({ x: p.x, y: baseY, z: p.z, rotY, sy, occ: occupied, phase: rng() * Math.PI * 2, speed: 0.75 + rng() * 0.6 });
-      color.set(palette[Math.floor(rng() * palette.length)]);
-      if (rng() < 0.35) color.multiplyScalar(0.72);
-      m.setColorAt(i, color);
+      out[i % CROWD_VARIANTS].push({
+        x: p.x,
+        y: firstY + tier * rise,
+        z: p.z,
+        sx: 0.9 + rng() * 0.22,
+        sy: 0.85 + rng() * 0.3,
+        occ: occupied,
+        phase: rng() * Math.PI * 2,
+        speed: 0.75 + rng() * 0.6,
+      });
     }
-    seatsRef.current = seats;
-    m.instanceMatrix.needsUpdate = true;
-    if (m.instanceColor) m.instanceColor.needsUpdate = true;
-    const mat = m.material as THREE.Material;
-    mat.needsUpdate = true;
-    m.computeBoundingSphere();
+    return out;
   }, [layout, baseLat, tiers, tierDepth, rise, firstY, count, indoor]);
 
-  // The crowd bounces and sways all race long, and erupts as the hype rises.
-  useFrame(({ clock }) => {
-    const m = mesh.current;
-    const seats = seatsRef.current;
-    if (!m || !seats.length) return;
+  // The crowd faces the camera, bounces and sways all race long, and erupts as the hype rises.
+  useFrame(({ clock, camera }) => {
     const t = clock.elapsedTime;
     const hype = Math.min(1, Math.max(0, getHype ? getHype() : 0.3));
     const amp = 0.045 + hype * 0.4;
     const freq = 2.8 + hype * 4.4;
-    for (let i = 0; i < seats.length; i++) {
-      const s = seats[i];
-      if (!s.occ) continue;
-      const wave = Math.sin(t * freq * s.speed + s.phase + s.x * 0.14);
-      const jump = Math.max(0, wave) * amp;
-      crowdDummy.position.set(s.x, s.y + jump, s.z);
-      crowdDummy.rotation.set(0, s.rotY, Math.sin(t * freq * s.speed * 0.8 + s.phase) * (0.04 + hype * 0.16));
-      crowdDummy.scale.set(1, s.sy * (1 + jump * 0.35), 1);
-      crowdDummy.updateMatrix();
-      m.setMatrixAt(i, crowdDummy.matrix);
+    for (let v = 0; v < CROWD_VARIANTS; v++) {
+      const m = meshes.current[v];
+      const list = buckets[v];
+      if (!m || !list) continue;
+      for (let i = 0; i < list.length; i++) {
+        const s = list[i];
+        if (!s.occ) {
+          crowdDummy.position.set(s.x, s.y, s.z);
+          crowdDummy.rotation.set(0, 0, 0);
+          crowdDummy.scale.set(0.0001, 0.0001, 0.0001);
+        } else {
+          const wave = Math.sin(t * freq * s.speed + s.phase + s.x * 0.14);
+          const jump = Math.max(0, wave) * amp;
+          crowdDummy.position.set(s.x, s.y + jump, s.z);
+          crowdDummy.rotation.set(
+            0,
+            Math.atan2(camera.position.x - s.x, camera.position.z - s.z),
+            Math.sin(t * freq * s.speed * 0.8 + s.phase) * (0.04 + hype * 0.16),
+          );
+          crowdDummy.scale.set(s.sx, s.sy * (1 + jump * 0.3), 1);
+        }
+        crowdDummy.updateMatrix();
+        m.setMatrixAt(i, crowdDummy.matrix);
+      }
+      m.instanceMatrix.needsUpdate = true;
     }
-    m.instanceMatrix.needsUpdate = true;
   });
 
   return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, count]} frustumCulled={false}>
-      <primitive object={spectatorGeo} attach="geometry" />
-      <meshStandardMaterial roughness={0.9} />
-    </instancedMesh>
+    <group>
+      {counts.map((n, v) =>
+        n > 0 ? (
+          <instancedMesh
+            key={`${v}-${n}`}
+            ref={(inst) => {
+              meshes.current[v] = inst;
+            }}
+            args={[undefined, undefined, n]}
+            frustumCulled={false}
+          >
+            <primitive object={geo} attach="geometry" />
+            <meshBasicMaterial map={getCrowdTexture(v)} alphaTest={0.5} toneMapped={false} side={THREE.DoubleSide} />
+          </instancedMesh>
+        ) : null,
+      )}
+    </group>
   );
 }
 
