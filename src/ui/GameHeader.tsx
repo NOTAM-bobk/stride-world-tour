@@ -17,8 +17,10 @@ interface GameHeaderProps {
 }
 
 /**
- * Shared top bar for the career home and its full-screen menus: big centred
- * Race / Athlete / Team / Hall buttons and the settings button on the right.
+ * Shared top bar for the career home and its full-screen menus: Race /
+ * Athlete / Team / Hall buttons and the settings button on the right. On
+ * phones the nav buttons sit on the left and are smaller; wider screens
+ * centre them.
  * There is no back arrow in the top-left. To go home from a tab, tap the
  * active tab again. Sub-screens without a tab (ranks, life) have a Home
  * button in the page itself.
@@ -44,11 +46,11 @@ export function GameHeader({ active, overlay = false }: GameHeaderProps) {
     <header
       className={`${overlay ? 'absolute' : 'sticky'} inset-x-0 top-0 z-40 border-b-4 border-ink-600 bg-ink-950 shadow-[0_4px_0_#030212] safe-top`}
     >
-      <div className="mx-auto grid max-w-6xl grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-1.5 px-3 py-2.5 sm:gap-4 sm:px-5 sm:py-3 short:grid-cols-[2rem_minmax(0,1fr)_2rem] short:gap-1 short:px-2 short:py-1.5">
-        <div className="flex justify-start" aria-hidden="true" />
+      <div className="mx-auto flex max-w-6xl items-center gap-1.5 px-2 py-1.5 sm:grid sm:grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] sm:gap-4 sm:px-5 sm:py-3 short:flex short:gap-1 short:px-2 short:py-1.5">
+        <div className="hidden sm:block" aria-hidden="true" />
 
-        <nav aria-label="Main menu" className="flex min-w-0 justify-center">
-          <div className="grid w-full max-w-[36rem] grid-cols-4 gap-1 sm:gap-2.5">
+        <nav aria-label="Main menu" className="flex min-w-0 flex-1 justify-start sm:justify-center short:flex-1 short:justify-start">
+          <div className="flex min-w-0 items-center gap-1 sm:grid sm:w-full sm:max-w-[36rem] sm:grid-cols-4 sm:gap-2.5 short:flex short:w-auto short:gap-1">
             {NAV.map((item) => {
               const isActive = active === item.screen;
               const isRace = item.screen === 'globe';
@@ -64,7 +66,7 @@ export function GameHeader({ active, overlay = false }: GameHeaderProps) {
                   onClick={() => handleNav(item.screen)}
                   aria-current={isActive ? 'page' : undefined}
                   title={isRace ? 'Career hub' : isActive ? 'Back to career home' : undefined}
-                  className={`nav-btn flex min-h-[48px] min-w-0 items-center justify-center gap-1.5 rounded-xl border-2 px-1 font-pixel text-[13px] font-bold uppercase tracking-wide transition-[transform,translate,background-color,box-shadow] duration-100 active:translate-y-[3px] active:shadow-none sm:min-h-[56px] sm:gap-2 sm:px-2 sm:text-lg lg:px-4 lg:text-2xl short:min-h-[36px] short:gap-1.5 short:px-1 short:text-[13px] ${tone}`}
+                  className={`nav-btn flex min-h-[34px] min-w-0 items-center justify-center gap-1 rounded-xl border-2 px-2 font-pixel text-[11px] font-bold uppercase tracking-wide transition-[transform,translate,background-color,box-shadow] duration-100 active:translate-y-[3px] active:shadow-none sm:min-h-[56px] sm:gap-2 sm:px-2 sm:text-lg lg:px-4 lg:text-2xl short:min-h-[32px] short:gap-1 short:px-1.5 short:text-[11px] ${tone}`}
                 >
                   <Icon name={item.icon} className="hidden h-4 w-4 shrink-0 sm:block lg:h-5 lg:w-5 short:h-3.5 short:w-3.5" />
                   <span className="whitespace-nowrap">{item.label}</span>
@@ -74,15 +76,15 @@ export function GameHeader({ active, overlay = false }: GameHeaderProps) {
           </div>
         </nav>
 
-        <div className="flex justify-end">
+        <div className="flex shrink-0 justify-end">
           <button
             type="button"
             onClick={() => openModal('settings')}
             aria-label="Settings"
             title="Settings"
-            className="nav-btn grid h-11 w-11 place-items-center border-2 border-ink-600 bg-ink-800 text-chalk shadow-[0_3px_0_#030212] transition-colors hover:bg-ink-700 active:translate-y-[2px] active:shadow-none short:h-9 short:w-9"
+            className="nav-btn grid h-9 w-9 place-items-center border-2 border-ink-600 bg-ink-800 text-chalk shadow-[0_3px_0_#030212] transition-colors hover:bg-ink-700 active:translate-y-[2px] active:shadow-none sm:h-11 sm:w-11 short:h-8 short:w-8"
           >
-            <Icon name="settings" className="h-5 w-5 short:h-4 short:w-4" />
+            <Icon name="settings" className="h-4 w-4 sm:h-5 sm:w-5 short:h-4 short:w-4" />
           </button>
         </div>
       </div>

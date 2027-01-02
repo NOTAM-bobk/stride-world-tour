@@ -9,7 +9,6 @@ import { useGameStore } from '../store/useGameStore';
 import { useUiStore } from '../store/useUiStore';
 import { audioEngine } from '../audio/AudioEngine';
 import {
-  SEASON_META,
   buildOlympicFinalMeet,
   canEnterMeet,
   defaultMeetFor,
@@ -19,9 +18,8 @@ import {
   nextSeasonChangeInfo,
   olympicCountdownWeeks,
   phaseLabelForWeek,
-  seasonForWeek,
 } from '../simulation/calendarEngine';
-import { HOF_THRESHOLD, hofSummary, promotionStatus } from '../simulation/progress';
+import { HOF_THRESHOLD, hofSummary } from '../simulation/progress';
 import { injuryBlurb, maxEnergyFor, strainStatus } from '../simulation/injuryEngine';
 import { STAT_META } from '../simulation/racePhysics';
 import { buildRaceSetup } from '../simulation/raceSetup';
@@ -30,7 +28,7 @@ import { Flag } from './Flag';
 import { GameHeader } from './GameHeader';
 import { startMeet } from './startMeet';
 import { Icon, type IconName } from './Icon';
-import { formatMoney, formatTime, formatXp, placementLabel } from '../utils/format';
+import { formatMoney, formatXp } from '../utils/format';
 
 const ACTION_ICONS: Record<ActionId, IconName> = {
   intervals: 'bolt',
@@ -131,10 +129,7 @@ export function CareerHub() {
 
   const { profile } = career;
   const rank = RANKS[career.rank];
-  const season = seasonForWeek(career.week);
-  const seasonMeta = SEASON_META[season];
   const phaseLabel = phaseLabelForWeek(career.week);
-  const promo = promotionStatus(career);
   const hof = hofSummary(career);
   const strain = strainStatus(career.strain);
   const maxEnergy = maxEnergyFor(career);
@@ -153,8 +148,6 @@ export function CareerHub() {
   const readyGoals = missions.filter((m) => m.done && !m.claimed).length;
   const dailyGoals = dailyGoalsView(career);
   const dailyInfo = dailyStreakInfo(career);
-  const checksLeft = promo.checks.filter((c) => !c.done).length;
-  const missingCheck = promo.checks.find((c) => !c.done) ?? null;
 
   const handleAdvance = () => {
     const prevYear = career.year;
@@ -234,40 +227,40 @@ export function CareerHub() {
     <div className="min-h-screen bg-ink-950">
       <GameHeader active="hub" />
 
-      <main className="mx-auto max-w-6xl px-3 py-4 sm:px-5 sm:py-6 short:px-3 short:py-3">
+      <main className="mx-auto max-w-6xl px-3 pb-4 pt-2 sm:px-5 sm:py-6 short:px-3 short:py-3">
         {/* Scoreboard: athlete, condition, wallet */}
         <section className="overflow-hidden rounded-2xl border-2 border-ink-700 bg-ink-850 shadow-[0_5px_0_rgba(3,2,18,0.6)]">
-          <div className="flex h-2.5" aria-hidden="true">
+          <div className="flex h-2 sm:h-2.5" aria-hidden="true">
             <span className="flex-1" style={{ background: profile.colorPrimary }} />
             <span className="w-1/3" style={{ background: profile.colorSecondary }} />
           </div>
-          <div className="grid gap-4 p-4 sm:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,auto)] sm:items-center sm:gap-6 sm:p-5 short:gap-3 short:p-3">
-            <div className="flex min-w-0 items-center gap-3.5 short:gap-2.5">
-              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl border-2 border-ink-600 bg-ink-900 short:h-11 short:w-11">
-                <Flag code={profile.countryCode} className="h-7 w-10 short:h-5 short:w-7" />
+          <div className="grid gap-2.5 p-2.5 sm:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,auto)] sm:items-center sm:gap-6 sm:p-5 short:gap-3 short:p-3">
+            <div className="flex min-w-0 items-center gap-2.5 short:gap-2.5">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border-2 border-ink-600 bg-ink-900 sm:h-14 sm:w-14 short:h-11 short:w-11">
+                <Flag code={profile.countryCode} className="h-5 w-7 sm:h-7 sm:w-10 short:h-5 short:w-7" />
               </span>
               <div className="min-w-0">
-                <div className="truncate font-display text-[2.1rem] leading-[0.9] short:text-2xl">{profile.name}</div>
-                <div className="truncate text-sm text-chalk/60">{profile.school}</div>
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="rounded-md px-2 py-0.5 font-pixel text-xs font-bold uppercase tracking-wide text-ink-950" style={{ background: rank.color }}>
+                <div className="truncate font-display text-2xl leading-[0.9] sm:text-[2.1rem] short:text-2xl">{profile.name}</div>
+                <div className="truncate text-xs text-chalk/60 sm:text-sm">{profile.school}</div>
+                <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 sm:mt-1.5 sm:gap-x-2 sm:gap-y-1">
+                  <span className="rounded-md px-1.5 py-0.5 font-pixel text-[10px] font-bold uppercase tracking-wide text-ink-950 sm:px-2 sm:text-xs" style={{ background: rank.color }}>
                     {rank.name}
                   </span>
-                  <span className="text-xs font-bold text-chalk/55">Age {career.age} · Bib #{profile.bibNumber}</span>
+                  <span className="text-[10px] font-bold text-chalk/55 sm:text-xs">Age {career.age} · Bib #{profile.bibNumber}</span>
                 </div>
               </div>
             </div>
 
-            <div className="flex flex-col gap-2.5 short:gap-1.5">
+            <div className="grid grid-cols-2 gap-x-3 gap-y-1 sm:flex sm:flex-col sm:gap-2.5 short:flex short:flex-col short:gap-1.5">
               <div>
-                <div className="mb-1 flex items-baseline justify-between gap-2">
-                  <span className="font-pixel text-sm font-bold uppercase tracking-wide text-chalk/65">Energy</span>
-                  <span className="font-display text-2xl leading-none">
+                <div className="mb-0.5 flex items-baseline justify-between gap-2 sm:mb-1">
+                  <span className="font-pixel text-[11px] font-bold uppercase tracking-wide text-chalk/65 sm:text-sm">Energy</span>
+                  <span className="font-display text-lg leading-none sm:text-2xl">
                     {Math.round(career.energy)}
-                    <span className="text-base text-chalk/65"> / {maxEnergy}</span>
+                    <span className="text-xs text-chalk/65 sm:text-base"> / {maxEnergy}</span>
                   </span>
                 </div>
-                <div className="meter h-3.5">
+                <div className="meter h-2.5 sm:h-3.5">
                   <span
                     className={career.energy < 25 ? 'bg-flame' : career.energy < 55 ? 'bg-gold' : 'bg-lime'}
                     style={{ width: `${Math.min(100, (career.energy / maxEnergy) * 100)}%` }}
@@ -275,19 +268,19 @@ export function CareerHub() {
                 </div>
               </div>
               <div>
-                <div className="mb-1 flex items-baseline justify-between gap-2">
-                  <span className="font-pixel text-sm font-bold uppercase tracking-wide text-chalk/65">Strain</span>
-                  <span className="font-pixel text-sm font-bold" style={{ color: strain.color }}>
+                <div className="mb-0.5 flex items-baseline justify-between gap-2 sm:mb-1">
+                  <span className="font-pixel text-[11px] font-bold uppercase tracking-wide text-chalk/65 sm:text-sm">Strain</span>
+                  <span className="font-pixel text-[11px] font-bold sm:text-sm" style={{ color: strain.color }}>
                     {Math.round(career.strain)} · {strain.label}
                   </span>
                 </div>
-                <div className="meter h-3.5">
+                <div className="meter h-2.5 sm:h-3.5">
                   <span style={{ width: `${Math.min(100, career.strain)}%`, background: strain.color }} />
                 </div>
               </div>
               {rank.student && (
                 <div
-                  className={`text-xs font-bold ${
+                  className={`col-span-2 text-[10px] font-bold sm:col-span-1 sm:text-xs ${
                     career.weeksSinceClass >= 4 ? 'text-berry' : career.weeksSinceClass === 3 ? 'text-gold' : 'text-chalk/55'
                   }`}
                 >
@@ -301,20 +294,20 @@ export function CareerHub() {
               )}
             </div>
 
-            <div className="grid grid-cols-3 gap-2 sm:w-[17rem] short:w-auto short:gap-1.5">
-              <div className="rounded-lg border-2 border-ink-700 bg-ink-900 px-2.5 py-1.5 short:px-2 short:py-1">
-                <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/65">Cash</div>
-                <div className="font-display text-xl leading-none text-gold short:text-lg">{formatMoney(career.money)}</div>
+            <div className="grid grid-cols-3 gap-1.5 sm:w-[17rem] sm:gap-2 short:w-auto short:gap-1.5">
+              <div className="rounded-lg border-2 border-ink-700 bg-ink-900 px-2 py-1 sm:px-2.5 sm:py-1.5 short:px-2 short:py-1">
+                <div className="text-[9px] font-bold uppercase tracking-wide text-chalk/65 sm:text-[10px]">Cash</div>
+                <div className="font-display text-base leading-none text-gold sm:text-xl short:text-lg">{formatMoney(career.money)}</div>
               </div>
-              <div className="rounded-lg border-2 border-ink-700 bg-ink-900 px-2.5 py-1.5 short:px-2 short:py-1">
-                <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/65">XP</div>
-                <div className="font-display text-xl leading-none text-cyan short:text-lg">{formatXp(career.xp)}</div>
+              <div className="rounded-lg border-2 border-ink-700 bg-ink-900 px-2 py-1 sm:px-2.5 sm:py-1.5 short:px-2 short:py-1">
+                <div className="text-[9px] font-bold uppercase tracking-wide text-chalk/65 sm:text-[10px]">XP</div>
+                <div className="font-display text-base leading-none text-cyan sm:text-xl short:text-lg">{formatXp(career.xp)}</div>
               </div>
-              <div className="rounded-lg border-2 border-ink-700 bg-ink-900 px-2.5 py-1.5 short:px-2 short:py-1">
-                <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/65">HoF</div>
-                <div className="font-display text-xl leading-none short:text-lg">
+              <div className="rounded-lg border-2 border-ink-700 bg-ink-900 px-2 py-1 sm:px-2.5 sm:py-1.5 short:px-2 short:py-1">
+                <div className="text-[9px] font-bold uppercase tracking-wide text-chalk/65 sm:text-[10px]">HoF</div>
+                <div className="font-display text-base leading-none sm:text-xl short:text-lg">
                   {hof.score}
-                  <span className="text-sm text-chalk/60">/{HOF_THRESHOLD}</span>
+                  <span className="text-xs text-chalk/60 sm:text-sm">/{HOF_THRESHOLD}</span>
                 </div>
               </div>
             </div>
@@ -333,51 +326,25 @@ export function CareerHub() {
           )}
         </section>
 
-        <div className="mt-4">
-          {/* This week, goals, training, recent races */}
-          <div className="flex min-w-0 flex-col gap-4">
+        <div className="mt-2.5 sm:mt-4">
+          {/* This week, goals, training */}
+          <div className="flex min-w-0 flex-col gap-3 sm:gap-4">
             <section className="rounded-2xl border-2 border-ink-950 bg-chalk text-ink-950 shadow-[0_5px_0_rgba(3,2,18,0.6)]">
-              <div className="p-4 sm:p-5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="p-3 sm:p-5 short:p-4">
+                <div className="flex flex-wrap items-start justify-between gap-2.5 sm:gap-3">
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className="rounded-md px-2 py-0.5 font-pixel text-xs font-bold uppercase tracking-wide text-ink-950"
-                        style={{ background: seasonMeta.color }}
-                      >
-                        {seasonMeta.label}
-                      </span>
-                      {career.weekly.raced && (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-turf/15 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-turf-dark">
-                          <Icon name="check" className="h-3.5 w-3.5" /> Raced this week
-                        </span>
-                      )}
-                      {momentumWeeks > 0 && (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-ink-950 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-gold">
-                          <Icon name="zap" className="h-3.5 w-3.5" /> Streak ×{momentumWeeks}
-                        </span>
-                      )}
-                      {!promo.isMax && promo.nextRank && checksLeft === 1 && missingCheck && (
-                        <span
-                          title={`Still to do: ${missingCheck.label} (${missingCheck.value})`}
-                          className="inline-flex items-center gap-1 rounded-md bg-lime px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-ink-950"
-                        >
-                          <Icon name="trend" className="h-3.5 w-3.5" /> 1 check to {RANKS[promo.nextRank].short}
-                        </span>
-                      )}
-                    </div>
-                    <div className="mt-2 font-pixel text-sm font-bold uppercase tracking-wide text-ink-950/60">
+                    <div className="font-pixel text-xs font-bold uppercase tracking-wide text-ink-950/60 sm:text-sm">
                       Year {career.year} · Week {career.week}
                     </div>
-                    <h1 className="h-display mt-0.5 text-5xl text-ink-950 sm:text-6xl short:text-4xl">{phaseLabel}</h1>
+                    <h1 className="h-display mt-0.5 text-2xl text-ink-950/75 short:text-2xl sm:text-5xl">{phaseLabel}</h1>
                   </div>
-                  <div className="rounded-xl border-2 border-ink-950/15 bg-ink-950/[0.06] px-3 py-2">
+                  <div className="w-full rounded-xl border-2 border-ink-950/15 bg-ink-950/[0.06] px-3 py-2 short:w-auto sm:w-auto sm:max-w-[24rem]">
                     <div className="text-[10px] font-bold uppercase tracking-wide text-ink-950/55">Next championship</div>
-                    <div className="font-pixel text-base font-bold leading-tight">{champ.label}</div>
-                    <div className="text-xs font-bold text-ink-950/65">
+                    <div className="font-display text-4xl leading-[0.9] short:text-3xl sm:text-3xl">{champ.label}</div>
+                    <div className="mt-1 text-xs font-bold text-ink-950/65 short:mt-0.5 sm:mt-0.5">
                       Week {champ.week} · {champ.weeksAway === 0 ? 'This week' : `In ${champ.weeksAway} week${champ.weeksAway === 1 ? '' : 's'}`}
                     </div>
-                    <div className="mt-1 text-[11px] font-bold text-ink-950/60">
+                    <div className="mt-0.5 text-[11px] font-bold text-ink-950/60">
                       {nextChange.label} in {nextChange.weeksAway} week{nextChange.weeksAway === 1 ? '' : 's'} (W{nextChange.week})
                     </div>
                     <button
@@ -410,25 +377,39 @@ export function CareerHub() {
                   </div>
                 )}
 
-                <div className="mt-4 grid gap-2.5 sm:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)_auto] short:mt-3 short:gap-2">
+                <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-stretch gap-2 sm:mt-4 sm:grid-cols-[minmax(0,1.15fr)_auto_auto] sm:gap-2.5 short:mt-3 short:grid-cols-[minmax(0,1.15fr)_auto_auto] short:gap-2">
                   {defaultRace?.meet && defaultRace.ok ? (
                     <button
                       type="button"
-                      className="btn-lime !py-4 !text-lg short:!py-3 short:!text-base"
+                      className="btn-lime !px-3 !py-2.5 !text-xs sm:!px-5 sm:!py-4 sm:!text-lg short:!px-4 short:!py-3 short:!text-sm"
                       title={`Start ${defaultRace.meet.name}`}
                       onClick={() => startMeet(defaultRace.meet!)}
                     >
-                      <Icon name="play" className="h-5 w-5 short:h-4 short:w-4" /> Quick Race · {EVENTS[defaultRace.meet.eventId].shortName}
+                      <Icon name="play" className="h-4 w-4 sm:h-5 sm:w-5 short:h-4 short:w-4" /> Quick Race · {EVENTS[defaultRace.meet.eventId].shortName}
                     </button>
                   ) : (
-                    <button type="button" className="btn-lime !py-4 !text-lg short:!py-3 short:!text-base" onClick={() => navigate('globe')}>
-                      <Icon name="flag" className="h-5 w-5 short:h-4 short:w-4" /> Choose a Race
+                    <button
+                      type="button"
+                      className="btn-lime !px-3 !py-2.5 !text-xs sm:!px-5 sm:!py-4 sm:!text-lg short:!px-4 short:!py-3 short:!text-sm"
+                      onClick={() => navigate('globe')}
+                    >
+                      <Icon name="flag" className="h-4 w-4 sm:h-5 sm:w-5 short:h-4 short:w-4" /> Choose a Race
                     </button>
                   )}
-                  <button type="button" className="btn-ghost !py-4 short:!py-3 short:!text-xs" onClick={() => navigate('globe')}>
-                    <Icon name="globe" className="h-5 w-5 short:h-4 short:w-4" /> World Tour Globe
+                  <button
+                    type="button"
+                    className="btn-ghost h-10 w-10 self-center !p-0 sm:h-12 sm:w-12 short:h-9 short:w-9"
+                    onClick={() => navigate('globe')}
+                    aria-label="World Tour Globe"
+                    title="World Tour Globe"
+                  >
+                    <Icon name="globe" className="h-5 w-5 short:h-4 short:w-4" />
                   </button>
-                  <button type="button" className="btn-primary !py-4 short:!py-3 short:!text-xs" onClick={handleAdvance}>
+                  <button
+                    type="button"
+                    className="btn-primary col-span-2 !px-3 !py-2.5 !text-xs sm:col-span-1 sm:!px-5 sm:!py-4 sm:!text-sm short:col-span-1 short:!px-4 short:!py-3 short:!text-xs"
+                    onClick={handleAdvance}
+                  >
                     Advance Week <Icon name="chevronRight" className="h-4 w-4" />
                   </button>
                 </div>
@@ -693,56 +674,6 @@ export function CareerHub() {
               </div>
                           </section>
 
-            {/* Recent races */}
-            <section className="panel p-4 sm:p-5">
-              <div className="flex flex-wrap items-end justify-between gap-2">
-                <h2 className="h-display text-3xl sm:text-4xl">Recent Races</h2>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wide text-chalk/60">
-                    {career.careerRaces} career races · {career.careerWins} wins
-                  </span>
-                  <button type="button" className="btn-ghost !px-3 !py-1.5 !text-[11px]" onClick={() => navigate('stats')} data-testid="hub-stats-link">
-                    <Icon name="trend" className="h-3.5 w-3.5" /> Career Stats
-                  </button>
-                </div>
-              </div>
-              {career.history.length === 0 ? (
-                <div className="mt-3 rounded-xl border-2 border-dashed border-ink-600 p-5 text-center text-sm text-chalk/65">
-                  No races yet. Open the globe and line up your first meet.
-                </div>
-              ) : (
-                <div className="stagger mt-3 flex flex-col gap-2">
-                  {career.history.slice(0, 5).map((r) => (
-                    <div key={r.id} className="flex items-center gap-3 rounded-lg border-2 border-ink-700 bg-ink-900 px-3 py-2">
-                      <span
-                        className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg font-display text-xl leading-none ${
-                          r.placement === 1 ? 'bg-gold text-ink-950' : r.placement <= 3 ? 'bg-flame text-white' : 'bg-ink-700 text-chalk/75'
-                        }`}
-                      >
-                        {r.placement}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-1.5 text-sm font-bold">
-                          <span className="truncate">
-                            {EVENTS[r.eventId].shortName} · {r.meetName}
-                          </span>
-                          {r.pr && <span className="rounded bg-lime px-1.5 py-0.5 text-[10px] font-black uppercase leading-none text-ink-950">PR</span>}
-                          {r.worldRecord && <span className="rounded bg-gold px-1.5 py-0.5 text-[10px] font-black uppercase leading-none text-ink-950">WR</span>}
-                          {r.championship && <span className="rounded bg-flame px-1.5 py-0.5 text-[10px] font-black uppercase leading-none text-white">Champ</span>}
-                        </div>
-                        <div className="text-xs text-chalk/65">
-                          Y{r.year} W{r.week} · {placementLabel(r.placement)} of {r.fieldSize} · {r.label}
-                        </div>
-                      </div>
-                      <div className="shrink-0 text-right">
-                        <div className="num font-display text-2xl leading-none">{formatTime(r.time)}</div>
-                        <div className="text-[11px] font-bold text-cyan">+{r.xp} XP</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
           </div>
 
         </div>
