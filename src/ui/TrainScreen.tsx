@@ -73,10 +73,10 @@ export function TrainScreen() {
   };
 
   return (
-    <div className="min-h-screen bg-ink-950">
+    <div className="app-screen min-h-screen bg-ink-950">
       <GameHeader active="train" />
-      <main className="mx-auto max-w-6xl px-3 py-4 sm:px-5 sm:py-5 short:px-3 short:py-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-3 short:gap-1.5">
+      <main className="app-main mx-auto max-w-6xl px-3 py-4 sm:px-5 sm:py-5 short:flex short:flex-col">
+        <div className="flex flex-wrap items-center justify-between gap-3 short:shrink-0 short:gap-1.5">
           <div className="flex flex-wrap gap-2 short:gap-1">
             {(
               [
@@ -91,7 +91,7 @@ export function TrainScreen() {
                 type="button"
                 onClick={() => setTab(t.id)}
                 aria-pressed={tab === t.id}
-                className={`inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 font-pixel text-base font-bold uppercase tracking-wide transition-[background-color,box-shadow,transform] duration-100 sm:text-lg short:gap-1 short:px-2.5 short:py-1.5 short:text-[11px] ${
+                className={`inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 font-pixel text-base font-bold uppercase tracking-wide transition-[background-color,box-shadow,transform] duration-100 sm:text-lg short:gap-1 short:px-2 short:py-1 short:text-[10px] short:shadow-[0_2px_0_rgba(3,2,18,0.55)] ${
                   tab === t.id
                     ? 'border-ink-950 bg-gold text-ink-950 shadow-[0_4px_0_#9a6400]'
                     : 'border-ink-600 bg-ink-800 text-chalk shadow-[0_4px_0_rgba(3,2,18,0.55)] hover:bg-ink-700'
@@ -101,7 +101,7 @@ export function TrainScreen() {
               </button>
             ))}
           </div>
-          <div className="flex gap-2 short:gap-1.5">
+          <div className="flex gap-2 short:hidden">
             <div className="rounded-xl border-2 border-ink-700 bg-ink-850 px-3.5 py-2 shadow-[0_4px_0_rgba(3,2,18,0.5)] short:px-2.5 short:py-1">
               <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/65 short:text-[9px]">XP available</div>
               <div className="font-display text-2xl leading-none text-cyan short:text-lg">{formatXp(career.xp)}</div>
@@ -114,11 +114,11 @@ export function TrainScreen() {
         </div>
 
         {tab === 'athlete' && (
-          <div className="mt-4 grid gap-4 animate-rise-in sm:grid-cols-2 sm:items-start short:mt-3 short:gap-3">
-            <div className="flex flex-col gap-4">
+          <div className="rail rail-fill mt-4 grid gap-4 animate-rise-in sm:grid-cols-2 sm:items-start short:mt-2 short:min-h-0 short:flex-1">
+            <div className="rail-flatten flex flex-col gap-4">
               <AthleteViewer profile={profile} gear={career.gear} />
 
-              <section className="panel p-4">
+              <section className="panel p-4 short:p-2.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-display text-2xl leading-none tracking-wide">{profile.name}</span>
                   <span className="rounded-md px-2 py-0.5 font-pixel text-xs font-bold uppercase tracking-wide text-ink-950" style={{ background: rank.color }}>
@@ -155,7 +155,7 @@ export function TrainScreen() {
                 </dl>
               </section>
 
-              <section className="panel p-4 sm:p-5">
+              <section className="panel p-4 sm:p-5 short:p-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="h-display text-3xl">Current Rank</h2>
                   <span className="font-display text-2xl leading-none text-chalk/45">
@@ -207,7 +207,7 @@ export function TrainScreen() {
                 </button>
               </section>
 
-              <section className="panel p-4 sm:p-5">
+              <section className="panel p-4 sm:p-5 short:p-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="h-display text-3xl">Life</h2>
                   <button
@@ -249,7 +249,7 @@ export function TrainScreen() {
                 </p>
               </section>
 
-              <section className="panel p-4 sm:p-5">
+              <section className="panel p-4 sm:p-5 short:p-2.5">
                 <h2 className="h-display text-3xl">Tour Wire</h2>
                 <div className="mt-3 flex flex-col gap-2.5">
                   {career.news.length === 0 ? (
@@ -268,8 +268,8 @@ export function TrainScreen() {
               </section>
             </div>
 
-            <div className="flex flex-col gap-4">
-              <section className="panel p-4 sm:p-5">
+            <div className="rail-flatten flex flex-col gap-4">
+              <section className="panel p-4 sm:p-5 short:p-2.5">
                 <div className="flex flex-wrap items-end justify-between gap-2">
                   <div>
                     <h2 className="h-display text-3xl">Runner Stats</h2>
@@ -309,7 +309,7 @@ export function TrainScreen() {
                 </div>
               </section>
 
-              <section className="panel p-4 sm:p-5">
+              <section className="panel p-4 sm:p-5 short:p-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="h-display text-3xl">Hall of Fame Case</h2>
                   <span className="num text-sm font-bold text-chalk/80">
@@ -338,7 +338,7 @@ export function TrainScreen() {
                 </div>
               </section>
 
-              <section className="panel p-4 sm:p-5">
+              <section className="panel p-4 sm:p-5 short:p-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="h-display text-3xl">Career Stats</h2>
                   <button
@@ -386,7 +386,7 @@ export function TrainScreen() {
                 </div>
               </section>
 
-              <section className="panel p-4 sm:p-5">
+              <section className="panel p-4 sm:p-5 short:p-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="h-display text-3xl">Kit On Show</h2>
                   <button
@@ -418,7 +418,7 @@ export function TrainScreen() {
         )}
 
         {tab === 'stats' && (
-          <div className="stagger mt-4 grid gap-3 animate-rise-in sm:grid-cols-2">
+          <div className="stagger mt-4 grid gap-3 animate-rise-in sm:grid-cols-2 short:mt-2 short:grid-cols-3 short:gap-1.5">
             {STAT_KEYS.map((key) => {
               const meta = STAT_META[key];
               const base = career.stats[key];
@@ -428,31 +428,31 @@ export function TrainScreen() {
               const maxed = base >= MAX_STAT;
               const canAfford = career.xp >= cost;
               return (
-                <div key={key} className="lift rounded-xl border-2 border-ink-700 bg-ink-850 p-3.5 shadow-[0_4px_0_rgba(3,2,18,0.5)]">
+                <div key={key} className="lift rounded-xl border-2 border-ink-700 bg-ink-850 p-3.5 shadow-[0_4px_0_rgba(3,2,18,0.5)] short:p-2 short:shadow-[0_2px_0_rgba(3,2,18,0.5)]" title={meta.blurb}>
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="h-3 w-3 shrink-0 rounded-sm" style={{ background: meta.color }} />
-                        <span className="font-display text-2xl leading-none tracking-wide">{meta.label}</span>
+                        <span className="font-display text-2xl leading-none tracking-wide short:text-base">{meta.label}</span>
                         {gearPlus > 0 && (
                           <span className="rounded bg-lime/15 px-1.5 py-0.5 text-[10px] font-bold text-lime">+{gearPlus} gear</span>
                         )}
                       </div>
-                      <p className="mt-1 text-xs leading-snug text-chalk/60">{meta.blurb}</p>
+                      <p className="mt-1 text-xs leading-snug text-chalk/60 short:hidden">{meta.blurb}</p>
                     </div>
                     <div className="shrink-0 text-right">
-                      <div className="font-display text-4xl leading-none" style={{ color: meta.color }}>{value}</div>
+                      <div className="font-display text-4xl leading-none short:text-2xl" style={{ color: meta.color }}>{value}</div>
                       {gearPlus > 0 && <div className="text-[10px] font-bold text-chalk/60">base {base}</div>}
                     </div>
                   </div>
-                  <div className="meter mt-2.5 h-2.5">
+                  <div className="meter mt-2.5 h-2.5 short:mt-1 short:h-1.5">
                     <span style={{ width: `${Math.min(100, (base / MAX_STAT) * 100)}%`, background: meta.color }} />
                   </div>
-                  <div className="mt-2.5 flex items-center justify-between gap-2">
-                    <span className="text-xs text-chalk/60">{maxed ? 'Maxed out' : `Next level costs ${cost} XP`}</span>
+                  <div className="mt-2.5 flex items-center justify-between gap-2 short:mt-1.5 short:flex-col short:items-stretch short:gap-1">
+                    <span className="text-xs text-chalk/60 short:hidden">{maxed ? 'Maxed out' : `Next level costs ${cost} XP`}</span>
                     <button
                       type="button"
-                      className="btn-cyan !px-3.5 !py-2 !text-xs"
+                      className="btn-cyan !px-3.5 !py-2 !text-xs short:!px-2 short:!py-1.5 short:!text-[10px]"
                       disabled={maxed || !canAfford}
                       onClick={() => onUpgrade(key)}
                     >
@@ -462,7 +462,7 @@ export function TrainScreen() {
                 </div>
               );
             })}
-            <p className="text-xs text-chalk/65 sm:col-span-2">
+            <p className="text-xs text-chalk/65 sm:col-span-2 short:col-span-3 short:text-[10px]">
               XP comes from races and training. Each level costs more XP than the last, so pick your upgrades with care.
               Some weekly sessions also add +1 to a stat.
             </p>
@@ -470,15 +470,15 @@ export function TrainScreen() {
         )}
 
         {tab === 'gear' && (
-          <div className="mt-4 flex flex-col gap-3 animate-rise-in">
+          <div className="rail rail-fill rail-wide mt-4 flex flex-col gap-3 animate-rise-in short:mt-2 short:min-h-0 short:flex-1">
             {GEAR_SLOTS.map((slotDef) => {
               const current = tiers[slotDef.slot];
               const next = slotDef.tiers[current + 1];
               return (
-                <div key={slotDef.slot} className="rounded-xl border-2 border-ink-700 bg-ink-850 p-4 shadow-[0_4px_0_rgba(3,2,18,0.5)]">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border-2 border-ink-600 bg-ink-900">
+                <div key={slotDef.slot} className="rounded-xl border-2 border-ink-700 bg-ink-850 p-4 shadow-[0_4px_0_rgba(3,2,18,0.5)] short:p-2 short:shadow-none">
+                  <div className="flex flex-wrap items-center justify-between gap-3 short:gap-1.5">
+                    <div className="flex min-w-0 items-center gap-3 short:gap-2">
+                      <span className="grid h-11 w-11 short:h-7 short:w-7 shrink-0 place-items-center rounded-lg border-2 border-ink-600 bg-ink-900">
                         <Icon
                           name={slotDef.slot === 'shoes' ? 'shoe' : slotDef.slot === 'nutrition' ? 'apple' : 'shield'}
                           className="h-5 w-5 text-chalk/80"
@@ -486,21 +486,21 @@ export function TrainScreen() {
                       </span>
                       <div className="min-w-0">
                         <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/60">{slotDef.label}</div>
-                        <div className="break-words font-display text-xl leading-tight tracking-wide sm:text-2xl">
+                        <div className="break-words font-display text-xl leading-tight tracking-wide sm:text-2xl short:text-base">
                           {slotDef.tiers[current].name}
                         </div>
                       </div>
                     </div>
-                    <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3 short:w-full short:justify-between short:gap-1.5">
                       <div className="flex gap-1" aria-label={`Tier ${current + 1} of ${slotDef.tiers.length}`}>
                         {slotDef.tiers.map((_, i) => (
-                          <span key={i} className={`h-2.5 w-5 rounded-sm sm:w-7 ${i <= current ? 'bg-lime' : 'bg-ink-700'}`} />
+                          <span key={i} className={`h-2.5 w-5 rounded-sm sm:w-7 short:h-1.5 short:w-3 ${i <= current ? 'bg-lime' : 'bg-ink-700'}`} />
                         ))}
                       </div>
                       {next ? (
                         <button
                           type="button"
-                          className="btn-cyan !px-3.5 !py-2 !text-xs"
+                          className="btn-cyan !px-3.5 !py-2 !text-xs short:!px-2 short:!py-1 short:!text-[10px]"
                           disabled={career.money < next.cost}
                           onClick={() => onBuyGear(slotDef.slot)}
                         >
@@ -511,7 +511,7 @@ export function TrainScreen() {
                       )}
                     </div>
                   </div>
-                  <div className="stagger mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="stagger mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 short:mt-1.5 short:grid-cols-1 short:gap-1">
                     {slotDef.tiers.map((tier, i) => {
                       const owned = i === current;
                       const isNext = i === current + 1;
@@ -521,7 +521,7 @@ export function TrainScreen() {
                       return (
                         <div
                           key={tier.id}
-                          className={`rounded-lg border-2 p-2.5 ${
+                          className={`rounded-lg border-2 p-2.5 short:px-2 short:py-1 ${
                             owned
                               ? 'border-lime/60 bg-lime/10'
                               : isNext
@@ -530,15 +530,15 @@ export function TrainScreen() {
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="flex items-center gap-1.5 text-sm font-bold">
+                            <span className="flex items-center gap-1.5 text-sm font-bold short:text-[11px]">
                               <span className="h-3 w-3 rounded-full ring-1 ring-white/30" style={{ background: tier.swatch }} />
                               {tier.name}
                             </span>
                             {owned && <span className="text-[10px] font-bold uppercase tracking-wide text-lime">Equipped</span>}
                           </div>
-                          <div className="mt-1 text-xs leading-snug text-chalk/60">{tier.blurb}</div>
-                          <div className="mt-1.5 text-xs font-bold text-cyan">{bonusText}</div>
-                          {!owned && <div className="mt-1 text-xs text-chalk/65">{i === 0 ? 'Starter kit' : formatMoney(tier.cost)}</div>}
+                          <div className="mt-1 text-xs leading-snug text-chalk/60 short:hidden">{tier.blurb}</div>
+                          <div className="mt-1.5 text-xs font-bold text-cyan short:mt-0 short:inline short:text-[9px]">{bonusText}</div>
+                          {!owned && <div className="mt-1 text-xs text-chalk/65 short:ml-2 short:mt-0 short:inline short:text-[9px]">{i === 0 ? 'Starter kit' : formatMoney(tier.cost)}</div>}
                         </div>
                       );
                     })}
@@ -550,31 +550,31 @@ export function TrainScreen() {
         )}
 
         {tab === 'lifestyle' && (
-          <div className="mt-4 flex flex-col gap-3 animate-rise-in short:mt-3 short:gap-2.5" data-testid="lifestyle-tab">
-            <section className="panel p-4 sm:p-5">
-              <h2 className="h-display text-3xl sm:text-4xl">Life Off the Track</h2>
-              <div className="mt-3">
+          <div className="mt-4 flex flex-col gap-3 animate-rise-in short:mt-2 short:gap-1.5" data-testid="lifestyle-tab">
+            <section className="panel p-4 sm:p-5 short:p-2.5">
+              <h2 className="h-display text-3xl sm:text-4xl short:hidden">Life Off the Track</h2>
+              <div className="mt-3 short:mt-0">
                 <LifeMeters />
               </div>
             </section>
-            <section className="panel p-4 sm:p-5">
+            <section className="panel p-4 sm:p-5 short:p-2.5">
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
-                  <h2 className="h-display text-3xl sm:text-4xl">Life Activities</h2>
-                  <p className="text-sm text-chalk/60">Things to do outside training. Each one can be done once per week.</p>
+                  <h2 className="h-display text-3xl sm:text-4xl short:text-sm">Life Activities</h2>
+                  <p className="text-sm text-chalk/60 short:hidden">Things to do outside training. Each one can be done once per week.</p>
                 </div>
               </div>
-              <div className="mt-3">
-                <LifeActivities />
+              <div className="mt-3 short:mt-1">
+                <LifeActivities rows={1} />
               </div>
             </section>
-            <section className="panel p-4 sm:p-5">
+            <section className="panel p-4 sm:p-5 short:p-2.5">
               <div>
-                <h2 className="h-display text-3xl sm:text-4xl">Lifestyle Shop</h2>
-                <p className="text-sm text-chalk/60">One-time buys that give perks for the rest of your career.</p>
+                <h2 className="h-display text-3xl sm:text-4xl short:text-sm">Lifestyle Shop</h2>
+                <p className="text-sm text-chalk/60 short:hidden">One-time buys that give perks for the rest of your career.</p>
               </div>
-              <div className="mt-3">
-                <LifestyleShop />
+              <div className="mt-3 short:mt-1">
+                <LifestyleShop rows={1} />
               </div>
             </section>
           </div>

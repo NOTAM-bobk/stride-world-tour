@@ -5,7 +5,8 @@ import type { RaceRewardSummary, RaceSetup, SessionReport } from '../types';
 export type Screen = 'title' | 'create' | 'hub' | 'globe' | 'train' | 'team' | 'race' | 'hall' | 'ranks' | 'life' | 'stats';
 export type ModalId = 'settings' | 'yearEnd' | 'retire' | 'olympicIntro' | 'tutorial' | 'schedule' | null;
 export type TrainTab = 'athlete' | 'stats' | 'gear' | 'lifestyle';
-export type TeamTab = 'coaches' | 'sponsors' | 'rivals' | 'teammates';
+/** 'room' is the Team Room tab, shown as its own tab on phones only. */
+export type TeamTab = 'coaches' | 'sponsors' | 'rivals' | 'teammates' | 'room';
 
 export interface YearEndInfo {
   year: number;

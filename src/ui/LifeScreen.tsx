@@ -59,21 +59,21 @@ export function LifeMeters() {
 
   return (
     <div data-testid="life-meters">
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2 short:gap-x-4 short:gap-y-1">
         <div>
           <div className="mb-1 flex items-baseline justify-between gap-2">
-            <span className="flex items-center gap-1.5 font-pixel text-sm font-bold uppercase tracking-wide text-chalk/70">
+            <span className="flex items-center gap-1.5 font-pixel text-sm font-bold uppercase tracking-wide text-chalk/70 short:text-[10px]">
               <Icon name="heart" className="h-4 w-4 text-berry" /> Happiness
             </span>
-            <span className="font-display text-3xl leading-none text-berry">
+            <span className="font-display text-3xl leading-none text-berry short:text-lg">
               {Math.round(life.happiness)}
-              <span className="ml-1.5 text-sm text-chalk/60">{moodLabel}</span>
+              <span className="ml-1.5 text-sm text-chalk/60 short:text-[10px]">{moodLabel}</span>
             </span>
           </div>
-          <div className="meter h-3.5">
+          <div className="meter h-3.5 short:h-2">
             <span style={{ width: `${life.happiness}%`, background: '#FF5C8A' }} />
           </div>
-          <p className="mt-1.5 text-xs text-chalk/60">
+          <p className="mt-1.5 text-xs text-chalk/60 short:mt-0.5 short:text-[10px]">
             Mood changes race and training XP by{' '}
             <span className="font-bold text-chalk/80">
               {happyXp >= 0 ? '+' : ''}
@@ -84,20 +84,20 @@ export function LifeMeters() {
         </div>
         <div>
           <div className="mb-1 flex items-baseline justify-between gap-2">
-            <span className="flex items-center gap-1.5 font-pixel text-sm font-bold uppercase tracking-wide text-chalk/70">
+            <span className="flex items-center gap-1.5 font-pixel text-sm font-bold uppercase tracking-wide text-chalk/70 short:text-[10px]">
               <Icon name="star" className="h-4 w-4 text-cyan" /> Fame
             </span>
-            <span className="font-display text-3xl leading-none text-cyan">
+            <span className="font-display text-3xl leading-none text-cyan short:text-lg">
               {Math.round(life.fame)}
-              <span className="ml-1.5 text-sm text-chalk/60">{fameLabel}</span>
+              <span className="ml-1.5 text-sm text-chalk/60 short:text-[10px]">{fameLabel}</span>
             </span>
           </div>
-          <div className="meter h-3.5">
+          <div className="meter h-3.5 short:h-2">
             <span style={{ width: `${life.fame}%`, background: '#3BE8FF' }} />
           </div>
         </div>
       </div>
-      <div className="mt-4 flex flex-wrap gap-1.5 border-t-2 border-ink-800 pt-3 text-[11px] font-bold">
+      <div className="mt-4 flex flex-wrap gap-1.5 border-t-2 border-ink-800 pt-3 text-[11px] font-bold short:mt-1.5 short:gap-1 short:pt-1.5">
         <span className="chip bg-white/10 text-chalk/75">
           <Icon name="briefcase" className="h-3 w-3" /> Lifestyle items owned: {life.owned.length}
         </span>
@@ -111,7 +111,8 @@ export function LifeMeters() {
 }
 
 /** Things to do outside training. Each one can be done once per week. */
-export function LifeActivities() {
+/** rows: how many card rows the phone swipe rail shows. */
+export function LifeActivities({ rows = 2 }: { rows?: 1 | 2 } = {}) {
   const career = useGameStore((s) => s.career);
   const doLifeActivity = useGameStore((s) => s.doLifeActivity);
   const toast = useUiStore((s) => s.showToast);
@@ -132,30 +133,30 @@ export function LifeActivities() {
   };
 
   return (
-    <div className="stagger grid gap-2.5 sm:grid-cols-2" data-testid="life-activities">
+    <div className={`stagger grid gap-2.5 sm:grid-cols-2 rail rail-narrow ${rows === 2 ? 'rail-2' : ''}`} data-testid="life-activities">
       {LIFE_ACTIVITIES.map((def) => {
         const reason = activityBlockReason(def, career, life.usedThisWeek);
         const used = life.usedThisWeek.includes(def.id);
         return (
           <div
             key={def.id}
-            className={`flex flex-col rounded-xl border-2 p-3.5 shadow-[0_4px_0_rgba(3,2,18,0.5)] ${
+            className={`flex flex-col rounded-xl border-2 p-3.5 shadow-[0_4px_0_rgba(3,2,18,0.5)] short:p-2 short:shadow-[0_2px_0_rgba(3,2,18,0.5)] ${
               used ? 'border-lime/50 bg-lime/[0.06]' : reason ? 'border-ink-700 bg-ink-900/50 opacity-70' : 'border-ink-700 bg-ink-850'
             }`}
           >
-            <div className="flex items-start gap-3">
+            <div className="flex items-start gap-3 short:gap-1.5">
               <span
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border-2"
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border-2 short:h-7 short:w-7"
                 style={{ background: `${def.color}1F`, borderColor: used ? '#4FBF83' : `${def.color}66`, color: def.color }}
               >
-                <Icon name={(used ? 'check' : def.icon) as IconName} className="h-5 w-5" />
+                <Icon name={(used ? 'check' : def.icon) as IconName} className="h-5 w-5 short:h-3.5 short:w-3.5" />
               </span>
               <div className="min-w-0 flex-1">
-                <div className="font-display text-2xl leading-none tracking-wide">{def.name}</div>
-                <p className="mt-1 text-[13px] leading-snug text-chalk/60">{def.blurb}</p>
+                <div className="font-display text-2xl leading-none tracking-wide short:truncate short:text-sm">{def.name}</div>
+                <p className="mt-1 text-[13px] leading-snug text-chalk/60 phone-clamp short:mt-0.5 short:text-[10px]">{def.blurb}</p>
               </div>
             </div>
-            <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold">
+            <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold short:mt-1 short:gap-x-1.5 short:gap-y-0 short:text-[9px]">
               {def.cost > 0 ? <span className="text-gold">−{formatMoney(def.cost)}</span> : <span className="text-lime">Free</span>}
               {def.energyCost !== 0 && (
                 <span className={def.energyCost > 0 ? 'text-flame-400' : 'text-lime'}>
@@ -172,11 +173,11 @@ export function LifeActivities() {
               {def.fame > 0 && <span className="text-cyan">+{def.fame} fame</span>}
               {def.vacation && <span className="text-lime">Full recovery</span>}
             </div>
-            <div className="mt-3 flex items-center justify-between gap-2">
-              <span className="text-xs text-chalk/60">{used ? 'Done this week.' : reason ?? ''}</span>
+            <div className="mt-3 flex items-center justify-between gap-2 short:mt-auto short:pt-1">
+              <span className="truncate text-xs text-chalk/60 short:text-[9px]">{used ? 'Done this week.' : reason ?? ''}</span>
               <button
                 type="button"
-                className="btn-primary !px-4 !py-2 !text-xs"
+                className="btn-primary !px-4 !py-2 !text-xs short:shrink-0 short:!px-2 short:!py-1 short:!text-[10px]"
                 disabled={!!reason}
                 onClick={() => handleActivity(def)}
                 data-testid={`life-activity-${def.id}`}
@@ -195,7 +196,7 @@ export function LifeActivities() {
  * Lifestyle shop grid: one-time buys that give perks. Shown in the Life screen
  * (Lifestyle Shop tab) and in the Lifestyle tab inside Athlete.
  */
-export function LifestyleShop() {
+export function LifestyleShop({ rows = 2 }: { rows?: 1 | 2 } = {}) {
   const career = useGameStore((s) => s.career);
   const buyLifestyle = useGameStore((s) => s.buyLifestyle);
   const toast = useUiStore((s) => s.showToast);
@@ -215,7 +216,7 @@ export function LifestyleShop() {
   };
 
   return (
-    <div className="stagger grid gap-2.5 sm:grid-cols-2">
+    <div className={`stagger grid gap-2.5 sm:grid-cols-2 rail rail-narrow ${rows === 2 ? 'rail-2' : ''}`}>
       {LIFESTYLE_ITEMS.map((def) => {
         const reason = lifestyleBlockReason(def, career, life.owned);
         const owned = life.owned.includes(def.id);
@@ -224,44 +225,44 @@ export function LifestyleShop() {
         return (
           <div
             key={def.id}
-            className={`flex flex-col rounded-xl border-2 p-3.5 shadow-[0_4px_0_rgba(3,2,18,0.5)] ${
+            className={`flex flex-col rounded-xl border-2 p-3.5 shadow-[0_4px_0_rgba(3,2,18,0.5)] short:p-2 short:shadow-[0_2px_0_rgba(3,2,18,0.5)] ${
               owned ? 'border-lime/50 bg-lime/[0.06]' : reason ? 'border-ink-700 bg-ink-900/50 opacity-75' : 'border-ink-700 bg-ink-850'
             }`}
           >
-            <div className="flex items-start gap-3">
+            <div className="flex items-start gap-3 short:gap-1.5">
               <span
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border-2"
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border-2 short:h-7 short:w-7"
                 style={{ background: `${def.color}1F`, borderColor: owned ? '#4FBF83' : `${def.color}66`, color: def.color }}
               >
-                <Icon name={(owned ? 'check' : def.icon) as IconName} className="h-5 w-5" />
+                <Icon name={(owned ? 'check' : def.icon) as IconName} className="h-5 w-5 short:h-3.5 short:w-3.5" />
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-display text-2xl leading-none tracking-wide">{def.name}</span>
+                  <span className="font-display text-2xl leading-none tracking-wide short:text-sm">{def.name}</span>
                   <span className="rounded-md px-1.5 py-0.5 font-pixel text-[10px] font-bold uppercase tracking-wide text-ink-950" style={{ background: cat.color }}>
                     {cat.label}
                   </span>
                 </div>
-                <p className="mt-1 text-[13px] leading-snug text-chalk/60">{def.blurb}</p>
+                <p className="mt-1 text-[13px] leading-snug text-chalk/60 phone-clamp short:mt-0.5 short:text-[10px]">{def.blurb}</p>
               </div>
             </div>
             {effects.length > 0 && (
-              <div className="mt-2.5 flex flex-wrap gap-1.5 text-[11px] font-bold">
+              <div className="mt-2.5 flex flex-wrap gap-1.5 text-[11px] font-bold short:mt-1 short:gap-1">
                 {effects.map((e) => (
                   <span key={e} className="chip bg-white/10 text-chalk/80">{e}</span>
                 ))}
               </div>
             )}
-            <div className="mt-3 flex items-center justify-between gap-2">
-              <span className="text-xs text-chalk/60">
+            <div className="mt-3 flex items-center justify-between gap-2 short:mt-auto short:pt-1">
+              <span className="truncate text-xs text-chalk/60 short:text-[9px]">
                 {owned ? 'Perk active.' : reason ?? ''}
               </span>
               {owned ? (
-                <span className="rounded-md bg-lime px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-ink-950">Owned</span>
+                <span className="rounded-md bg-lime px-2.5 py-1 text-xs font-bold uppercase short:px-1.5 short:py-0.5 short:text-[9px] tracking-wide text-ink-950">Owned</span>
               ) : (
                 <button
                   type="button"
-                  className="btn-cyan !px-4 !py-2 !text-xs"
+                  className="btn-cyan !px-4 !py-2 !text-xs short:shrink-0 short:!px-2 short:!py-1 short:!text-[10px]"
                   disabled={!!reason}
                   onClick={() => handleBuy(def)}
                 >
@@ -286,17 +287,17 @@ export function LifeScreen() {
   const rank = RANKS[career.rank];
 
   return (
-    <div className="min-h-screen bg-ink-950">
+    <div className="app-screen min-h-screen bg-ink-950">
       <GameHeader active="life" />
-      <main className="mx-auto max-w-5xl px-3 py-5 sm:px-5 sm:py-7 short:px-3 short:py-3">
+      <main className="app-main mx-auto max-w-5xl px-3 py-5 sm:px-5 sm:py-7 short:flex short:flex-col">
         <div className="flex flex-wrap items-end justify-between gap-3 short:gap-2">
           <div>
-            <h1 className="h-display text-4xl sm:text-5xl short:text-3xl">Life Off the Track</h1>
-            <p className="mt-1 text-sm text-chalk/60">
+            <h1 className="h-display text-4xl sm:text-5xl short:text-xl">Life Off the Track</h1>
+            <p className="mt-1 text-sm text-chalk/60 short:hidden">
               {career.profile.name} · Age {career.age} · {rank.name}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 short:hidden">
             <button type="button" className="btn-ghost !px-3.5 !py-2 !text-xs" onClick={() => navigate('hub')}>
               <Icon name="home" className="h-4 w-4" /> Home
             </button>
@@ -312,11 +313,11 @@ export function LifeScreen() {
         </div>
 
         {/* Life meters */}
-        <section className="panel mt-4 p-4 sm:p-5 short:mt-3 short:p-3">
+        <section className="panel mt-4 p-4 sm:p-5 short:mt-1.5 short:shrink-0 short:p-2">
           <LifeMeters />
         </section>
 
-        <div className="mt-4 flex flex-wrap gap-2 short:mt-3 short:gap-1.5">
+        <div className="mt-4 flex flex-wrap gap-2 short:mt-1.5 short:shrink-0 short:gap-1">
           {(
             [
               { id: 'activities', label: 'Activities', icon: 'sparkle' },
@@ -328,7 +329,7 @@ export function LifeScreen() {
               type="button"
               onClick={() => setTab(t.id)}
               aria-pressed={tab === t.id}
-              className={`inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 font-pixel text-base font-bold uppercase tracking-wide transition-[background-color,box-shadow,transform] duration-100 sm:text-lg short:gap-1 short:px-2.5 short:py-1.5 short:text-[11px] ${
+              className={`inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 font-pixel text-base font-bold uppercase tracking-wide transition-[background-color,box-shadow,transform] duration-100 sm:text-lg short:gap-1 short:px-2 short:py-1 short:text-[10px] short:shadow-[0_2px_0_rgba(3,2,18,0.55)] ${
                 tab === t.id
                   ? 'border-ink-950 bg-gold text-ink-950 shadow-[0_4px_0_#9a6400]'
                   : 'border-ink-600 bg-ink-800 text-chalk shadow-[0_4px_0_rgba(3,2,18,0.55)] hover:bg-ink-700'
@@ -337,19 +338,19 @@ export function LifeScreen() {
               <Icon name={t.icon} className="h-4 w-4 short:h-3.5 short:w-3.5" /> {t.label}
             </button>
           ))}
-          <span className="ml-auto self-center text-xs text-chalk/60">
+          <span className="ml-auto self-center text-xs text-chalk/60 short:text-[10px]">
             {tab === 'activities' ? 'Once per week.' : 'One-time buys.'}
           </span>
         </div>
 
         {tab === 'activities' && (
-          <div className="mt-4">
+          <div className="mt-4 short:mt-1.5">
             <LifeActivities />
           </div>
         )}
 
         {tab === 'lifestyle' && (
-          <div className="mt-4">
+          <div className="mt-4 short:mt-1.5">
             <LifestyleShop />
           </div>
         )}

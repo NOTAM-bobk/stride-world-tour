@@ -85,10 +85,10 @@ export function RanksScreen() {
   };
 
   return (
-    <div className="min-h-screen bg-ink-950">
+    <div className="app-screen min-h-screen bg-ink-950">
       <GameHeader active="ranks" />
-      <main className="mx-auto max-w-4xl px-3 py-5 sm:px-5 sm:py-7 short:px-3 short:py-3">
-        <div className="flex flex-wrap items-end justify-between gap-3 short:gap-2">
+      <main className="app-main mx-auto max-w-4xl px-3 py-5 sm:px-5 sm:py-7 short:flex short:flex-col">
+        <div className="flex flex-wrap items-end justify-between gap-3 short:hidden">
           <div>
             <h1 className="h-display text-4xl sm:text-5xl short:text-3xl">Road to the Top</h1>
             <p className="mt-1 text-sm text-chalk/60">Seven ranks from high school JV to the Olympics. Meet the criteria to move up.</p>
@@ -99,17 +99,17 @@ export function RanksScreen() {
         </div>
 
         {/* Ladder strip */}
-        <section className="panel mt-4 p-4 sm:p-5 short:mt-3 short:p-3">
+        <section className="panel mt-4 p-4 sm:p-5 short:mt-0 short:shrink-0 short:px-2.5 short:py-1.5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="font-pixel text-sm font-bold uppercase tracking-wide text-chalk/70">Your climb</h2>
-            <span className="text-xs font-bold text-chalk/70">
+            <h2 className="font-pixel text-sm font-bold uppercase tracking-wide text-chalk/70 short:text-[10px]">Road to the Top · Your climb</h2>
+            <span className="text-xs font-bold text-chalk/70 short:text-[10px]">
               Step {currentIdx + 1} of {total} ·{' '}
               {promotionsLeft === 0 ? 'Top of the ladder' : `${promotionsLeft} promotion${promotionsLeft === 1 ? '' : 's'} to the top`}
             </span>
           </div>
-          <div className="relative mt-4 pb-1">
+          <div className="relative mt-4 pb-1 short:mt-1 short:pb-0">
             <div
-              className="absolute left-[7.14%] right-[7.14%] top-[15px] h-1.5 rounded-none bg-ink-800 sm:top-[19px]"
+              className="absolute left-[7.14%] right-[7.14%] top-[15px] h-1.5 rounded-none bg-ink-800 sm:top-[19px] short:top-[11px] short:h-1"
               aria-hidden="true"
             >
               <div
@@ -123,9 +123,9 @@ export function RanksScreen() {
                 const isCur = r.index === currentIdx;
                 const isNext = r.index === currentIdx + 1;
                 return (
-                  <div key={r.id} className="flex min-w-0 flex-col items-center gap-1.5">
+                  <div key={r.id} className="flex min-w-0 flex-col items-center gap-1.5 short:gap-0.5">
                     <span
-                      className={`relative z-10 grid h-9 w-9 place-items-center rounded-full border-2 font-display text-lg leading-none sm:h-11 sm:w-11 sm:text-xl ${
+                      className={`relative z-10 grid h-9 w-9 place-items-center rounded-full border-2 font-display text-lg leading-none sm:h-11 sm:w-11 sm:text-xl short:h-6 short:w-6 short:text-sm ${
                         isCur
                           ? 'border-gold bg-gold text-ink-950'
                           : reached
@@ -136,9 +136,9 @@ export function RanksScreen() {
                       }`}
                     >
                       {reached ? (
-                        <Icon name="check" className="h-4 w-4 sm:h-5 sm:w-5" />
+                        <Icon name="check" className="h-4 w-4 sm:h-5 sm:w-5 short:h-3 short:w-3" />
                       ) : isCur ? (
-                        <Icon name="star" className="h-4 w-4 sm:h-5 sm:w-5" />
+                        <Icon name="star" className="h-4 w-4 sm:h-5 sm:w-5 short:h-3 short:w-3" />
                       ) : (
                         r.index + 1
                       )}
@@ -150,7 +150,7 @@ export function RanksScreen() {
                       )}
                     </span>
                     <span
-                      className={`max-w-full truncate font-pixel text-[10px] font-bold uppercase tracking-wide ${
+                      className={`max-w-full truncate font-pixel text-[10px] font-bold uppercase tracking-wide short:text-[8px] ${
                         isCur ? 'text-gold' : reached ? 'text-lime/85' : isNext ? 'text-cyan/85' : 'text-chalk/55'
                       }`}
                     >
@@ -163,20 +163,22 @@ export function RanksScreen() {
           </div>
         </section>
 
+        {/* Phone: current standing and every rank become one sideways swipe rail. */}
+        <div className="rail rail-fill rail-wide short:mt-2 short:min-h-0 short:flex-1">
         {/* Current standing */}
-        <section className="panel mt-4 overflow-hidden short:mt-3">
-          <div className="h-2.5" aria-hidden="true" style={{ background: RANKS[career.rank].color }} />
-          <div className="p-4 sm:p-5 short:p-3">
+        <section className="panel mt-4 overflow-hidden short:mt-0">
+          <div className="h-2.5 short:h-1" aria-hidden="true" style={{ background: RANKS[career.rank].color }} />
+          <div className="p-4 sm:p-5 short:p-2.5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="text-[11px] font-bold uppercase tracking-wide text-chalk/60">Current rank</div>
-                <div className="h-display text-4xl leading-none sm:text-5xl short:text-3xl" style={{ color: RANKS[career.rank].color }}>
+                <div className="h-display text-4xl leading-none sm:text-5xl short:text-xl" style={{ color: RANKS[career.rank].color }}>
                   {RANKS[career.rank].name}
                 </div>
-                <p className="mt-1.5 max-w-xl text-sm text-chalk/65">{RANKS[career.rank].blurb}</p>
+                <p className="mt-1.5 max-w-xl text-sm text-chalk/65 short:hidden">{RANKS[career.rank].blurb}</p>
               </div>
               <div className="text-right">
-                <div className="font-display text-5xl leading-none">
+                <div className="font-display text-5xl leading-none short:text-2xl">
                   {currentIdx + 1}
                   <span className="text-2xl text-chalk/45">/{total}</span>
                 </div>
@@ -184,7 +186,7 @@ export function RanksScreen() {
               </div>
             </div>
 
-            <div className="stagger mt-4 grid gap-4 md:grid-cols-2">
+            <div className="stagger mt-4 grid gap-4 md:grid-cols-2 short:mt-2 short:grid-cols-1 short:gap-2">
               <div>
                 <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-chalk/60">
                   {promo.isMax ? 'You are at the top' : 'Promotion checklist'}
@@ -198,12 +200,12 @@ export function RanksScreen() {
                 )}
               </div>
               {nextRank ? (
-                <div className="rounded-xl border-2 border-ink-700 bg-ink-900 p-3.5">
+                <div className="rounded-xl border-2 border-ink-700 bg-ink-900 p-3.5 short:p-2">
                   <div className="text-[11px] font-bold uppercase tracking-wide text-chalk/60">Next rank</div>
-                  <div className="font-display text-3xl leading-none" style={{ color: nextRank.color }}>
+                  <div className="font-display text-3xl leading-none short:text-lg" style={{ color: nextRank.color }}>
                     {nextRank.name}
                   </div>
-                  <p className="mt-1 text-xs leading-snug text-chalk/60">{nextRank.blurb}</p>
+                  <p className="mt-1 text-xs leading-snug text-chalk/60 short:hidden">{nextRank.blurb}</p>
                   <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-bold">
                     <span className="chip bg-white/10 text-chalk/75">XP ×{nextRank.xpMultiplier.toFixed(2)}</span>
                     {promoBonus > 0 && <span className="chip bg-lime/15 text-lime">Promotion bonus {formatMoney(promoBonus)}</span>}
@@ -225,7 +227,7 @@ export function RanksScreen() {
                         : `${checksDone}/${promo.checks.length} checks done`}
                   </div>
                   {!career.retired && (
-                    <button type="button" className="btn-lime mt-2.5 w-full !py-2.5 !text-sm" onClick={startNextMeet}>
+                    <button type="button" className="btn-lime mt-2.5 w-full !py-2.5 !text-sm short:mt-1.5 short:!py-1.5 short:!text-xs" onClick={startNextMeet}>
                       <Icon name="flag" className="h-4 w-4" /> Race next meet
                     </button>
                   )}
@@ -240,8 +242,8 @@ export function RanksScreen() {
         </section>
 
         {/* Timeline */}
-        <h2 className="mt-6 font-pixel text-sm font-bold uppercase tracking-wide text-chalk/70">Full rank timeline</h2>
-        <ol className="stagger relative mt-2.5 flex flex-col gap-3">
+        <h2 className="mt-6 font-pixel text-sm font-bold uppercase tracking-wide text-chalk/70 short:hidden">Full rank timeline</h2>
+        <ol className="rail-flatten stagger relative mt-2.5 flex flex-col gap-3">
           {RANK_LIST.map((rank) => {
             const isCurrent = rank.id === career.rank;
             const reached = rank.index <= currentIdx;
@@ -265,8 +267,8 @@ export function RanksScreen() {
                   : 'bg-ink-800 text-chalk/65';
             return (
               <li key={rank.id} className="relative flex gap-3 sm:gap-4">
-                {/* Node + connector */}
-                <div className="relative flex w-10 shrink-0 flex-col items-center sm:w-12">
+                {/* Node + connector (the ladder strip covers this on phones) */}
+                <div className="relative flex w-10 shrink-0 flex-col items-center sm:w-12 short:hidden">
                   {rank.index < total - 1 && (
                     <span
                       className={`absolute left-1/2 top-10 h-[calc(100%+0.75rem)] w-1 -translate-x-1/2 rounded-full sm:top-12 ${
@@ -324,13 +326,13 @@ export function RanksScreen() {
                     type="button"
                     aria-expanded={expanded}
                     onClick={() => setToggled((t) => ({ ...t, [rank.id]: !expanded }))}
-                    className="flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left transition-colors hover:bg-white/[0.03] sm:px-4"
+                    className="flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left transition-colors hover:bg-white/[0.03] sm:px-4 short:pointer-events-none short:px-2.5 short:py-2"
                   >
                     <span className="block min-w-0">
                       <span className="flex flex-wrap items-center gap-2">
                         <span className="h-3 w-3 shrink-0 rounded-sm" style={{ background: rank.color }} />
                         <span
-                          className="font-display text-2xl leading-none tracking-wide sm:text-3xl"
+                          className="font-display text-2xl leading-none tracking-wide sm:text-3xl short:text-lg"
                           style={{ color: reached || isNext ? rank.color : undefined }}
                         >
                           {rank.name}
@@ -340,25 +342,26 @@ export function RanksScreen() {
                         <span className={`rounded-md px-2 py-0.5 font-pixel text-[10px] font-bold uppercase tracking-wide ${statusTone}`}>
                           {status}
                         </span>
-                        {!expanded && <span className="text-xs text-chalk/60">XP ×{rank.xpMultiplier.toFixed(2)}</span>}
+                        {!expanded && <span className="text-xs text-chalk/60 short:hidden">XP ×{rank.xpMultiplier.toFixed(2)}</span>}
                       </span>
                     </span>
-                    <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-chalk/60">
+                    <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-chalk/60 short:hidden">
                       <span className="hidden sm:inline">{expanded ? 'Hide' : 'Details'}</span>
                       <Icon name={expanded ? 'chevronUp' : 'chevronDown'} className="h-4 w-4" />
                     </span>
                   </button>
 
-                  {expanded && (
-                    <div className="border-t-2 border-ink-800 px-3.5 pb-3.5 pt-3 sm:px-4">
-                      <p className="text-sm leading-snug text-chalk/65">{rank.blurb}</p>
+                  {/* Phone cards always show details; there is room sideways. */}
+                  {(
+                    <div className={`border-t-2 border-ink-800 px-3.5 pb-3.5 pt-3 sm:px-4 short:px-2.5 short:pb-2.5 short:pt-2 ${expanded ? '' : 'hidden short:block'}`}>
+                      <p className="text-sm leading-snug text-chalk/65 short:text-[11px]">{rank.blurb}</p>
 
                       {isCurrent && promo.checks.length > 0 ? (
                         <div className="mt-2.5">
                           <Checklist checks={promo.checks} />
                         </div>
                       ) : (
-                        <div className="mt-2.5 grid gap-1.5 sm:grid-cols-2">
+                        <div className="mt-2.5 grid gap-1.5 sm:grid-cols-2 short:mt-1.5 short:grid-cols-1 short:gap-1">
                           {requirementLines(rank).map((line) => (
                             <div key={line} className="flex items-start gap-1.5 text-xs leading-snug text-chalk/70">
                               <Icon
@@ -403,8 +406,9 @@ export function RanksScreen() {
             );
           })}
         </ol>
+        </div>
 
-        <footer className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t-2 border-ink-800 pb-4 pt-4 text-xs text-chalk/60">
+        <footer className="mt-6 short:hidden flex flex-wrap items-center justify-between gap-2 border-t-2 border-ink-800 pb-4 pt-4 text-xs text-chalk/60">
           <span>Ratings reset when you move up. New events, venues and sponsors unlock at higher ranks.</span>
           <button type="button" className="font-bold uppercase tracking-wide text-chalk/60 hover:text-chalk" onClick={() => navigate('globe')}>
             Open World Tour Globe

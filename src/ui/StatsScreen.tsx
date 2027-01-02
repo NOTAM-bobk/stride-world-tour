@@ -45,7 +45,7 @@ function BestMeet({ history }: { history: RaceRecord[] }) {
   }, [history]);
   if (!best) return null;
   return (
-    <div className="flex items-center justify-between gap-3 border border-white/10 bg-white/[0.035] px-3 py-2.5 clip-corner">
+    <div className="flex items-center justify-between gap-3 border border-white/10 bg-white/[0.035] px-3 py-2.5 short:px-2 short:py-0.5 clip-corner">
       <div className="min-w-0">
         <div className="text-[10px] font-black uppercase tracking-widest text-chalk/55">Best Meet</div>
         <div className="truncate font-display text-xl leading-tight">{best.meetName}</div>
@@ -102,11 +102,11 @@ export function StatsScreen() {
   ];
 
   return (
-    <div className="min-h-screen bg-ink-950">
+    <div className="app-screen min-h-screen bg-ink-950">
       <GameHeader active="stats" />
-      <main className="mx-auto max-w-5xl px-3 py-5 sm:px-5 sm:py-7 short:px-3 short:py-3">
-        {/* Header */}
-        <div className="flex flex-wrap items-end justify-between gap-3 short:gap-2">
+      <main className="app-main mx-auto max-w-5xl px-3 py-5 sm:px-5 sm:py-7 short:flex short:flex-col">
+        {/* Header (phones: the top bar already shows who and where) */}
+        <div className="flex flex-wrap items-end justify-between gap-3 short:hidden">
           <div className="min-w-0">
             <div className="font-pixel text-sm font-bold uppercase tracking-wide text-gold">Career Stats</div>
             <h1 className="h-display text-4xl sm:text-5xl short:text-3xl">{career.profile.name}</h1>
@@ -125,14 +125,14 @@ export function StatsScreen() {
         </div>
 
         {/* Tabs */}
-        <div className="mt-4 flex flex-wrap gap-2 short:mt-3 short:gap-1.5">
+        <div className="mt-4 flex flex-wrap gap-2 short:mt-0 short:shrink-0 short:gap-1">
           {TABS.map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
               aria-pressed={tab === t.id}
-              className={`inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 font-pixel text-base font-bold uppercase tracking-wide transition-[background-color,box-shadow,transform] duration-100 sm:text-lg short:gap-1 short:px-2.5 short:py-1.5 short:text-[11px] ${
+              className={`inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 font-pixel text-base font-bold uppercase tracking-wide transition-[background-color,box-shadow,transform] duration-100 sm:text-lg short:gap-1 short:px-2 short:py-1 short:text-[10px] short:shadow-[0_2px_0_rgba(3,2,18,0.55)] ${
                 tab === t.id
                   ? 'border-ink-950 bg-gold text-ink-950 shadow-[0_4px_0_#9a6400]'
                   : 'border-ink-600 bg-ink-800 text-chalk shadow-[0_4px_0_rgba(3,2,18,0.55)] hover:bg-ink-700'
@@ -145,30 +145,30 @@ export function StatsScreen() {
 
         {/* Overview */}
         {tab === 'overview' && (
-          <div className="mt-4 flex flex-col gap-4 animate-rise-in">
-            <div className="stagger grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 short:grid-cols-4 short:gap-2">
+          <div className="rail rail-fill rail-wide mt-4 flex flex-col gap-4 animate-rise-in short:mt-2 short:min-h-0 short:flex-1">
+            <div className="stagger grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 short:grid-cols-2 short:content-start short:gap-1.5">
               {tiles.map((t) => (
-                <div key={t.label} className="lift rounded-xl border-2 border-ink-700 bg-ink-850 p-3.5 shadow-[0_4px_0_rgba(3,2,18,0.5)] short:p-2.5">
+                <div key={t.label} className="lift rounded-xl border-2 border-ink-700 bg-ink-850 p-3.5 shadow-[0_4px_0_rgba(3,2,18,0.5)] short:p-1.5 short:shadow-none">
                   <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-chalk/55">
                     <Icon name={t.icon} className={`h-3.5 w-3.5 ${t.tone}`} /> {t.label}
                   </div>
-                  <div className={`mt-1 font-display text-3xl font-black leading-none num ${t.tone}`}>{t.value}</div>
-                  <div className="mt-1 text-[11px] font-bold leading-snug text-chalk/60">{t.sub}</div>
+                  <div className={`mt-1 font-display text-3xl font-black leading-none num short:mt-0.5 short:text-lg ${t.tone}`}>{t.value}</div>
+                  <div className="mt-1 truncate text-[11px] font-bold leading-snug text-chalk/60 short:mt-0 short:text-[9px]">{t.sub}</div>
                 </div>
               ))}
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
+            <div className="rail-flatten grid gap-4 lg:grid-cols-[1.2fr_1fr]">
               {/* PR table */}
-              <section className="panel glass p-4 sm:p-5">
-                <div className="mb-3 flex items-center justify-between gap-2">
-                  <h2 className="h-display text-2xl flex items-center gap-2">
+              <section className="panel glass p-4 sm:p-5 short:p-2.5">
+                <div className="mb-3 flex items-center justify-between gap-2 short:mb-1">
+                  <h2 className="h-display text-2xl flex items-center gap-2 short:text-base">
                     <Icon name="trend" className="h-5 w-5 text-lime" /> Personal Records
                   </h2>
                   <span className="label">PR / Season Best</span>
                 </div>
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm">
+                  <table className="w-full text-left text-sm short:text-[11px]">
                     <thead>
                       <tr className="text-[10px] font-black uppercase tracking-widest text-chalk/50">
                         <th className="pb-1.5 pr-2">Event</th>
@@ -185,14 +185,14 @@ export function StatsScreen() {
                         const hasSb = !!sb;
                         return (
                           <tr key={id} className={`border-t border-white/5 ${hasPr || hasSb ? '' : 'opacity-45'}`}>
-                            <td className="py-1.5 pr-2">
+                            <td className="py-1.5 pr-2 short:py-0.5">
                               <span className="font-bold text-chalk/90">{ev.shortName}</span>
                               <span className="ml-1.5 text-[11px] font-bold text-chalk/45">{ev.distance}m</span>
                             </td>
-                            <td className="py-1.5 px-2 text-right font-display text-lg font-extrabold num text-lime">
+                            <td className="py-1.5 px-2 text-right font-display text-lg font-extrabold num text-lime short:py-0.5 short:text-sm">
                               {hasPr ? formatTime(pr) : '—'}
                             </td>
-                            <td className="py-1.5 pl-2 text-right font-display text-lg font-extrabold num text-cyan">
+                            <td className="py-1.5 pl-2 text-right font-display text-lg font-extrabold num text-cyan short:py-0.5 short:text-sm">
                               {hasSb ? formatTime(sb!.time) : '—'}
                             </td>
                           </tr>
@@ -203,10 +203,10 @@ export function StatsScreen() {
                 </div>
               </section>
 
-              <div className="flex flex-col gap-3">
-                <section className="panel glass p-4 sm:p-5" data-testid="stats-world-records">
+              <div className="rail-flatten flex flex-col gap-3">
+                <section className="panel glass p-4 sm:p-5 short:p-2.5" data-testid="stats-world-records">
                   <div className="flex items-center justify-between gap-2">
-                    <h2 className="h-display flex items-center gap-2 text-2xl">
+                    <h2 className="h-display flex items-center gap-2 text-2xl short:text-base">
                       <Icon name="trophy" className="h-5 w-5 text-gold" /> World Records
                     </h2>
                     <span className="font-display text-3xl font-black leading-none text-gold num" data-testid="stats-world-records-count">
@@ -246,7 +246,7 @@ export function StatsScreen() {
                 </section>
 
                 {recentForm.length > 0 && (
-                  <section className="panel glass p-4 sm:p-5">
+                  <section className="panel glass p-4 sm:p-5 short:p-2.5">
                     <div className="label mb-2">Recent Form</div>
                     <div className="flex flex-wrap gap-1.5">
                       {recentForm.map((r) => (
@@ -262,7 +262,7 @@ export function StatsScreen() {
                   </section>
                 )}
 
-                <section className="panel glass p-4 sm:p-5">
+                <section className="panel glass p-4 sm:p-5 short:p-2.5">
                   <div className="label mb-2">Athlete</div>
                   <div className="grid grid-cols-2 gap-1.5 text-xs font-bold sm:grid-cols-3">
                     {STAT_KEYS.map((k) => (
@@ -284,15 +284,15 @@ export function StatsScreen() {
 
         {/* Past races */}
         {tab === 'races' && (
-          <div className="mt-4 animate-rise-in">
-            <div className="mb-3 flex flex-wrap items-center gap-2">
+          <div className="mt-4 animate-rise-in short:mt-2 short:flex short:min-h-0 short:flex-1 short:flex-col">
+            <div className="mb-3 flex flex-wrap items-center gap-2 short:mb-1.5 short:shrink-0 short:gap-1">
               {FILTERS.map((f) => (
                 <button
                   key={f.id}
                   type="button"
                   onClick={() => setFilter(f.id)}
                   aria-pressed={filter === f.id}
-                  className={`rounded-lg border-2 px-3 py-1.5 font-pixel text-xs font-bold uppercase tracking-wide ${
+                  className={`rounded-lg border-2 px-3 py-1.5 font-pixel text-xs font-bold uppercase tracking-wide short:px-2 short:py-0.5 short:text-[9px] ${
                     filter === f.id ? 'border-cyan bg-cyan text-ink-900' : 'border-ink-600 bg-ink-800 text-chalk/75 hover:bg-ink-700'
                   }`}
                 >
@@ -309,18 +309,18 @@ export function StatsScreen() {
                 {sortedHistory.length === 0 ? 'No races yet. Your first start is waiting on the globe.' : 'No races match this filter.'}
               </div>
             ) : (
-              <ol className="stagger flex flex-col gap-2">
+              <ol className="rail rail-3 rail-xwide stagger flex flex-col gap-2 short:min-h-0 short:flex-1">
                 {filtered.map((r) => {
                   const ev = EVENTS[r.eventId];
                   return (
-                    <li key={r.id} className="rounded-xl border-2 border-ink-700 bg-ink-850 p-3 shadow-[0_4px_0_rgba(3,2,18,0.5)]">
+                    <li key={r.id} className="rounded-xl border-2 border-ink-700 bg-ink-850 p-3 shadow-[0_4px_0_rgba(3,2,18,0.5)] short:p-1.5 short:shadow-none">
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                        <span className={`w-11 shrink-0 text-center font-display text-2xl font-black leading-none ${placementTone(r.placement)}`}>
+                        <span className={`w-11 shrink-0 text-center font-display text-2xl font-black leading-none short:w-8 short:text-base ${placementTone(r.placement)}`}>
                           {ordinal(r.placement)}
                         </span>
                         <div className="min-w-0 flex-1">
-                          <div className="truncate font-display text-xl leading-tight tracking-wide">{r.meetName || ev.name}</div>
-                          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-bold text-chalk/55">
+                          <div className="truncate font-display text-xl leading-tight tracking-wide short:text-sm">{r.meetName || ev.name}</div>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-bold text-chalk/55 short:gap-x-1 short:text-[9px]">
                             <span>{ev?.shortName ?? r.eventId}</span>
                             <span>·</span>
                             <span>
@@ -335,12 +335,12 @@ export function StatsScreen() {
                           </div>
                         </div>
                         <div className="shrink-0 text-right">
-                          <div className="font-display text-2xl font-black leading-none num">{formatTime(r.time)}</div>
-                          <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/50">Time</div>
+                          <div className="font-display text-2xl font-black leading-none num short:text-base">{formatTime(r.time)}</div>
+                          <div className="text-[10px] font-bold uppercase tracking-wide text-chalk/50 short:hidden">Time</div>
                         </div>
                       </div>
                       {(r.pr || r.sb || r.worldRecord || r.nationalRecord || r.championship || r.rivalBeaten !== null) && (
-                        <div className="mt-2 flex flex-wrap gap-1">
+                        <div className="mt-2 flex flex-wrap gap-1 short:mt-0.5">
                           {r.pr && <span className="rounded bg-lime px-1.5 py-0.5 text-[9px] font-black uppercase leading-none text-ink-950">PR</span>}
                           {r.sb && <span className="rounded bg-turf-light px-1.5 py-0.5 text-[9px] font-black uppercase leading-none text-ink-950">SB</span>}
                           {r.worldRecord && <span className="rounded bg-gold px-1.5 py-0.5 text-[9px] font-black uppercase leading-none text-ink-950">WR</span>}
@@ -364,7 +364,7 @@ export function StatsScreen() {
 
         {/* Season standings */}
         {tab === 'standings' && (
-          <div className="mt-4 flex flex-col gap-4 animate-rise-in">
+          <div className="mt-4 flex flex-col gap-4 animate-rise-in short:mt-2 short:gap-2">
             {standings.length === 0 ? (
               <div className="panel glass p-6 text-center text-sm text-chalk/60">
                 No standings yet. Race any meet to open the season table. Points go to the top 10 (10-8-7-6-5-4-3-2-1-1), and
@@ -373,23 +373,23 @@ export function StatsScreen() {
             ) : (
               standings.map((season) => (
                 <section key={season.year} className="panel glass overflow-hidden">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink-800 px-4 py-3">
-                    <h2 className="h-display text-2xl">Year {season.year} Season Standings</h2>
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink-800 px-4 py-3 short:px-2.5 short:py-1.5">
+                    <h2 className="h-display text-2xl short:text-base">Year {season.year} Season Standings</h2>
                     <span className="label">
                       {season.raceCount} race{season.raceCount === 1 ? '' : 's'}
                     </span>
                   </div>
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left text-sm">
+                    <table className="w-full text-left text-sm short:text-[11px]">
                       <thead>
                         <tr className="text-[10px] font-black uppercase tracking-widest text-chalk/50">
-                          <th className="px-3 py-2">#</th>
-                          <th className="px-3 py-2">Athlete</th>
-                          <th className="px-3 py-2 text-right">Races</th>
-                          <th className="px-3 py-2 text-right">Wins</th>
-                          <th className="px-3 py-2 text-right">Podiums</th>
-                          <th className="px-3 py-2 text-right">Best</th>
-                          <th className="px-3 py-2 text-right">Points</th>
+                          <th className="px-3 py-2 short:px-2 short:py-1">#</th>
+                          <th className="px-3 py-2 short:px-2 short:py-1">Athlete</th>
+                          <th className="px-3 py-2 short:px-2 short:py-1 text-right">Races</th>
+                          <th className="px-3 py-2 short:px-2 short:py-1 text-right">Wins</th>
+                          <th className="px-3 py-2 short:px-2 short:py-1 text-right">Podiums</th>
+                          <th className="px-3 py-2 short:px-2 short:py-1 text-right">Best</th>
+                          <th className="px-3 py-2 short:px-2 short:py-1 text-right">Points</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -402,12 +402,12 @@ export function StatsScreen() {
                                 row.isPlayer ? 'bg-lime/[0.12]' : row.isRival ? 'bg-gold/[0.05]' : ''
                               }`}
                             >
-                              <td className="px-3 py-2.5">
-                                <span className={`font-display text-xl font-black ${pos === 1 ? 'text-gold' : pos <= 3 ? 'text-chalk' : 'text-chalk/55'}`}>
+                              <td className="px-3 py-2.5 short:px-2 short:py-0.5">
+                                <span className={`font-display text-xl font-black short:text-sm ${pos === 1 ? 'text-gold' : pos <= 3 ? 'text-chalk' : 'text-chalk/55'}`}>
                                   {pos}
                                 </span>
                               </td>
-                              <td className="px-3 py-2.5">
+                              <td className="px-3 py-2.5 short:px-2 short:py-0.5">
                                 <span className="flex items-center gap-2">
                                   <Flag code={row.countryCode} className="h-4 w-6 shrink-0" />
                                   <span className={`truncate font-bold ${row.isPlayer ? 'text-lime' : 'text-chalk'}`}>{row.name}</span>
@@ -415,11 +415,11 @@ export function StatsScreen() {
                                   {row.isRival && <span className="chip bg-gold/25 !px-1.5 !py-0.5 !text-[9px] text-gold">RIVAL</span>}
                                 </span>
                               </td>
-                              <td className="px-3 py-2.5 text-right font-bold num text-chalk/75">{row.races}</td>
-                              <td className="px-3 py-2.5 text-right font-bold num text-gold">{row.wins}</td>
-                              <td className="px-3 py-2.5 text-right font-bold num text-chalk/75">{row.podiums}</td>
-                              <td className="px-3 py-2.5 text-right font-bold num text-chalk/75">{row.best ?? '—'}</td>
-                              <td className="px-3 py-2.5 text-right font-display text-xl font-black num text-cyan">{row.points}</td>
+                              <td className="px-3 py-2.5 short:px-2 short:py-0.5 text-right font-bold num text-chalk/75">{row.races}</td>
+                              <td className="px-3 py-2.5 short:px-2 short:py-0.5 text-right font-bold num text-gold">{row.wins}</td>
+                              <td className="px-3 py-2.5 short:px-2 short:py-0.5 text-right font-bold num text-chalk/75">{row.podiums}</td>
+                              <td className="px-3 py-2.5 short:px-2 short:py-0.5 text-right font-bold num text-chalk/75">{row.best ?? '—'}</td>
+                              <td className="px-3 py-2.5 short:px-2 short:py-0.5 text-right font-display text-xl font-black num text-cyan short:text-sm">{row.points}</td>
                             </tr>
                           );
                         })}
@@ -434,22 +434,22 @@ export function StatsScreen() {
 
         {/* Achievements */}
         {tab === 'achievements' && (
-          <div className="mt-4 animate-rise-in">
-            <div className="panel glass mb-4 p-4 sm:p-5">
+          <div className="mt-4 animate-rise-in short:mt-2 short:flex short:min-h-0 short:flex-1 short:flex-col">
+            <div className="panel glass mb-4 p-4 sm:p-5 short:mb-1.5 short:shrink-0 short:px-2.5 short:py-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="h-display text-2xl flex items-center gap-2">
+                <h2 className="h-display text-2xl flex items-center gap-2 short:text-base">
                   <Icon name="medal" className="h-5 w-5 text-gold" /> Achievements
                 </h2>
-                <span className="font-display text-2xl font-black text-gold num">
+                <span className="font-display text-2xl font-black text-gold num short:text-base">
                   {unlockedCount}/{ACHIEVEMENTS.length}
                 </span>
               </div>
-              <div className="meter mt-2 h-3">
+              <div className="meter mt-2 h-3 short:mt-1 short:h-1.5">
                 <span className="bg-gold" style={{ width: `${(unlockedCount / ACHIEVEMENTS.length) * 100}%` }} />
               </div>
-              <p className="mt-1.5 text-xs text-chalk/60">Each achievement unlocks once and pays XP and cash into your career.</p>
+              <p className="mt-1.5 text-xs text-chalk/60 short:hidden">Each achievement unlocks once and pays XP and cash into your career.</p>
             </div>
-            <div className="stagger grid gap-2.5 sm:grid-cols-2">
+            <div className="rail rail-2 stagger grid gap-2.5 sm:grid-cols-2 short:min-h-0 short:flex-1">
               {ACHIEVEMENTS.map((a) => {
                 const at = unlockedMap[a.id];
                 const done = !!at;
@@ -458,38 +458,38 @@ export function StatsScreen() {
                 return (
                   <div
                     key={a.id}
-                    className={`rounded-xl border-2 p-3.5 shadow-[0_4px_0_rgba(3,2,18,0.5)] ${
+                    className={`rounded-xl border-2 p-3.5 shadow-[0_4px_0_rgba(3,2,18,0.5)] short:p-2 short:shadow-none ${
                       done ? 'border-gold/50 bg-gold/[0.06]' : 'border-ink-700 bg-ink-850'
                     }`}
                   >
                     <div className="flex items-start gap-3">
                       <span
-                        className={`grid h-11 w-11 shrink-0 place-items-center rounded-lg border-2 ${done ? '' : 'opacity-45'}`}
+                        className={`grid h-11 w-11 shrink-0 place-items-center rounded-lg border-2 short:h-7 short:w-7 ${done ? '' : 'opacity-45'}`}
                         style={{ background: `${a.color}1F`, borderColor: `${a.color}66`, color: a.color }}
                       >
                         <Icon name={a.icon as IconName} className="h-5 w-5" />
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-display text-xl leading-none tracking-wide">{a.name}</span>
+                          <span className="font-display text-xl leading-none tracking-wide short:text-sm">{a.name}</span>
                           {done && (
                             <span className="rounded bg-gold px-1.5 py-0.5 text-[9px] font-black uppercase leading-none text-ink-950">
                               Unlocked Y{at.year} W{at.week}
                             </span>
                           )}
                         </div>
-                        <p className="mt-1 text-xs leading-snug text-chalk/65">{a.blurb}</p>
+                        <p className="mt-1 text-xs leading-snug text-chalk/65 phone-clamp short:text-[10px]">{a.blurb}</p>
                       </div>
                     </div>
-                    <div className="mt-2.5 flex items-center gap-2">
-                      <div className="meter h-2 flex-1">
+                    <div className="mt-2.5 flex items-center gap-2 short:mt-1">
+                      <div className="meter h-2 flex-1 short:h-1.5">
                         <span style={{ width: `${pct}%`, background: done ? '#FFC53D' : a.color }} />
                       </div>
                       <span className="text-[11px] font-bold num text-chalk/65">
                         {Math.round(value * 10) / 10}/{target}
                       </span>
                     </div>
-                    <div className="mt-1.5 flex flex-wrap gap-x-3 text-[11px] font-bold">
+                    <div className="mt-1.5 flex flex-wrap gap-x-3 text-[11px] font-bold short:mt-0.5 short:text-[9px]">
                       <span className="text-cyan">+{a.xp} XP</span>
                       {a.money > 0 && <span className="text-lime">+{formatMoney(a.money)}</span>}
                     </div>

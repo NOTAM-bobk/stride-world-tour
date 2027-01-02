@@ -1,4 +1,6 @@
 import { useUiStore } from '../store/useUiStore';
+import { useGameStore } from '../store/useGameStore';
+import { formatMoney, formatXp } from '../utils/format';
 import { Icon, type IconName } from './Icon';
 
 export type HubSection = 'hub' | 'globe' | 'train' | 'team' | 'hall' | 'ranks' | 'life' | 'stats';
@@ -31,6 +33,9 @@ interface GameHeaderProps {
 export function GameHeader({ active, overlay = false }: GameHeaderProps) {
   const navigate = useUiStore((s) => s.navigate);
   const openModal = useUiStore((s) => s.openModal);
+  const energy = useGameStore((s) => s.career?.energy);
+  const money = useGameStore((s) => s.career?.money);
+  const xp = useGameStore((s) => s.career?.xp);
 
   const handleNav = (screen: Exclude<HubSection, 'hub'>) => {
     // Race opens the career hub. Any other tab opens its screen, or returns
@@ -44,9 +49,9 @@ export function GameHeader({ active, overlay = false }: GameHeaderProps) {
 
   return (
     <header
-      className={`${overlay ? 'absolute' : 'sticky'} inset-x-0 top-0 z-40 border-b-4 border-ink-600 bg-ink-950 shadow-[0_4px_0_#030212] safe-top`}
+      className={`${overlay ? 'absolute' : 'sticky'} inset-x-0 top-0 z-40 border-b-4 border-ink-600 bg-ink-950 shadow-[0_4px_0_#030212] safe-top short:border-b-2 short:shadow-[0_2px_0_#030212]`}
     >
-      <div className="mx-auto flex max-w-6xl items-center gap-1.5 px-2 py-1.5 sm:grid sm:grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] sm:gap-4 sm:px-5 sm:py-3 short:flex short:gap-1 short:px-2 short:py-1.5">
+      <div className="mx-auto flex max-w-6xl items-center gap-1.5 px-2 py-1.5 sm:grid sm:grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] sm:gap-4 sm:px-5 sm:py-3 short:flex short:max-w-none short:gap-1.5 short:px-[max(0.6rem,env(safe-area-inset-left))] short:py-1">
         <div className="hidden sm:block" aria-hidden="true" />
 
         <nav aria-label="Main menu" className="flex min-w-0 flex-1 justify-start sm:justify-center short:flex-1 short:justify-start">
@@ -66,7 +71,7 @@ export function GameHeader({ active, overlay = false }: GameHeaderProps) {
                   onClick={() => handleNav(item.screen)}
                   aria-current={isActive ? 'page' : undefined}
                   title={isRace ? 'Career hub' : isActive ? 'Back to career home' : undefined}
-                  className={`nav-btn flex min-h-[34px] min-w-0 items-center justify-center gap-1 rounded-xl border-2 px-2 font-pixel text-[11px] font-bold uppercase tracking-wide transition-[transform,translate,background-color,box-shadow] duration-100 active:translate-y-[3px] active:shadow-none sm:min-h-[56px] sm:gap-2 sm:px-2 sm:text-lg lg:px-4 lg:text-2xl short:min-h-[32px] short:gap-1 short:px-1.5 short:text-[11px] ${tone}`}
+                  className={`nav-btn flex min-h-[34px] min-w-0 items-center justify-center gap-1 rounded-xl border-2 px-2 font-pixel text-[11px] font-bold uppercase tracking-wide transition-[transform,translate,background-color,box-shadow] duration-100 active:translate-y-[3px] active:shadow-none sm:min-h-[56px] sm:gap-2 sm:px-2 sm:text-lg lg:px-4 lg:text-2xl short:min-h-[26px] short:gap-1 short:border-[1.5px] short:px-2 short:text-[10px] short:shadow-[0_2px_0_#030212] ${tone}`}
                 >
                   <Icon name={item.icon} className="hidden h-4 w-4 shrink-0 sm:block lg:h-5 lg:w-5 short:h-3.5 short:w-3.5" />
                   <span className="whitespace-nowrap">{item.label}</span>
@@ -76,15 +81,27 @@ export function GameHeader({ active, overlay = false }: GameHeaderProps) {
           </div>
         </nav>
 
+        {/* Phone status strip: energy, cash and XP always in view, like an app bar. */}
+        {energy !== undefined && (
+          <div className="hidden shrink-0 items-center gap-1 short:flex" aria-label="Status">
+            <span className="flex items-center gap-1 border-2 border-ink-700 bg-ink-900 px-1.5 py-0.5 font-display text-sm leading-none">
+              <Icon name="zap" className="h-3 w-3 text-lime" />
+              {Math.round(energy)}
+            </span>
+            <span className="border-2 border-ink-700 bg-ink-900 px-1.5 py-0.5 font-display text-sm leading-none text-gold">{formatMoney(money ?? 0)}</span>
+            <span className="border-2 border-ink-700 bg-ink-900 px-1.5 py-0.5 font-display text-sm leading-none text-cyan">{formatXp(xp ?? 0)}</span>
+          </div>
+        )}
+
         <div className="flex shrink-0 justify-end">
           <button
             type="button"
             onClick={() => openModal('settings')}
             aria-label="Settings"
             title="Settings"
-            className="nav-btn grid h-9 w-9 place-items-center border-2 border-ink-600 bg-ink-800 text-chalk shadow-[0_3px_0_#030212] transition-colors hover:bg-ink-700 active:translate-y-[2px] active:shadow-none sm:h-11 sm:w-11 short:h-8 short:w-8"
+            className="nav-btn grid h-9 w-9 place-items-center border-2 border-ink-600 bg-ink-800 text-chalk shadow-[0_3px_0_#030212] transition-colors hover:bg-ink-700 active:translate-y-[2px] active:shadow-none sm:h-11 sm:w-11 short:h-[26px] short:w-[26px] short:border-[1.5px] short:shadow-none"
           >
-            <Icon name="settings" className="h-4 w-4 sm:h-5 sm:w-5 short:h-4 short:w-4" />
+            <Icon name="settings" className="h-4 w-4 sm:h-5 sm:w-5 short:h-3.5 short:w-3.5" />
           </button>
         </div>
       </div>
